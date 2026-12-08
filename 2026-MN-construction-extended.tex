@@ -1,0 +1,1843 @@
+% 2026-MN-construction-extended.tex -- RevTeX 4.2
+% Extended version of 2026-MN-construction.tex (q simplices, sets on a torus)
+% Shared bibliography: C:/mytex/svozil.bib
+\documentclass[aps,pra,reprint,superscriptaddress,longbibliography,nofootinbib,floatfix,10pt]{revtex4-2}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,tikz}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue,breaklinks=true]{hyperref}
+\usepackage{orcidlink}
+
+\usetikzlibrary{calc}
+% Hypergraph diagrams in the style of 2026-color-20p.tex: thick smooth curves;
+% every point is a white disk, with one colored ring for each curve through it.
+\definecolor{HGc0}{HTML}{246A9A}
+\definecolor{HGc1}{HTML}{B44850}
+\definecolor{HGc2}{HTML}{4F9A2C}
+\definecolor{HGc3}{HTML}{D28A1E}
+\definecolor{HGc4}{HTML}{85458B}
+\definecolor{HGc5}{HTML}{8A939B}
+\definecolor{HGc6}{HTML}{2FAFBD}
+\definecolor{HGc7}{HTML}{743F00}
+\definecolor{HGc8}{HTML}{DF74BF}
+\tikzset{
+  HGtrace/.style={line width=1.7pt,line cap=round,line join=round},
+  HGnumber/.style={font=\sffamily\bfseries\fontsize{8}{8}\selectfont,inner sep=0pt},
+  HGray/.style={font=\fontsize{7.5}{7.5}\selectfont,inner sep=0pt},
+  HGlabel/.style={font=\footnotesize,inner sep=1.2pt,fill=white},
+}
+% Ray #2 at the coordinate (#1), with rings in the colors #3 (outer), #4 (inner).
+\newcommand{\HGrayvertex}[4]{%
+  \fill[HGc#3] (#1) circle[radius=.40cm];%
+  \fill[HGc#4] (#1) circle[radius=.33cm];%
+  \fill[white] (#1) circle[radius=.26cm];%
+  \node[HGray] at (#1) {$#2$};%
+}
+% Dual diagrams. \DDm is m; the point of B_{r,c} is at (c,-r).
+% \DDu{i}{c}, \DDv{r}{l} put into \DDc the color of u_{i,c}, v_{r,l} (Prop. 2).
+\newcommand{\DDu}[2]{\pgfmathtruncatemacro\DDc{#2==0 ? mod(#1+\DDm-1,\DDm) : #1}}
+\newcommand{\DDv}[2]{\pgfmathtruncatemacro\DDc{#2==0 ? #1 : \DDm-1+#2}}
+% \DDdisk, \DDwidth: radius of the white disks and width of the rings (in cm).
+\newcommand{\DDdisk}{.21}
+\newcommand{\DDwidth}{.07}
+\newcommand{\DDring}[2]{%
+  \fill[HGc\DDc] (#2,-#1) circle[radius=\DDrad cm];%
+  \pgfmathparse{\DDrad-\DDwidth}\xdef\DDrad{\pgfmathresult}%
+}
+\newcommand{\DDpoint}[2]{%
+  \pgfmathtruncatemacro\DDn{\DDm-1}%
+  \pgfmathparse{\DDdisk+2*\DDwidth*\DDn}\xdef\DDrad{\pgfmathresult}%
+  \foreach \k in {0,...,\DDn}{\ifnum\k=#1\relax\else\DDu{\k}{#2}\DDring{#1}{#2}\fi}%
+  \foreach \k in {0,...,\DDn}{\ifnum\k=#2\relax\else\DDv{#1}{\k}\DDring{#1}{#2}\fi}%
+  \fill[white] (#2,-#1) circle[radius=\DDdisk cm];%
+  \node[HGnumber] at (#2,-#1) {#1#2};%
+}
+% Curve in color #1 through the points 0,1,2(,3) of a line, except for point #2.
+% Each ray is one smooth curve. Curves of different rays never join smoothly: where
+% they meet, their tangents differ by at least 25 degrees.
+\newcommand{\DDcurvethree}[2]{%
+  \ifcase#2\relax
+    \draw[HGtrace,#1] (1,0) .. controls (1.32,-.17) and (1.68,-.17) .. (2,0);
+  \or
+    \draw[HGtrace,#1] (0,0) .. controls (.87,.46) and (1.13,.46) .. (2,0);
+  \or
+    \draw[HGtrace,#1] (0,0) .. controls (.32,-.17) and (.68,-.17) .. (1,0);
+  \fi
+}
+% The same for Fig. 3. \DDL: distance of the points, divided by the unit of y.
+\newcommand{\DDcurvefour}[2]{%
+  \pgfmathsetmacro\DDa{2.216/\DDL}\pgfmathsetmacro\DDb{.95/\DDL}%
+  \ifcase#2\relax
+    \draw[HGtrace,#1] (1,0) .. controls (1.25,0) and (2-\DDb,-.484) .. (2,0)
+      .. controls (2+\DDb,.484) and (2.7,.38) .. (3,0);
+  \or
+    \draw[HGtrace,#1] (0,0) .. controls (\DDa,1.13) and (2-\DDa,1.13) .. (2,0)
+      .. controls (2+\DDb,-.484) and (2.7,-.15) .. (3,0);
+  \or
+    \draw[HGtrace,#1] (3,0) .. controls (3-\DDa,-1.13) and (1+\DDa,-1.13) .. (1,0)
+      .. controls (1-\DDb,.484) and (.3,.15) .. (0,0);
+  \or
+    \draw[HGtrace,#1] (0,0) .. controls (.3,-.38) and (1-\DDb,-.484) .. (1,0)
+      .. controls (1+\DDb,.484) and (1.75,0) .. (2,0);
+  \fi
+}
+\newcommand{\DDlabel}[3]{\node[HGlabel,fill=none,text=HGc\DDc,#1] at (#2) {$#3$};}
+% All curves and points of Fig. 2(b); #1 is \DDcurvethree.
+\newcommand{\DDall}[1]{%
+  \pgfmathtruncatemacro\DDlast{\DDm-1}%
+  \foreach \a in {0,...,\DDlast}{\foreach \b in {0,...,\DDlast}{%
+    \begin{scope}[shift={(0,-\a)}]\DDv{\a}{\b}#1{HGc\DDc}{\b}\end{scope}%
+    \begin{scope}[shift={(\a,0)},cm={0,-1,-1,0,(0,0)}]\DDu{\b}{\a}#1{HGc\DDc}{\b}\end{scope}%
+  }}%
+  \foreach \a in {0,...,\DDlast}{\foreach \b in {0,...,\DDlast}{\DDpoint{\a}{\b}}}%
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Km}{\mathcal{K}_m}
+\newcommand{\Kmt}{\mathcal{K}_m^{(3)}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\id}{I}
+\newcommand{\Hil}{\mathcal{H}}
+\newcommand{\ket}[1]{|#1\rangle}
+\newcommand{\bra}[1]{\langle #1|}
+\newcommand{\proj}[1]{|#1\rangle\langle #1|}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+
+\begin{document}
+
+\title{Harding--Jager--Smith Kochen--Specker sets and their generalizations:\texorpdfstring{\\}{ }rigidity, criticality, and odd dimensions}
+
+\author{Mirko Navara\,\orcidlink{0000-0002-0880-5992}}
+\email{navara@fel.cvut.cz}
+\affiliation{Faculty of Electrical Engineering, Czech Technical University in Prague, Technick\'a 2, CZ-166~27 Prague 6, Czech Republic}
+
+\author{Karl Svozil\,\orcidlink{0000-0001-6554-2802}}
+\email{karl.svozil@tuwien.ac.at}
+\affiliation{Institute for Theoretical Physics, TU Wien, Wiedner Hauptstra{\ss}e 8-10/136, A-1040 Vienna, Austria}
+
+\date{\today}
+
+\begin{abstract}
+For every $n\ge 2$, Harding, Jager, and Smith constructed $2(n+1)^2$ rays and
+$(n+1)^2$ orthogonal bases in $\R^{2n}$ from two regular simplices. For $n=2$ their
+construction gives the 18-ray, 9-basis Kochen--Specker set of Cabello, Estebaranz, and
+Garc\'{\i}a-Alcaine. We study the whole family as Kochen--Specker sets, and we
+generalize it in two ways. All sets follow the same principle: the bases are the cells
+of a grid, every ray belongs to $n$ cells in a line, and the number of cells is not
+divisible by $n$. If one takes $q$ simplices instead of two, the grid becomes
+$q$-dimensional, and one obtains sets in every composite dimension, including odd ones. If
+one takes rings of vectors instead of simplices, the grid becomes a torus; the vertices of the icosahedron
+and of the 600-cell yield examples in $\R^6$ and $\R^8$. We show that all sets obtained
+from simplices are critical, and that their chromatic number exceeds the dimension by
+exactly one. Two simplices are special, because the incidence pattern alone fixes the
+geometry: every realization by orthogonal bases is unitarily equivalent to the one of
+Harding, Jager, and Smith. For three simplices this is no longer true. Finally, we
+determine all cases in which two simplices yield rational coordinates.
+\end{abstract}
+
+\maketitle
+
+%======================================================================
+\section{Introduction}
+\label{sec:intro}
+%======================================================================
+
+The Kochen--Specker (KS) theorem~\cite{kochen1} says that in a Hilbert space of
+dimension $d\ge 3$ one cannot assign the values $0$ and $1$ to all rays such
+that every orthonormal basis contains exactly one ray with value~$1$. A finite
+set of rays for which this is already impossible is called a KS set. The KS
+set with the fewest rays in any dimension~\cite{Xu-Chen-Guehnw-2020} is the set of Cabello,
+Estebaranz, and Garc\'{\i}a-Alcaine in $\R^4$~\cite{cabello-96}. It has 18 rays
+and 9 bases, and every ray lies in exactly two of the bases. The contradiction
+is immediate: summing the values over all bases gives $9$, an odd number;
+counting ray by ray gives an even number.
+
+The 18 rays, a subset of Peres's 24 rays~\cite{peres-91}, are usually
+presented as a list of vectors with entries $0$ and $\pm1$. Such a list does
+not show why the bases fit together. A much better description is due to
+Harding, Jager, and Smith (HJS)~\cite{HardingJagerSmith2005IJTP}. For $d=4$ it reads as
+follows: take the vertices
+$s_0,s_1,s_2$ of a regular triangle in one plane of $\R^4$, and a copy
+$t_0,t_1,t_2$ in the orthogonal plane. The 18 vectors are
+$\sqrt2\,s_i+t_k$ and $s_i-\sqrt2\,t_k$. They are written into a $3\times3$
+table (Table~\ref{tab:K3}), and the bases can be read off from it: choose
+a cell, and take the first vectors from the other cells of its column and the
+second vectors from the other cells of its row.
+
+\begin{table}[b]
+\caption{The 18 vectors. Each
+cell contains $u_{i,k}=\sqrt2\,s_i+t_k$ (top) and $v_{i,k}=s_i-\sqrt2\,t_k$
+(bottom).}
+\label{tab:K3}
+\begin{ruledtabular}
+\begin{tabular}{ccc}
+$\sqrt2\,s_0+t_0$ & $\sqrt2\,s_0+t_1$ & $\sqrt2\,s_0+t_2$ \\
+$s_0-\sqrt2\,t_0$ & $s_0-\sqrt2\,t_1$ & $s_0-\sqrt2\,t_2$ \\[3pt]
+$\sqrt2\,s_1+t_0$ & $\sqrt2\,s_1+t_1$ & $\sqrt2\,s_1+t_2$ \\
+$s_1-\sqrt2\,t_0$ & $s_1-\sqrt2\,t_1$ & $s_1-\sqrt2\,t_2$ \\[3pt]
+$\sqrt2\,s_2+t_0$ & $\sqrt2\,s_2+t_1$ & $\sqrt2\,s_2+t_2$ \\
+$s_2-\sqrt2\,t_0$ & $s_2-\sqrt2\,t_1$ & $s_2-\sqrt2\,t_2$ \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+HJS gave their construction for all even dimensions at once. Two regular
+simplices with $m=n+1$ vertices each yield $2m^2$ rays and $m^2$ bases in
+$\R^{2n}$, and every ray lies in exactly $n$ bases. Since $m^2$ leaves the
+remainder $1$ on division by $n$, no two-valued assignment exists. HJS were
+interested in measures on the lattice of subspaces with values in the cyclic
+group $\Z_n$; recently, Ciardo~\cite{Ciardo-2026} and Frembs~\cite{Frembs-2026} have used
+their result for systems of linear equations modulo $n$. In the present paper we study
+these sets, which we denote by $\Km$, as KS sets, and we generalize them.
+
+The generalizations rest on a simple picture. Think of the $m^2$ bases as the cells of a
+grid. Then each ray belongs to $n$ cells in a line, and the rays of value $1$ would have
+to cover every cell exactly once. This is impossible, because the number of cells is not
+divisible by $n$. The same argument works for other grids. The sets $\Km$ and the
+counting argument are due to HJS; our results are the following.
+
+(i) \emph{Generalizations.} In Sec.~\ref{sec:qsimplices} we take $q$ simplices instead of
+two. The grid becomes $q$-dimensional, and the dimension of the space is $qn$. In this way
+we obtain KS sets in every composite dimension, including odd ones. Three tetrahedra, for example, yield 192 rays and 64 bases in $\R^9$. In
+Sec.~\ref{sec:torus} we replace the simplices by rings of vectors. The grid becomes a
+torus. Examples are obtained from regular polygons, from the icosahedron, and from the
+600-cell.
+
+(ii) \emph{Rigidity.} One may ask where the triangles and the factors $\sqrt2$
+come from. We show in Sec.~\ref{sec:rigidity} that they need not be guessed. If
+one only demands that all punctured crosses of an $m\times p$ grid be orthogonal
+bases, then $m=p$, and the rays are those of $\Km$ up to unitary equivalence. Three
+simplices, in contrast, are not rigid.
+
+(iii) \emph{Criticality, coloring, and inequality.} All sets obtained from simplices are
+critical; their chromatic number is $d+1$; and they yield state-independent
+noncontextuality inequalities (Sec.~\ref{sec:obstruction}).
+
+(iv) \emph{Coordinates.} We determine for which $m$ the set $\Km$ has rational
+coordinates (Sec.~\ref{sec:coordinates}) and write out the cases $d=4$, $6$,
+$8$, and $9$ (Sec.~\ref{sec:examples}).
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[scale=1.08, every node/.append style={font=\footnotesize}]
+  % Left panel: m=4 punctured cross B_{1,2}
+  \begin{scope}[xshift=0cm]
+    \node[font=\small] at (2, 4.55) {(a) Basis $B_{1,2}$ for $m=4$};
+    \foreach \r in {0,1,2,3} {
+      \foreach \c in {0,1,2,3} {
+        \pgfmathsetmacro{\y}{3-\r}
+        \draw[gray!60] (\c,\y) rectangle ++(1,1);
+      }
+    }
+    % Highlight empty center (1,2) -> y=2, x=2
+    \fill[gray!18] (2,2) rectangle ++(1,1);
+    \draw[thick, dashed, gray!80] (2,2) rectangle ++(1,1);
+    \node[gray!75] at (2.5,2.5) {$\times$};
+    % Highlight column 2 u-vectors: r = 0,2,3 -> y = 3,1,0
+    \foreach \r/\y in {0/3, 2/1, 3/0} {
+      \fill[blue!14] (2,\y) rectangle ++(1,1);
+      \draw[blue!70!black, thick] (2,\y) rectangle ++(1,1);
+      \node[blue!75!black] at (2.5,\y+0.5) {$u_{\r,2}$};
+    }
+    % Highlight row 1 v-vectors: c = 0,1,3 -> y = 2
+    \foreach \c in {0,1,3} {
+      \fill[red!14] (\c,2) rectangle ++(1,1);
+      \draw[red!70!black, thick] (\c,2) rectangle ++(1,1);
+      \node[red!75!black] at (\c+0.5,2.5) {$v_{1,\c}$};
+    }
+    % Row/col indices
+    \foreach \i in {0,1,2,3} {
+      \node[gray!80!black] at (-0.32, 3.5-\i) {\i};
+      \node[gray!80!black] at (\i+0.5, -0.32) {\i};
+    }
+    \node[gray!80!black] at (-0.75, 2.0) {$r$};
+    \node[gray!80!black] at (2.0, -0.72) {$c$};
+  \end{scope}
+
+  % Right panel: value assignment after deleting B_{0,0}, as dual diagram
+  \begin{scope}[xshift=8.4cm]
+    \node[font=\small] at (2, 4.55) {(b) Value assignment without $B_{0,0}$};
+    \foreach \r in {0,1,2,3} {
+      \foreach \c in {0,1,2,3} {
+        \draw[gray!35] (\c,\r) rectangle ++(1,1);
+      }
+    }
+    % u_{0,0}, v_{1,0}, and u_{1,c} for c = 1,2,3
+    \draw[HGtrace,HGc0] (0.5,2.5)--(0.5,0.5);
+    \draw[HGtrace,HGc1] (1.5,2.5)--(3.5,2.5);
+    \foreach \c/\k in {1/2, 2/3, 3/4}
+      \draw[HGtrace,HGc\k] (\c+0.5,3.5) .. controls (\c+1.0,2.92) and (\c+1.0,2.08)
+        .. (\c+0.5,1.5) .. controls (\c+0.39,1.37) and (\c+0.42,0.8) .. (\c+0.5,0.5);
+    % points: B_{r,c}, with the color of the ray of value 1
+    \foreach \r/\c/\k in {1/0/0, 2/0/0, 3/0/0, 1/1/1, 1/2/1, 1/3/1,
+                          0/1/2, 2/1/2, 3/1/2, 0/2/3, 2/2/3, 3/2/3, 0/3/4, 2/3/4, 3/3/4} {
+      \fill[HGc\k] (\c+0.5,3.5-\r) circle[radius=.29cm];
+      \fill[white] (\c+0.5,3.5-\r) circle[radius=.215cm];
+      \node[HGnumber] at (\c+0.5,3.5-\r) {\r\c};
+    }
+    \draw[thick,dashed,gray!80] (0.5,3.5) circle[radius=.27cm];
+    \node[gray!80!black] at (0.5,3.5) {del.};
+    \node[text=HGc0,fill=white,inner sep=0.8pt] at (0.87,1.0) {$u_{0,0}$};
+    \node[text=HGc1] at (4.35,2.5) {$v_{1,0}$};
+    \foreach \c/\k in {1/2, 2/3, 3/4} \node[text=HGc\k,fill=white,inner sep=0.8pt] at (\c+0.84,1.0) {$u_{1,\c}$};
+    % Indices
+    \foreach \i in {0,1,2,3} {
+      \node[gray!80!black] at (-0.32, 3.5-\i) {\i};
+      \node[gray!80!black] at (\i+0.5, -0.32) {\i};
+    }
+    \node[gray!80!black] at (-0.75, 2.0) {$r$};
+    \node[gray!80!black] at (2.0, -0.72) {$c$};
+  \end{scope}
+\end{tikzpicture}
+\caption{The grid of $\mathcal{K}_4$ in $\R^6$. (a)~The basis $B_{1,2}$ consists
+of the three rays $u$ in column~$2$ and the three rays $v$ in row~$1$, without
+those in the cell $(1,2)$. (b)~Criticality (Theorem~\ref{thm:critical}), drawn as a
+dual diagram (Sec.~\ref{sec:dual}): the points are the bases, with $rc$ standing for
+$B_{r,c}$, and the curves are rays. Once $B_{0,0}$ is deleted, each of the remaining 15
+bases contains exactly one of the five rays
+$u_{0,0},v_{1,0},u_{1,1},u_{1,2},u_{1,3}$.}
+\label{fig:grid}
+\end{figure*}
+
+%======================================================================
+\section{Sets from simplices}
+\label{sec:construction}
+%======================================================================
+
+\subsection{Two simplices}
+
+Let $m\ge3$ and $n=m-1$. Let $s_0,\dots,s_n\in\R^n$ be the vertices of a regular
+simplex centered at the origin, normalized to unit length, and let
+$t_0,\dots,t_n$ be the vertices of a second such simplex in another copy of
+$\R^n$. In $\R^{2n}=\R^n\oplus\R^n$ we have $s_i\cdot t_k=0$ and
+\begin{equation}
+  s_i\cdot s_j=t_i\cdot t_j=
+  \begin{cases}
+    1, & i=j,\\
+    -\tfrac1n, & i\ne j.
+  \end{cases}
+  \label{eq:simplex-ip}
+\end{equation}
+The $2m^2$ vectors of $\Km$ are~\cite{HardingJagerSmith2005IJTP}
+\begin{equation}
+  u_{i,k}=\sqrt n\,s_i+t_k,\qquad
+  v_{i,k}=s_i-\sqrt n\,t_k,
+  \label{eq:uv-def}
+\end{equation}
+with $0\le i,k\le n$. (HJS use the same vectors with the two simplices
+interchanged.) We think of $u_{i,k}$ and $v_{i,k}$ as sitting in row $i$ and
+column $k$ of an $m\times m$ grid. All vectors have squared norm $m$. The other
+inner products follow from~\eqref{eq:simplex-ip}:
+\begin{align}
+  u_{i,k}\cdot u_{j,l} &=
+  \begin{cases}
+    m-\frac mn, & i=j,\ k\ne l,\\
+    0, & i\ne j,\ k=l,\\
+    -\frac mn, & i\ne j,\ k\ne l,
+  \end{cases} \label{eq:ip-uu}\\
+  v_{i,k}\cdot v_{j,l} &=
+  \begin{cases}
+    0, & i=j,\ k\ne l,\\
+    m-\frac mn, & i\ne j,\ k=l,\\
+    -\frac mn, & i\ne j,\ k\ne l,
+  \end{cases} \label{eq:ip-vv}\\
+  u_{i,k}\cdot v_{j,l} &=
+  \begin{cases}
+    \phantom{-}\frac{m}{\sqrt n}, & i=j,\ k\ne l,\\
+    -\frac{m}{\sqrt n}, & i\ne j,\ k=l,\\
+    0, & \text{otherwise}.
+  \end{cases} \label{eq:ip-uv}
+\end{align}
+For each cell $(r,c)$ we define the \emph{punctured cross}
+\begin{equation}
+  B_{r,c}=\{u_{i,c}:i\ne r\}\cup\{v_{r,l}:l\ne c\},
+  \label{eq:punctured-cross}
+\end{equation}
+that is, the vectors $u$ in column $c$ and the vectors $v$ in row $r$, without
+those in the cell $(r,c)$ itself; see Fig.~\ref{fig:grid}(a). By
+\eqref{eq:ip-uu}--\eqref{eq:ip-uv} its $2n$ vectors are mutually orthogonal, so
+each $B_{r,c}$ is an orthogonal basis of $\R^{2n}$. We write
+$V_m=\{u_{i,k},v_{i,k}\}$ for the set of rays and
+$\mathcal{B}_m=\{B_{r,c}\}$ for the set of the $m^2$ bases.
+
+The ray $u_{i,c}$ lies in the bases $B_{r,c}$ with $r\ne i$, and $v_{r,l}$ lies
+in the bases $B_{r,c}$ with $c\ne l$. Every ray thus lies in exactly $n$ bases.
+Suppose that $N$ rays have the value $1$, and that each basis contains exactly
+one of them. Counting the pairs of a basis and a ray of value $1$ in it gives
+\begin{equation}
+  nN=m^2=n(m+1)+1,
+  \label{eq:count}
+\end{equation}
+which is impossible for $n\ge2$. Hence $\Km$ is a KS set. For $m=3$ this is the
+parity argument quoted above.
+
+\begin{figure*}[t]
+\centering
+\begin{minipage}[t]{.49\linewidth}\centering
+\textbf{(a)} Hypergraph of $\mathcal{K}_3$ (18 rays, 9 bases)\\[2mm]
+\resizebox{.96\linewidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \def\R{3.9}
+  \foreach \v/\w in {v00/0,u22/60,v11/120,u00/180,v22/240,u11/300} \coordinate (\v) at (\w:\R);
+  \foreach \p/\q/\a/\b in {v01/u12/v00/u22, u02/v10/u22/v11, v12/u20/v11/u00,
+                           u10/v21/u00/v22, v20/u01/v22/u11, u21/v02/u11/v00}{
+    \coordinate (\p) at ($(\a)!1/3!(\b)$);
+    \coordinate (\q) at ($(\a)!2/3!(\b)$);
+  }
+  % B_{00}, B_{11}, B_{22}: U-turns around the corners v00, v11, v22
+  \foreach \w/\c in {0/5,120/7,240/8}
+    \draw[HGtrace,HGc\c,rotate=\w] (180-19.107:.8819*\R) -- (19.107:.8819*\R)
+      arc[start angle=90,end angle=-90,x radius=.36*\R,y radius=.28867*\R]
+      -- (180+19.107:.8819*\R);
+  % the six sides
+  \foreach \a/\b/\c in {u11/v00/0, v00/u22/1, u22/v11/2, v11/u00/3, u00/v22/4, v22/u11/6}
+    \draw[HGtrace,HGc\c] (\a)--(\b);
+  % rays, with the colors of their two bases
+  \HGrayvertex{v00}{v_{00}}{0}{1}
+  \HGrayvertex{u22}{u_{22}}{1}{2}
+  \HGrayvertex{v11}{v_{11}}{2}{3}
+  \HGrayvertex{u00}{u_{00}}{3}{4}
+  \HGrayvertex{v22}{v_{22}}{4}{6}
+  \HGrayvertex{u11}{u_{11}}{6}{0}
+  \HGrayvertex{v01}{v_{01}}{1}{5}
+  \HGrayvertex{v02}{v_{02}}{0}{5}
+  \HGrayvertex{u10}{u_{10}}{4}{5}
+  \HGrayvertex{u20}{u_{20}}{3}{5}
+  \HGrayvertex{v10}{v_{10}}{2}{7}
+  \HGrayvertex{v12}{v_{12}}{3}{7}
+  \HGrayvertex{u01}{u_{01}}{6}{7}
+  \HGrayvertex{u21}{u_{21}}{0}{7}
+  \HGrayvertex{u02}{u_{02}}{2}{8}
+  \HGrayvertex{u12}{u_{12}}{1}{8}
+  \HGrayvertex{v20}{v_{20}}{6}{8}
+  \HGrayvertex{v21}{v_{21}}{4}{8}
+  % bases
+  \foreach \w/\n/\c in {330/01/0, 30/02/1, 90/12/2, 150/10/3, 210/20/4, 270/21/6}
+    \node[HGlabel,fill=none,text=HGc\c] at (\w:.866*\R+.36) {$B_{\n}$};
+  \foreach \w/\n/\c in {0/00/5, 120/11/7, 240/22/8}
+    \node[HGlabel,fill=none,text=HGc\c] at (\w:1.1933*\R+.36) {$B_{\n}$};
+\end{tikzpicture}%
+}
+\end{minipage}\hfill
+\begin{minipage}[t]{.49\linewidth}\centering
+\textbf{(b)} Dual diagram of $\mathcal{K}_3$ (9 bases, 18 rays)\\[2mm]
+\resizebox{.90\linewidth}{!}{%
+\begin{tikzpicture}[x=2.8cm,y=2.8cm]
+  \def\DDm{3}
+  \DDall{\DDcurvethree}
+  \foreach \a in {0,1,2}{
+    \DDv{\a}{2}\node[HGlabel,text=HGc\DDc,fill=none,below=1pt] at (.5,-.1275-\a) {$v_{\a2}$};
+    \DDv{\a}{0}\node[HGlabel,text=HGc\DDc,fill=none,below=1pt] at (1.5,-.1275-\a) {$v_{\a0}$};
+    \DDv{\a}{1}\node[HGlabel,fill=none,text=HGc\DDc,above=1.5pt] at (1.34,.305-\a) {$v_{\a1}$};
+    \DDu{2}{\a}\node[HGlabel,text=HGc\DDc,fill=none,right=1.5pt] at (\a+.1275,-.5) {$u_{2\a}$};
+    \DDu{0}{\a}\node[HGlabel,text=HGc\DDc,fill=none,right=1.5pt] at (\a+.1275,-1.5) {$u_{0\a}$};
+    \DDu{1}{\a}\node[HGlabel,fill=none,text=HGc\DDc,left=1.5pt] at (\a-.31,-1.34) {$u_{1\a}$};
+  }
+\end{tikzpicture}%
+}
+\end{minipage}
+\caption{The 18-ray set $\mathcal{K}_3$ in $\R^4$; commas in indices are omitted.
+(a)~Hypergraph: the points are the 18 rays, and the smooth curves are the nine bases.
+The two rings around a ray have the colors of the two bases that contain it.
+(b)~Dual diagram: the points are the nine bases, with $rc$ standing for $B_{r,c}$, and the
+smooth curves are the 18 rays. This is the $3\times3$ rook's graph. The curves have the five
+colors of the coloring in Proposition~\ref{prop:color}; the four rings around a basis
+show that its four rays have different colors.}
+\label{fig:K3}
+\end{figure*}
+
+\subsection{\texorpdfstring{$q$}{q} simplices}
+\label{sec:qsimplices}
+
+The construction can be extended to more than two simplices. Let $m\ge3$ and $n=m-1$ as
+before, let $q\ge2$, and let $s^{(t)}_0,\dots,s^{(t)}_n$ be the vertices of a regular
+simplex in the $t$th of $q$ copies of $\R^n$, again centered at the origin and normalized
+to unit length. The grid is now $q$-dimensional; its cells are the $m^q$ sequences
+$a=(a_1,\dots,a_q)$ with $0\le a_t\le n$. We also need an orthogonal $q\times q$ matrix
+$\Omega$ such that
+\begin{equation}
+  \Omega_{rr}=-\frac1{\sqrt m}\quad\text{and}\quad\Omega_{rt}\ne0
+  \qquad\text{for all }r\text{ and }t;
+  \label{eq:Omega}
+\end{equation}
+examples are given below. For $1\le r\le q$ and for each cell $a$ we define the vector
+\begin{equation}
+  w^r_a=\sqrt m\,s^{(r)}_{a_r}+\sum_{t=1}^q\Omega_{rt}\,s^{(t)}_{a_t}
+  \label{eq:w-def}
+\end{equation}
+in $\R^{qn}$, and for each cell $z$ the set
+\begin{equation}
+  B_z=\{w^r_a:\ a_r\ne z_r,\text{ and }a_t=z_t\text{ for all }t\ne r\}.
+  \label{eq:Bz}
+\end{equation}
+In words, $w^r_a$ belongs to $B_z$ if $a$ differs from $z$ in the $r$th coordinate only. Thus
+$B_z$ contains $n$ vectors for each of the $q$ directions of the grid.
+
+\begin{theorem}
+\label{thm:q}
+Let $m\ge3$ and $q\ge2$, and let $\Omega$ be an orthogonal matrix that
+satisfies~\eqref{eq:Omega}. The $qm^q$ vectors $w^r_a$ span different rays. Each of
+the $m^q$ sets $B_z$ is an orthogonal basis of $\R^{qn}$, and every ray lies in exactly $n$
+of these bases. The rays form a KS set. The same is true in $\C^{qn}$ if $\Omega$ is a
+unitary matrix that satisfies~\eqref{eq:Omega}.
+\end{theorem}
+
+\begin{proof}
+Let $c_{rt}=\Omega_{rt}$ for $r\ne t$, and $c_{rr}=\sqrt m+\Omega_{rr}=n/\sqrt m$. Then
+$w^r_a=\sum_tc_{rt}\,s^{(t)}_{a_t}$, and~\eqref{eq:simplex-ip} gives
+\begin{equation}
+  n\,\ip{w^r_a}{w^s_b}=m\sum_{t:\,a_t=b_t}\overline{c_{rt}}\,c_{st}
+  -\sum_{t}\overline{c_{rt}}\,c_{st}.
+  \label{eq:ip-w}
+\end{equation}
+As the rows of $\Omega$ have unit length, we have $\sum_{t\ne r}|c_{rt}|^2=n/m$ and
+$\sum_t|c_{rt}|^2=n$.
+
+Let $w^r_a$ and $w^s_b$ be two different vectors in $B_z$. If $r=s$, then $a$ and $b$
+agree in all coordinates except the $r$th. The two sums in~\eqref{eq:ip-w} are $n/m$ and
+$n$, so the inner product vanishes. If $r\ne s$, then $a$ and $b$ agree in all
+coordinates except the $r$th and the $s$th. Let $S$ be the first sum
+in~\eqref{eq:ip-w}. Since the $r$th and the $s$th row of $\Omega$ are orthogonal,
+$S=(\overline{\Omega_{rs}}+\Omega_{sr})/\sqrt m$. The second sum is
+$S+n(\overline{\Omega_{rs}}+\Omega_{sr})/\sqrt m=mS$, and the inner product vanishes again.
+Hence $B_z$ consists of $qn$ orthogonal vectors.
+
+Suppose that $w^r_a$ and $w^s_b$ are proportional. No $c_{rt}$ vanishes, and different
+vertices of a simplex are not proportional. Hence $a_t=b_t$ for all $t$, and the $r$th and
+the $s$th row of the matrix $(c_{rt})$ are proportional. These rows have the same length, so
+$|c_{rr}|=|c_{sr}|$. For $r\ne s$ this is impossible, because
+$c_{rr}=n/\sqrt m>1>|\Omega_{sr}|$.
+
+The ray of $w^r_a$ lies in the bases $B_z$ for which $z$ differs from $a$ in the $r$th
+coordinate only. These are $n$ bases. If $N$ rays had the value $1$ and each basis
+contained exactly one of them, then $nN=m^q$ as in~\eqref{eq:count}. But $m^q$ leaves the
+remainder $1$ on division by $n$.
+\end{proof}
+
+For $q=2$ one can take
+\[
+  \Omega=\frac1{\sqrt m}\begin{pmatrix}-1&\sqrt n\\-\sqrt n&-1\end{pmatrix}.
+\]
+Then $w^1_{(i,k)}$ and $w^2_{(i,k)}$ are proportional to $u_{i,k}$ and $v_{i,k}$, and we are
+back at $\Km$. For $q=3$ one can take
+\begin{equation}
+\begin{gathered}
+  \Omega=\begin{pmatrix}-\gamma&x&y\\y&-\gamma&x\\x&y&-\gamma\end{pmatrix},
+  \qquad \gamma=\frac1{\sqrt m},\\
+  x,y=\tfrac12\Bigl[\gamma-1\pm\sqrt{(1-\gamma)(1+3\gamma)}\,\Bigr],
+\end{gathered}
+\label{eq:Omega3}
+\end{equation}
+where the plus sign belongs to $x$. This matrix is orthogonal because $x+y=\gamma-1$ and
+$xy=\gamma(\gamma-1)$. We denote the resulting set by $\Kmt$. It has $3m^3$ rays and $m^3$
+bases in $\R^{3n}$. If $n$ is odd, so is the dimension; the first case is $m=4$, with 192
+rays and 64 bases in $\R^9$ (see Sec.~\ref{sec:ex-9}).
+
+Such matrices exist for all $q\ge2$. One can take
+\begin{equation}
+  \Omega_{rt}=\frac{(-1)^{t-r+1}\sin\pi\alpha}{q\,\sin[\pi(\alpha+t-r)/q]}
+  \qquad(1\le r,t\le q)
+  \label{eq:Omegaq}
+\end{equation}
+with a suitable number $\alpha$ between $0$ and $1$. No entry of this matrix vanishes. To see
+that it is orthogonal, let $j$ run through the $q$ numbers
+$-\frac{q-1}2,-\frac{q-3}2,\dots,\frac{q-1}2$. Summing a geometric series, one finds
+\[
+  \Omega_{rt}=-\frac1q\sum_je^{2\pi\mathrm{i}j\alpha/q}\,e^{-2\pi\mathrm{i}jr/q}\,e^{2\pi\mathrm{i}jt/q}.
+\]
+The vectors with the components $q^{-1/2}e^{-2\pi\mathrm{i}jr/q}$ ($r=1,\dots,q$) form an
+orthonormal basis of $\C^q$. Hence $\Omega$ is unitary, with the eigenvalues
+$-e^{2\pi\mathrm{i}j\alpha/q}$; and it is real. As $\alpha$ goes from $0$ to $1$, the diagonal
+entries $-\sin\pi\alpha/[q\sin(\pi\alpha/q)]$ go continuously from $-1$ to $0$, so $\alpha$ can be
+chosen such that they are equal to $-1/\sqrt m$. For $q=2$ and $q=3$ we get back the two
+matrices above. Hence there are sets as in Theorem~\ref{thm:q} in every dimension $qn$ with
+$q,n\ge2$, that is, in every composite dimension.
+
+\subsection{Dual diagram}
+\label{sec:dual}
+
+One can also draw the sets the other way round, with the bases as points and the
+rays as lines. Tkadlec~\cite{tkadlec-00,tkadlec-01} drew KS sets in this way and
+called the result a dual diagram. Figures~\ref{fig:K3}(b) and~\ref{fig:K4} show the dual
+diagrams of $\mathcal{K}_3$ and $\mathcal{K}_4$. Each ray is drawn as one smooth curve;
+curves of different rays meet at an angle. For $\Km$ the points are the cells of the grid: the
+cell $(r,c)$ stands for the basis $B_{r,c}$. The ray $u_{i,c}$ becomes a line
+through the $n$ cells of column $c$ outside row $i$, and $v_{r,l}$ a line through
+the $n$ cells of row $r$ outside column $l$. The rays of value $1$ would have to
+divide the grid into such lines. This is impossible, because $m^2$ is not a multiple of
+$n$. After one cell has been removed it becomes possible; see
+Fig.~\ref{fig:grid}(b).
+
+For $m=3$ each line connects only two points, so the dual diagram is an ordinary
+graph with $9$ vertices and $18$ edges. Two cells are connected if they lie in the same
+row or in the same column; this is the $3\times3$ rook's graph. The rays of value $1$
+would have to divide the $9$ vertices into pairs (a perfect matching), which is impossible.
+For comparison, Fig.~\ref{fig:K3}(a) shows the usual hypergraph, with the rays as points
+and the bases as curves.
+
+The same can be done for $q$ simplices. The ray $w^r_a$ becomes a \emph{punctured line}: the
+line through the cell $a$ in the $r$th direction of the grid, without $a$ itself. The rays
+of value $1$ would have to divide the $m^q$ cells of the grid into punctured lines of $n$
+cells each. Figure~\ref{fig:cells}(a) shows how far one can get with three triangles.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+    tile/.style={line width=3.4pt,line cap=round},
+    cell/.style={circle,draw=gray!75!black,fill=white,line width=.5pt,inner sep=0pt,minimum size=1.9mm},
+    free/.style={circle,draw=black,densely dashed,fill=white,line width=.7pt,inner sep=0pt,minimum size=2.6mm},
+    net/.style={gray!45,line width=.4pt}]
+  % (a) three triangles: 27 cells
+  \begin{scope}
+    \node[font=\small] at (1.95,1.75) {(a) Three triangles};
+    \foreach \i in {0,1,2}{\foreach \j in {0,1,2}{\foreach \l in {0,1,2}{
+      \coordinate (p\i\j\l) at (1.5*\i+.45*\l,-1.5*\j+.42*\l);}}}
+    \foreach \i in {0,1,2}{\foreach \j in {0,1,2}{
+      \draw[net] (p\i\j0)--(p\i\j2) (p\i0\j)--(p\i2\j) (p0\i\j)--(p2\i\j);}}
+    \foreach \i in {0,1,2}{\foreach \j in {0,1,2}{\draw[tile,HGc0] (p\i\j1)--(p\i\j2);}}
+    \foreach \i in {0,1,2}{\draw[tile,HGc1] (p\i10)--(p\i20);}
+    \draw[tile,HGc2] (p100)--(p200);
+    \foreach \i in {0,1,2}{\foreach \j in {0,1,2}{\foreach \l in {0,1,2}{\node[cell] at (p\i\j\l) {};}}}
+    \node[free] at (p000) {};
+  \end{scope}
+  % (b) two pentagons: 25 cells
+  \begin{scope}[shift={(6.2,.55)},x=.8cm,y=.8cm]
+    \node[font=\small] at (2,1.5) {(b) Two pentagons};
+    \foreach \i in {0,...,4}{\draw[net] (\i,.45)--(\i,-4.45) (-.45,-\i)--(4.45,-\i);}
+    \foreach \c/\r in {0/0,0/2,1/1,3/2,4/1,4/3}{\draw[tile,HGc1] (\c,-\r)--(\c,-\r-1);}
+    \foreach \c/\r in {1/0,3/0,2/1,1/3,0/4,2/4}{\draw[tile,HGc0] (\c,-\r)--(\c+1,-\r);}
+    \foreach \i in {0,...,4}{\foreach \j in {0,...,4}{\node[cell] at (\j,-\i) {};}}
+    \node[free] at (2,-2) {};
+  \end{scope}
+  % (c) icosahedron: 50 cells
+  \begin{scope}[shift={(11.1,.55)},x=.66cm,y=.8cm]
+    \node[font=\small] at (4.5,1.5) {(c) Icosahedron};
+    \foreach \i in {0,...,9}{\draw[net] (\i,.45)--(\i,-4.45);}
+    \foreach \i in {0,...,4}{\draw[net] (-.45,-\i)--(9.45,-\i);}
+    \foreach \c/\r in {1/0,5/0,0/1,5/1,5/2,4/3,7/3,3/4,7/4}{\draw[tile,HGc0] (\c,-\r)--(\c+2,-\r);}
+    \foreach \c/\r in {4/0,8/0,9/0,3/1,0/2,1/2,2/2}{\draw[tile,HGc1] (\c,-\r)--(\c,-\r-2);}
+    \foreach \i in {0,...,4}{\foreach \j in {0,...,9}{\node[cell] at (\j,-\i) {};}}
+    \node[free] at (0,0) {};
+    \node[free] at (6,-4) {};
+  \end{scope}
+\end{tikzpicture}
+\caption{Rays and cells. The points are the bases, and the thick lines are rays of value
+$1$. In a two-valued assignment, the rays of value $1$ would cover each point exactly once.
+(a)~The set $\mathcal K_3^{(3)}$ in $\R^6$. Each ray covers two of the 27 points. (b)~The set
+obtained from two pentagons in $\R^4$ (Sec.~\ref{sec:polygons}). Each ray covers two
+neighboring points of a torus with 25 points; opposite sides of the square are identified.
+(c)~The set obtained from the icosahedron in $\R^6$ (Sec.~\ref{sec:antiprisms}). Each ray
+covers three consecutive points of a torus with 50 points; the left and the right side are
+identified, and so are the upper and the lower side, after a shift by five points. In no
+case can all points be covered; the points left over are dashed. No two of the rays shown in (a),
+(b), or (c) are orthogonal.}
+\label{fig:cells}
+\end{figure*}
+
+\subsection{Orthogonality graph and symmetry}
+
+Let $G_m$ be the orthogonality graph of $\Km$: its vertices are the $2m^2$ rays,
+and its edges are all orthogonal pairs.
+
+\begin{proposition}
+\label{prop:structure}
+For every $m\ge3$ the following holds.
+\begin{enumerate}
+  \item[\textup{(a)}] The $2m^2$ rays of $\Km$ are distinct.
+  \item[\textup{(b)}] $G_m$ is regular of degree $m^2-m+1$.
+  \item[\textup{(c)}] The maximal cliques of $G_m$ are the $m^2$ bases
+    $B_{r,c}$, the $m$ columns $\{u_{0,c},\dots,u_{n,c}\}$ and the $m$ rows
+    $\{v_{r,0},\dots,v_{r,n}\}$, each of size $m<2n$, and the $m^2$ pairs
+    $\{u_{r,c},v_{r,c}\}$. In particular, $V_m$ contains no orthogonal bases
+    other than the $B_{r,c}$.
+  \item[\textup{(d)}] The permutations of the rays that are induced by orthogonal
+    maps form the group $(S_m\times S_m)\rtimes\Z_2$ of order $2(m!)^2$. It is
+    the full automorphism group of the hypergraph $(V_m,\mathcal{B}_m)$, and it
+    is transitive on rays and on bases.
+\end{enumerate}
+\end{proposition}
+
+\begin{figure}[t]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=2.2cm,y=2.2cm,
+    HGtrace/.append style={line width=1.35pt},
+    HGlabel/.append style={font=\normalsize},
+    HGnumber/.append style={font=\sffamily\bfseries\fontsize{9}{9}\selectfont}]
+  \def\DDm{4}
+  \def\DDL{3.143}
+  \renewcommand{\DDdisk}{.205}
+  \renewcommand{\DDwidth}{.043}
+  \foreach \a in {0,...,3}{
+    % row \a: rays v
+    \begin{scope}[shift={(0,-\a)},y=.7cm]
+      \foreach \b in {0,...,3}{\DDv{\a}{\b}\DDcurvefour{HGc\DDc}{\b}}
+      \DDv{\a}{1}\DDlabel{above=2.5pt}{.5,.64}{v_{\a1}}
+      \DDv{\a}{3}\DDlabel{below=1.5pt}{.5,-.33}{v_{\a3}}
+      \DDv{\a}{0}\DDlabel{above=1.5pt}{2.5,.33}{v_{\a0}}
+      \DDv{\a}{2}\DDlabel{below=2.5pt}{2.5,-.64}{v_{\a2}}
+    \end{scope}
+    % column \a: rays u
+    \begin{scope}[shift={(\a,0)},x={(0cm,-2.2cm)},y={(-.7cm,0cm)}]
+      \foreach \b in {0,...,3}{\DDu{\b}{\a}\DDcurvefour{HGc\DDc}{\b}}
+      \DDu{1}{\a}\DDlabel{left=2.5pt}{.5,.64}{u_{1\a}}
+      \DDu{3}{\a}\DDlabel{right=1.5pt}{.5,-.33}{u_{3\a}}
+      \DDu{0}{\a}\DDlabel{left=1.5pt}{2.5,.33}{u_{0\a}}
+      \DDu{2}{\a}\DDlabel{right=2.5pt}{2.5,-.64}{u_{2\a}}
+    \end{scope}
+  }
+  \foreach \a in {0,...,3}{\foreach \b in {0,...,3}{\DDpoint{\a}{\b}}}
+\end{tikzpicture}%
+}
+\caption{Dual diagram of $\mathcal{K}_4$ in $\R^6$; commas in indices are omitted. The 16
+points are the bases, with $rc$ standing for $B_{r,c}$. The 32 smooth curves are the rays.
+Each of them passes through three of the four points of a row (rays $v$) or of a column
+(rays $u$). The curves have the seven colors of the coloring in
+Proposition~\ref{prop:color}; the six rings around a basis show that its six rays have
+different colors. In a two-valued assignment, each point would lie on exactly one curve of
+value $1$. This is impossible, because $16$ is not a multiple of $3$.}
+\label{fig:K4}
+\end{figure}
+
+\begin{proof}
+(a) All inner products \eqref{eq:ip-uu}--\eqref{eq:ip-uv} of different vectors
+are smaller than $m$ in absolute value, as $n\ge2$.
+
+(b) The ray $u_{r,c}$ is orthogonal to the $n$ other rays $u$ in its column, to
+$v_{r,c}$, and to the $n^2$ rays $v$ that differ from it in row and column;
+$n+1+n^2=m^2-m+1$. The count for $v_{r,c}$ is the same.
+
+(c) Let $C$ be a clique. Suppose first that $C$ contains $u_{r,c}$ and
+$v_{r,c}$. All $u$ orthogonal to $u_{r,c}$ lie in column $c$, and all $u$
+orthogonal to $v_{r,c}$ lie outside column $c$ (except for $u_{r,c}$ itself).
+In the same way, the rays $v$ orthogonal to $v_{r,c}$ lie in row $r$, and those
+orthogonal to $u_{r,c}$ lie outside row $r$. Hence $C=\{u_{r,c},v_{r,c}\}$.
+Suppose next that $C$ contains only rays $u$. Then they share a column, so $C$
+is contained in a column; no $v$ is orthogonal to a complete column, so columns
+are maximal. The same applies to rays $v$ and rows. In the remaining case, all
+$u$ in $C$ lie in one column $c$ and all $v$ in $C$ lie in one row $r$, and by
+\eqref{eq:ip-uv} none of them lies in the cell $(r,c)$. [If $C$ contains only
+one $u$ or only one $v$, this holds as well.] Hence $C\subseteq B_{r,c}$.
+
+(d) Every permutation of the $s_i$ and every permutation of the $t_k$ is induced
+by an orthogonal map; it permutes the rows or the columns of the grid. The map
+$(x,y)\mapsto(y,-x)$ takes $u_{i,k}$ to $v_{k,i}$ and $v_{i,k}$ to $-u_{k,i}$;
+it transposes the grid and interchanges $u$ and $v$. Together these maps
+generate $(S_m\times S_m)\rtimes\Z_2$, and transitivity is obvious. Conversely,
+an orthogonal map that permutes the rays preserves orthogonality, hence bases by
+(c), and so gives an automorphism of the hypergraph. An automorphism of the
+hypergraph permutes the $m^2$ bases, that is, the points of the dual diagram.
+Two bases have rays in common if and only
+if their cells lie in the same row or in the same column. The graph of
+intersecting bases is thus the $m\times m$ rook's graph, whose automorphism
+group has order $2(m!)^2$. Finally, an automorphism that fixes all bases fixes
+all rays, since different rays lie in different sets of bases.
+\end{proof}
+
+For three simplices the orthogonality relations are simpler than for two.
+
+\begin{proposition}
+\label{prop:three}
+Two rays of $\Kmt$ are orthogonal if and only if they lie in a common basis $B_z$. There are
+no other orthogonal bases among the rays of $\Kmt$.
+\end{proposition}
+
+\begin{proof}
+Let $w^r_a\ne w^s_b$, and let $A$ be the set of the coordinates in which $a$ and $b$ agree.
+Suppose first that $r=s$. By~\eqref{eq:ip-w},
+$n\ip{w^r_a}{w^r_b}=\sum_{t\in A}mc_{rt}^2-n$. Here $mc_{rr}^2=n^2>n$, and the two numbers
+$mc_{rt}^2$ with $t\ne r$ are positive with the sum $n$. Hence the rays are orthogonal if and
+only if $A$ consists of the two coordinates different from $r$. They then lie in a common
+basis. Suppose next that $r\ne s$, and let $t$ be the third coordinate. We have
+$\{\Omega_{rs},\Omega_{sr}\}=\{x,y\}$ and $\Omega_{rt}\Omega_{st}=xy=\gamma(x+y)$.
+By~\eqref{eq:ip-w},
+\[
+  \frac n{\sqrt m}\ip{w^r_a}{w^s_b}
+  =\alpha\,n\Omega_{sr}+\beta\,n\Omega_{rs}+(\tau-1)(x+y),
+\]
+where $\alpha$, $\beta$, and $\tau$ are $1$ if $r$, $s$, and $t$, respectively, belong to $A$,
+and $0$ otherwise. As $x>0>y$, $x+y<0$, and $n\ge2$, this vanishes only for
+$\alpha=\beta=0$ and $\tau=1$. Then both rays lie in the basis $B_z$ with $z_r=b_r$,
+$z_s=a_s$, and $z_t=a_t=b_t$, and in no other basis.
+
+Let $C$ be a set of mutually orthogonal rays. If all of them have the same $r$, then their
+cells lie in a line, and $|C|\le m<3n$. Otherwise, $C$ contains rays $w^r_a$ and $w^s_b$ with
+$r\ne s$; let $z$ be as above. Consider a third ray in $C$. If it belongs to the direction $r$,
+its cell agrees with $a$ in the coordinates $s$ and $t$, and the basis that it has in common with
+$w^s_b$ is again $B_z$. The same applies to the direction $s$. If the ray belongs to the direction
+$t$, its cell agrees with $a$ in the coordinate $s$ only and with $b$ in the coordinate $r$
+only; hence it differs from $z$ in the coordinate $t$ only, and the ray lies in $B_z$. Thus
+$C\subseteq B_z$.
+\end{proof}
+
+The permutations of the vertices of each simplex and the cyclic permutations of the three
+simplices are induced by orthogonal maps. Therefore all rays of $\Kmt$ are equivalent, and so
+are all bases.
+
+%======================================================================
+\section{Rigidity}
+\label{sec:rigidity}
+%======================================================================
+
+We now ask to what extent the orthogonality relations determine the rays.
+
+\subsection{Two simplices}
+
+We forget the simplices and keep only the grid and the punctured crosses.
+
+\begin{theorem}[Rigidity]
+\label{thm:rigidity}
+Let $m,p\ge3$, and let $u_{i,k}$ and $v_{i,k}$ \textup{(}$0\le i<m$,
+$0\le k<p$\textup{)} be unit vectors in a real or complex Hilbert space $\Hil$ of
+dimension $m+p-2$, such that each of the $mp$ punctured
+crosses~\eqref{eq:punctured-cross} is an orthonormal basis. Then $m=p$, and a
+unitary map takes the rays spanned by these vectors to the rays of $\Km$. In the
+real case the map can be chosen orthogonal.
+\end{theorem}
+
+\begin{proof}
+\emph{Step 1: The space splits.} Two vectors $u_{i,c},u_{j,c}$ in the same column
+lie in a common basis $B_{r,c}$, because $m\ge3$; hence they are orthogonal. The
+same holds for two vectors $v$ in the same row. Denote by $U_{i,k}$ and $V_{i,k}$
+the projections onto the rays, and let
+\begin{gather*}
+  P_c=\sum_i U_{i,c},\qquad Q_r=\sum_l V_{r,l},\\
+  E_c=\id-P_c,\qquad F_r=\id-Q_r.
+\end{gather*}
+These are projections. That $B_{r,c}$ is a basis means
+$(P_c-U_{r,c})+(Q_r-V_{r,c})=\id$, or
+\begin{equation}
+  E_c+F_r=\id-U_{r,c}-V_{r,c}.
+  \label{eq:EF}
+\end{equation}
+Therefore $E_c+F_r\le\id$, and this implies $E_cF_r=0$ for all $r$ and $c$. Summing
+\eqref{eq:EF} over all cells, with
+$\sum_{r,c}U_{r,c}=\sum_cP_c=p\,\id-\sum_cE_c$ and
+$\sum_{r,c}V_{r,c}=m\,\id-\sum_rF_r$, we obtain
+\begin{equation}
+  (m-1)\sum_cE_c+(p-1)\sum_rF_r=(mp-m-p)\,\id.
+  \label{eq:EFsum}
+\end{equation}
+Let $X$ be the span of the ranges of all $E_c$, and $Y$ the span of the ranges of
+all $F_r$. These subspaces are orthogonal, and by~\eqref{eq:EFsum}, whose right
+side is a positive multiple of $\id$, they span the whole space: $\Hil=X\oplus Y$.
+Let $T_c$ be the projection onto the orthogonal complement of the range of $E_c$
+in $X$, and $S_r$ the projection onto the orthogonal complement of the range of
+$F_r$ in $Y$. Then
+\begin{gather}
+  \begin{gathered}
+    P_c=\id_Y+T_c,\qquad Q_r=S_r+\id_X,\\
+    U_{r,c}+V_{r,c}=S_r+T_c,
+  \end{gathered}
+  \label{eq:PQ}\\
+  \sum_cT_c=\frac{m}{m-1}\,\id_X,\qquad
+  \sum_rS_r=\frac{p}{p-1}\,\id_Y,
+  \label{eq:frames}
+\end{gather}
+where~\eqref{eq:PQ} follows from~\eqref{eq:EF}, and~\eqref{eq:frames}
+from~\eqref{eq:EFsum}, restricted to $X$ and to $Y$. Since $S_r+T_c$ is a
+projection, \eqref{eq:PQ} also shows that $u_{r,c}\perp v_{r,c}$.
+
+\emph{Step 2: The grid is a square.} By~\eqref{eq:PQ} the ranks satisfy
+$\dim Y+\operatorname{rank}T_c=m$ and $\dim X+\operatorname{rank}S_r=p$. Hence all
+$T_c$ have the same rank $\tau$, all $S_r$ have the same rank $\sigma$, and
+$\sigma+\tau=2$. The traces of~\eqref{eq:frames} are
+\[
+  p\,\tau=\frac{m}{m-1}(p-\sigma),\qquad
+  m\,\sigma=\frac{p}{p-1}(m-\tau).
+\]
+If $\sigma=0$, the second equation gives $\tau=m\ge3$; if $\tau=0$, the first
+gives $\sigma=p\ge3$; both contradict $\sigma+\tau=2$. Hence $\sigma=\tau=1$, and
+the first equation becomes $p(m-1)=m(p-1)$, that is, $m=p$. Let again $n=m-1$;
+then $\dim X=\dim Y=n$.
+
+\emph{Step 3: Simplices.} Now $T_c=\proj{t_c}$ and $S_r=\proj{s_r}$ with unit
+vectors $t_c\in X$ and $s_r\in Y$. Let $\Gamma$ be the $m\times m$ matrix with
+entries $\ip{t_c}{t_{c'}}$. By~\eqref{eq:frames}, $\Gamma^2=(m/n)\Gamma$. Hence
+$\id-(n/m)\Gamma$ is a projection. Its diagonal entries are $1-n/m=1/m$, so its
+trace is $1$, and it has the form $\proj{w}$ with $|w_c|^2=1/m$ for all $c$.
+Multiplying the $t_c$ by suitable phase factors (signs in the real case), we can achieve that all $w_c$ are
+equal. Then $\ip{t_c}{t_{c'}}=-1/n$ for $c\ne c'$, and the $t_c$ are the vertices
+of a regular simplex. The same argument applies to the $s_r$.
+
+\emph{Step 4: Weights.} By~\eqref{eq:PQ}, $u_{r,c}=\alpha_{r,c}s_r+\beta_{r,c}t_c$.
+Orthogonality in a column means
+\begin{equation}
+  \overline{\alpha_{r,c}}\,\alpha_{j,c}=n\,\overline{\beta_{r,c}}\,\beta_{j,c}
+  \qquad(r\ne j).
+  \label{eq:weights}
+\end{equation}
+If $\beta_{r,c}=0$ for some $r$, then $\alpha_{r,c}\ne0$, and~\eqref{eq:weights}
+gives $\alpha_{j,c}=0$ for all $j\ne r$; for two different such $j$,
+\eqref{eq:weights} then gives a contradiction. In the same way one sees that no
+$\alpha_{r,c}$ vanishes. Rescaling the vectors such that $\beta_{r,c}=1$, we
+have $\overline{\alpha_{r,c}}\,\alpha_{j,c}=n$ for all $r\ne j$. Since there are
+at least three rows, all $\alpha_{r,c}$ in column $c$ are equal to some
+$\alpha_c$ with $|\alpha_c|^2=n$. As $v_{r,c}$ is orthogonal to $u_{r,c}$ in the
+plane spanned by $s_r$ and $t_c$, it is proportional to
+$s_r-\overline{\alpha_c}\,t_c$. Orthogonality in a row means
+$\alpha_c\overline{\alpha_l}=n$ for $c\ne l$, so all $\alpha_c$ are equal to the
+same number $\sqrt n\,e^{\mathrm{i}\varphi}$. Multiplying all $s_r$ by
+$e^{\mathrm{i}\varphi}$, we arrive at~\eqref{eq:uv-def}.
+\end{proof}
+
+Theorem~\ref{thm:rigidity} answers the question of where the construction comes
+from. The two orthogonal planes, the triangles, the factors $\sqrt2$, and the
+relative minus sign all follow from the punctured crosses. It also shows that
+a two-dimensional grid of punctured crosses never leads to an odd dimension: $d=m+p-2$ is odd only if
+$m\ne p$. For $m=3$ the uniqueness of the 18 rays up to unitary equivalence was
+shown in Ref.~\cite{Xu-Saha-Bharti-Cabello-2024}. In the Appendix we prove a stronger version, in
+which the rays are replaced by projections of arbitrary rank:
+
+\begin{theorem}[Rigidity with multiplicity]
+\label{thm:multiplicity}
+Let $m,p\ge3$, and let $U_{i,k}$ and $V_{i,k}$ \textup{(}$0\le i<m$,
+$0\le k<p$\textup{)} be projections on a Hilbert space $\Hil\ne\{0\}$ such that
+\begin{equation}
+  \sum_{i\ne r}U_{i,c}+\sum_{l\ne c}V_{r,l}=\id
+  \qquad\text{for all }r,c.
+  \label{eq:crossproj}
+\end{equation}
+Then $m=p$. Moreover, $\Hil$ can be identified with $\C^{2n}\otimes\mathcal K$ for
+some Hilbert space $\mathcal K$ \textup{(}or with $\R^{2n}\otimes\mathcal K$ in the real
+case\textup{)}, such that each of the given projections becomes $P\otimes\id$,
+where $P$ is the projection onto the corresponding ray of $\Km$.
+\end{theorem}
+
+For example, for $m=3$ and $\dim\mathcal K=2$ each of the 18 rays is replaced by a
+plane in an eight-dimensional space. Choosing two orthogonal rays in every plane, one
+obtains 36 rays that form 9 bases. A KS set of this form, found by computer, was
+described by Pavi\v{c}i\'c as an eight-dimensional version of the 18-ray
+set~\cite{Pavicic-2017,Pavicic_2023}; by Theorem~\ref{thm:multiplicity}, its planes are
+unique up to unitary equivalence.
+
+In the terminology of Refs.~\cite{Xu-Saha-Bharti-Cabello-2024,Trandafir-Cabello-2025}, $\Km$ is a rigid
+KS set. Rigid sets are of interest because measurements can be certified with
+them; see Sec.~\ref{sec:inequality}.
+
+\subsection{Three simplices}
+\label{sec:nonrigid}
+
+Rigidity is not a general property of the sets in Theorem~\ref{thm:q}.
+
+\begin{proposition}
+\label{prop:nonrigid}
+Let $m\ge3$. The vectors of $\Kmt$ can be varied continuously in such a way that the $B_z$
+remain orthogonal bases, whereas angles between the rays change, \textup{(a)} in $\C^{3n}$
+with one real parameter, and \textup{(b)} in $\R^{3n}$ with $n$ real parameters.
+\end{proposition}
+
+\begin{proof}
+(a) Consider the matrix $\Omega$ in~\eqref{eq:Omega3} with complex numbers $x$ and $y$. It is
+unitary if and only if $|x|^2+|y|^2=1-\gamma^2$ and
+$\gamma x+\gamma\overline y=\overline x\,y$. The second equation says that three complex
+numbers of the absolute values $\gamma|x|$, $\gamma|y|$, and $|x||y|$ form a triangle.
+Conversely, suppose that there is such a triangle, $p_1+p_2=p_3$. After multiplication with a
+common phase factor, $p_1p_2p_3>0$. Then $p_1/\gamma$ and $\overline{p_2}/\gamma$ have the
+absolute values of $x$ and $y$, and they satisfy the second equation. For the real numbers
+in~\eqref{eq:Omega3} the triangle is degenerate, with $\gamma|y|=\gamma|x|+|x||y|$. If
+$|x|$ is increased slightly and $|y|$ is reduced accordingly, it becomes a proper triangle. In
+this way we obtain a continuous family of unitary matrices that
+satisfy~\eqref{eq:Omega}. If $a$ and $b$ differ in the coordinate $s\ne r$ only, then
+$\ip{w^r_a}{w^r_b}=n-\frac mn|\Omega_{rs}|^2$ by~\eqref{eq:ip-w}. Since all $w^r_a$ have the
+length $\sqrt n$, the angles change with $|x|$.
+
+(b) Let $\eta_0,\dots,\eta_n,\zeta$ be an orthonormal basis of $\R\oplus\R\oplus\R^n$. We write
+$\eta_l=(A_l,B_l,C_l)$ and $\zeta=(A,B,C)$. Suppose that for each $l$ the plane
+spanned by $\eta_l$ and $\zeta$ has an orthonormal basis of the form
+\[
+  \xi_l=(-\gamma,\,x_l,\,D_l),\qquad \xi'_l=(y_l,\,-\gamma,\,E_l).
+\]
+We regard $C_l$, $D_l$, and $E_l$ as vectors in the third copy of $\R^n$. The vectors
+\begin{align*}
+  w^1_a&=\tfrac n{\sqrt m}\,s^{(1)}_{a_1}+x_l\,s^{(2)}_{a_2}+D_l,\\
+  w^2_a&=y_l\,s^{(1)}_{a_1}+\tfrac n{\sqrt m}\,s^{(2)}_{a_2}+E_l,\\
+  w^3_a&=\sqrt n\,\bigl(A_l\,s^{(1)}_{a_1}+B_l\,s^{(2)}_{a_2}+C_l\bigr)
+\end{align*}
+with $l=a_3$ then form orthogonal bases $B_z$. Indeed, the inner products of different vectors
+in a common basis are $|\xi_l|^2-1$ and $|\xi'_l|^2-1$ (two vectors $w^1$ or two vectors
+$w^2$), $\xi_l\cdot\xi'_l$ (one $w^1$ and one $w^2$), and $\sqrt n\,\xi_l\cdot\eta_{l'}$,
+$\sqrt n\,\xi'_l\cdot\eta_{l'}$, and $n\,\eta_l\cdot\eta_{l'}$ with $l\ne l'$ (otherwise). All of
+them vanish. The set $\Kmt$ itself is the special case
+\begin{align*}
+  \eta_l&=\tfrac1{\sqrt n}\bigl(x,\,y,\,\tfrac n{\sqrt m}s^{(3)}_l\bigr), &
+  \zeta&=\sqrt{\tfrac mn}\,(y,\,-x,\,0),\\
+  \xi_l&=(-\gamma,\,x,\,y\,s^{(3)}_l), & \xi'_l&=(y,\,-\gamma,\,x\,s^{(3)}_l).
+\end{align*}
+To find others, we put $\xi_l=\cos\theta_l\,\eta_l+\sin\theta_l\,\zeta$ and
+$\xi'_l=\sin\theta_l\,\eta_l-\cos\theta_l\,\zeta$. Then
+\[
+  A_l\cos\theta_l+A\sin\theta_l=-\gamma,\qquad
+  B_l\sin\theta_l-B\cos\theta_l=-\gamma,
+\]
+which expresses $A_l$ and $B_l$ by $\theta_l$, $A$, and $B$ as long as $\cos\theta_l$ and
+$\sin\theta_l$ do not vanish. Conversely, if the two vectors
+$(A_0,\dots,A_n,A)$ and $(B_0,\dots,B_n,B)$ obtained in this way are orthonormal, they can be
+completed, in a continuous way, to an orthogonal matrix, and its columns are the required
+$\eta_0,\dots,\eta_n,\zeta$.
+These are three equations for the $m+2$ unknowns $\theta_0,\dots,\theta_n,A,B$. The solution that
+belongs to $\Kmt$ has $\cos\theta_l=A=\sqrt{m/n}\,y$ and $\sin\theta_l=-B=\sqrt{m/n}\,x$ for all $l$. There the derivatives
+of $\sum_lA_l^2+A^2$, $\sum_lB_l^2+B^2$, and $\sum_lA_lB_l+AB$ with respect to $A$, $B$, and a
+common change of all $\theta_l$ have the determinant $\pm4n\sqrt m\,(x-y)\ne0$. By the implicit
+function theorem, the differences between the $\theta_l$ can be chosen at will, as long as they
+are small. This leaves $n$ parameters. All of them change angles between the rays: if $a$ and $b$ differ in the
+first coordinate only, then $\ip{w^3_a}{w^3_b}=n-mA_l^2$ with $l=a_3$. At $\Kmt$ all $A_l$ are equal,
+and $\partial A_l/\partial\theta_l=\sqrt{n/m}$. Hence the $A_l$ become different if the $\theta_l$ do.
+\end{proof}
+
+Thus the golden ratio, which appears in the coordinates of $\mathcal K_4^{(3)}$
+(Sec.~\ref{sec:ex-9}), is not forced by the orthogonality relations, whereas the factor $\sqrt2$
+in Table~\ref{tab:K3} is.
+
+%======================================================================
+\section{Measures, criticality, colorings, and an inequality}
+\label{sec:obstruction}
+%======================================================================
+
+In this section, $V$ is the set of the $qm^q$ rays and $\mathcal{B}$ is the set of the $m^q$
+bases of any of the sets in Theorem~\ref{thm:q}. For $q=2$ these are the rays $V_m$ and the bases
+$\mathcal{B}_m$ of $\Km$.
+
+\subsection{Group-valued measures}
+
+The counting argument excludes more than two-valued
+assignments. The following criterion makes this precise. Its ``only if'' part is
+the argument of HJS~\cite{HardingJagerSmith2005IJTP}.
+
+\begin{theorem}
+\label{thm:group}
+Let $A$ be an Abelian group, and let $g\in A$. There is a map $f:V\to A$ with
+\begin{equation}
+  \sum_{x\in B}f(x)=g\qquad\text{for all }B\in\mathcal{B}
+  \label{eq:group-sum}
+\end{equation}
+if and only if $g=nh$ for some $h\in A$.
+\end{theorem}
+
+\begin{proof}
+Summing~\eqref{eq:group-sum} over all $m^q$ bases gives
+$m^qg=n\sum_{x\in V}f(x)$. As $m^q=1+nM$ with $M=1+m+\dots+m^{q-1}$, it follows that
+$g=n\bigl(\sum_xf(x)-Mg\bigr)$. Conversely, if $g=nh$, let $f$ have the value $h$ on the rays
+$w^1_a$ and the value $0$ on the others; each basis contains exactly $n$ rays $w^1_a$.
+\end{proof}
+
+For $A=\Z$ and $g=1$ we see that there is not even an assignment of integers,
+positive or negative, that sums to $1$ on every basis. For $A=\Z_k$ and $g=1$, an
+assignment exists if and only if $n$ and $k$ are coprime. The cases of odd and even
+$m$ differ:
+
+If $m$ is odd (for $q=2$, $d=4,8,12,\dots$), then $n$ is even, and the contradiction is
+already one of parity: there is an odd number of bases, and each ray lies in an
+even number of them.
+
+If $m$ is even (for $q=2$, $d=6,10,14,\dots$), then $n$ is odd, and there is an
+assignment with values in $\Z_2$, namely, $f(w^1_a)=1$ and $f(w^r_a)=0$ for $r\ne1$. The
+contradiction needs an odd modulus, for instance $3$ for $d=6$ or $d=9$. Here the finite
+set is weaker than the full space: Navara and Pt\'ak~\cite{Navara-Ptak-2004} showed
+that for $d\ge5$ the only measures with values in $\Z_2$ on the lattice of
+subspaces of $\R^d$ are the zero measure and the dimension modulo~$2$. For even
+$d\ge6$ both vanish on $\R^d$. More generally, HJS showed that for $d\ge2n+1$ all measures with
+values in $\Z_n$ on the subspaces of $\R^d$ are multiples of the dimension. For $d=qn$ these
+vanish on $\R^d$. The sets in Theorem~\ref{thm:q} show by a single count that no such measure has
+the value $1$ on $\R^{qn}$.
+
+Theorem~\ref{thm:group} can also be read as a statement on linear equations
+modulo $n$. The $m^q$ equations $\sum_{x\in B}f(x)=1$ in $qm^q$ unknowns
+$f(x)\in\Z_n$ have no solution. They do have a solution in terms of operators:
+with $\omega=e^{2\pi\mathrm{i}/n}$ and $P_x$ the projection onto the ray $x$, the
+unitary operators $W_x=\id+(\omega-1)P_x$ satisfy $W_x^n=\id$, commute within
+each basis, and satisfy $\prod_{x\in B}W_x=\omega\,\id$. That such systems exist
+for all $n\ge2$ in dimension $2n$ has recently been proved by
+Ciardo~\cite{Ciardo-2026}, on the basis of Ref.~\cite{HardingJagerSmith2005IJTP}. Frembs~\cite{Frembs-2026}
+has shown that they exist in dimension $d\ge3$ if and only if $n$ and $d$ have a common divisor
+greater than $1$.
+
+\subsection{Criticality}
+
+\begin{theorem}
+\label{thm:critical}
+Every set in Theorem~\ref{thm:q} is critical: after the deletion of any basis there is an
+assignment of the values $0$ and $1$ to the rays such that each remaining basis
+contains exactly one ray of value~$1$. For $\Km$ and $\Kmt$ the assignment can be chosen such
+that, in addition, no two orthogonal rays both have the
+value~$1$. The same is true after the deletion of any ray, together with the
+bases that contain it.
+\end{theorem}
+
+\begin{proof}
+Every permutation of the vertices of a simplex is induced by an orthogonal map. Hence we may
+delete the basis $B_0$ of the cell $0=(0,\dots,0)$. Give the value $1$ to all rays $w^r_a$ with
+$a_r=a_{r+1}=\dots=a_q=0$, and $0$ to all others. The ray $w^r_a$ of value $1$ lies in $B_z$ if
+and only if $z_r\ne0$, $z_t=0$ for $t>r$, and $z_t=a_t$ for $t<r$. Thus, if $z\ne0$, the basis
+$B_z$ contains exactly one ray of value $1$; its direction $r$ is the last one with $z_r\ne0$.
+The basis $B_0$ contains none. In the case of $\Kmt$, orthogonal rays always lie in a common
+basis by Proposition~\ref{prop:three}, so they do not both have the value $1$.
+
+In the case of $\Km$ we choose another assignment. We delete $B_{0,0}$, give the value
+$1$ to the $m+1$ rays in
+\begin{equation}
+  S^*=\{u_{0,0},\,v_{1,0}\}\cup\{u_{1,c}:1\le c\le n\},
+  \label{eq:S-star}
+\end{equation}
+and $0$ to all others. By \eqref{eq:ip-uu}--\eqref{eq:ip-uv}, no two rays in $S^*$
+are orthogonal:
+$u_{0,0}\cdot v_{1,0}=-m/\sqrt n$, $u_{0,0}\cdot u_{1,c}=-m/n$,
+$v_{1,0}\cdot u_{1,c}=m/\sqrt n$, and $u_{1,c}\cdot u_{1,c'}=m(n-1)/n$.
+Furthermore [see Fig.~\ref{fig:grid}(b)], $u_{0,0}$ lies in the bases $B_{r,0}$
+with $r\ge1$; $v_{1,0}$ lies in the $B_{1,c}$ with $c\ge1$; and $u_{1,c}$ lies in
+the $B_{r,c}$ with $r\ne1$. Together these are all bases except $B_{0,0}$, each
+exactly once. Deleting a ray deletes at least one basis, so the last statement
+follows.
+\end{proof}
+
+\subsection{Colorings}
+
+In a strong coloring of a hypergraph of orthogonal bases, rays in the same basis
+get different colors. The colors may be thought of as the outcomes of
+measurements that are independent of the basis~\cite{svozil-2025-color,svozil-2026-chromaticcoordinatization}. At
+least $d$ colors are needed. If $d$ colors suffice, then every color defines a
+two-valued assignment, so for a KS set one needs more than $d$ colors. For
+the sets in Theorem~\ref{thm:q} a single additional color is enough:
+
+\begin{proposition}
+\label{prop:color}
+The chromatic number of every set in Theorem~\ref{thm:q} is $d+1=qn+1$. For $\Km$ and $\Kmt$ this
+remains true if all orthogonal rays are required to have different colors, including those in no
+common basis.
+\end{proposition}
+
+\begin{proof}
+It remains to give a coloring. For $\Km$ we use the $2m-1$ colors $0,\dots,2m-2$. For $0\le
+r\le n$, color $r$ is given to the $m+1$ rays
+\[
+  v_{r,0},\quad u_{r,1},\dots,u_{r,n},\quad u_{r+1,0},
+\]
+where the row index $r+1$ is taken modulo $m$. For $1\le l\le n$, color $n+l$ is
+given to the $m$ rays $v_{0,l},\dots,v_{n,l}$. Every ray gets exactly one color,
+and by \eqref{eq:ip-uu}--\eqref{eq:ip-uv} rays of the same color are never
+orthogonal.
+
+For larger $q$ we proceed by induction. Suppose that the $qm^q$ rays in the $q$-dimensional grid
+have been colored with $qn+1$ colors. Each basis $B_z$ contains $qn$ rays, which have different
+colors; hence exactly one color is missing in $B_z$. In the $(q+1)$-dimensional grid, color
+the rays of the first $q$ directions as in the $q$-dimensional grid, regardless of the last
+coordinate. The rays of the last direction come in lines of $m=n+1$ rays, one line for each
+cell $z$ of the $q$-dimensional grid. Give the color that is missing in $B_z$ to one of these rays
+and $n$ new colors to the others. All bases then consist of rays of different colors, and
+$qn+1+n=(q+1)n+1$ colors have been used. For $\Kmt$, all orthogonal rays have different colors by
+Proposition~\ref{prop:three}.
+\end{proof}
+
+For $m=3$ and $q=2$, a strong coloring is the same as a coloring of the edges of the $3\times3$
+rook's graph [Fig.~\ref{fig:K3}(b)], which thus needs five colors. Figure~\ref{fig:K4}
+shows the coloring of $\mathcal K_4$.
+
+\subsection{Noncontextuality inequality and certification}
+\label{sec:inequality}
+
+\begin{proposition}
+\label{prop:inequality}
+\textup{(a)} If the rays in $V$ are assigned values $0$ and $1$ such that no two rays in a common
+basis both have the value $1$, then at most $(m^q-1)/n$ rays have the value
+$1$, and this bound is attained. For $\Km$ and $\Kmt$ it is attained even if no two
+orthogonal rays may have the value $1$.
+
+\textup{(b)} For the projections $P_x$ onto the rays in $V$,
+\begin{equation}
+  \sum_{x\in V}P_x=\frac{m^q}{n}\,\id=\Bigl(\frac{m^q-1}n+\frac1n\Bigr)\id.
+  \label{eq:quantum-value}
+\end{equation}
+
+\textup{(c)} Let $\Pi_x$ \textup{(}$x\in V_m$\textup{)} be projections with
+$\Pi_x\Pi_y=0$ whenever $x\ne y$ lie in a common basis of $\Km$. Then
+$\sum_x\Pi_x\le(m^2/n)\,\id$. If the expectation value of $\sum_x\Pi_x$ is equal
+to $m^2/n$ in one state of full rank, then the $\Pi_x$ are the projections of
+$\Km$ with some multiplicity, as in Theorem~\ref{thm:multiplicity}.
+\end{proposition}
+
+\begin{proof}
+Every ray lies in $n$ bases, so for any quantity $a(x)$ we have
+$n\sum_xa(x)=\sum_{B\in\mathcal{B}}\sum_{x\in B}a(x)$. (a) For the values, each
+inner sum is at most $1$, so the number of rays of value $1$ is at most
+$m^q/n$. As $m^q$ leaves the remainder $1$ on division by $n$, it is at most $(m^q-1)/n$. The assignments in the proof of
+Theorem~\ref{thm:critical} attain it, because each of the $m^q-1$ bases other than the deleted one
+contains exactly one ray of value $1$, and the deleted one contains none. (b) For the
+projections $P_x$, each inner sum is $\id$. (c) For the $\Pi_x$, each inner sum
+is at most $\id$, because it is a sum of orthogonal projections. If the bound is
+reached in a state of full rank, all inner sums must be equal to $\id$, and
+Theorem~\ref{thm:multiplicity} applies.
+\end{proof}
+
+Thus $\sum_x\mathrm{Prob}(x)\le(m^q-1)/n$ is an inequality that is satisfied by all
+noncontextual models respecting exclusivity, and violated by the same amount
+$1/n$ in every quantum state~\cite{Cabello-2014-gtatqc}. For the 18 rays the two values are $4$ and
+$9/2$~\cite{Xu-Saha-Bharti-Cabello-2024}. The ratio of the quantum and the classical value is
+$m^q/(m^q-1)$. It is largest for the 18 rays; in this respect the sets in higher
+dimensions are weaker. Part (c) says that for two simplices the maximal violation identifies the
+measurements, whatever state of full rank is used. This is the kind of
+certification proposed in Ref.~\cite{Xu-Saha-Bharti-Cabello-2024}, where suitable sets are given for all
+dimensions $d\ge3$. The $\Km$ are particularly symmetric examples.
+
+%======================================================================
+\section{Sets on a torus}
+\label{sec:torus}
+%======================================================================
+
+\subsection{Rings of vectors}
+
+If the rows and the columns of the grid of $\Km$ are numbered modulo $m$, then a column
+without one cell consists of $n$ consecutive cells. This suggests another generalization.
+Let $n\ge2$, and let $s_j$ ($j\in\Z_N$) be unit vectors in $\R^n$ such that
+\begin{equation}
+  s_j\cdot s_{j+1}=s_j\cdot s_{j+2}=\dots=s_j\cdot s_{j+n-1}=-\mu
+  \label{eq:ring}
+\end{equation}
+for all $j$, with a number $\mu$ between $0$ and $1/(n-1)$. We call this a \emph{ring} of
+vectors. Any $n$ consecutive vectors $s_r,\dots,s_{r+n-1}$ of a ring are linearly
+independent. Let $s'_r$ be the unit vector in the direction of their sum; it has the
+same inner product $\sigma$ with all of them. Let $t_j$ and $t'_j$ be copies of these vectors in
+another copy of $\R^n$. For $i,j,r,c\in\Z_N$ we define the vectors
+\begin{equation}
+  u_{i,c}=s_i+\sqrt\mu\,t'_c,\qquad v_{r,j}=\sqrt\mu\,s'_r-t_j
+  \label{eq:ring-uv}
+\end{equation}
+in $\R^{2n}$, and the sets
+\begin{equation}
+\begin{aligned}
+  B_{r,c}={}&\{u_{i,c}:i=r,\dots,r+n-1\}\\
+  &\cup\{v_{r,j}:j=c,\dots,c+n-1\}.
+\end{aligned}
+  \label{eq:ring-B}
+\end{equation}
+Each $B_{r,c}$ is an orthogonal basis of $\R^{2n}$: two different vectors $u$ in $B_{r,c}$ have
+the inner product $-\mu+\mu=0$, two different vectors $v$ likewise, and
+$u_{i,c}\cdot v_{r,j}=\sqrt\mu\,(\sigma-\sigma)=0$.
+
+We regard the pairs $(r,c)$ as the cells of an $N\times N$ torus. Every ray belongs to $n$
+consecutive cells: $u_{i,c}$ lies in the bases $B_{r,c}$ with $r=i-n+1,\dots,i$, and $v_{r,j}$ in the
+$B_{r,c}$ with $c=j-n+1,\dots,j$. For $N=n+1$ and $\mu=1/n$ the ring is a regular simplex with
+$s'_r=-s_{r-1}$, and we obtain $\Km$.
+
+If no two of the $s_j$ are proportional, and no two of the $s'_j$, then there are $2N^2$ rays and
+$N^2$ bases. (A vector $u$ is never proportional to a vector $v$, because $\mu<1$.) We also admit the
+case that $s_{j+N/2}=-s_j$ for all $j$, while there are no other
+proportional vectors, and call such a ring \emph{antipodal}. Then
+$u_{i+N/2,c+N/2}=-u_{i,c}$ and $v_{r+N/2,j+N/2}=-v_{r,j}$, so that the cells $(r,c)$ and
+$(r+N/2,c+N/2)$ stand for the same basis. There are $N^2$ rays and $N^2/2$ bases. In both cases
+every ray lies in exactly $n$ bases. If the number of bases is not divisible by $n$, we have a KS set.
+
+How does one find rings? There are only two unit vectors that have the inner product $-\mu$
+with each of the $n-1$ vectors $s_{j+1},\dots,s_{j+n-1}$, and they are mirror images of each other. One of
+them is $s_j$. If $s_{j+n}$ is always the other one, then
+\begin{equation}
+  s_{j+n}=-s_j-\lambda\,(s_{j+1}+\dots+s_{j+n-1})
+  \label{eq:recursion}
+\end{equation}
+with $\lambda=2\mu/[1-(n-2)\mu]$. There is then an orthogonal map that takes each $s_j$ to $s_{j+1}$. Its eigenvalues are the zeros of
+the polynomial
+\begin{equation}
+  z^n+\lambda\,(z^{n-1}+\dots+z)+1.
+  \label{eq:charpoly}
+\end{equation}
+The ring closes after $N$ steps if all zeros are $N$th roots of unity. For $\lambda=1$
+they are the $(n+1)$th roots of unity except $1$, and the ring is a simplex.
+
+\subsection{Polygons}
+\label{sec:polygons}
+
+For $n=2$, the zeros of~\eqref{eq:charpoly} are $e^{\pm\mathrm{i}\psi}$ with
+$\cos\psi=-\mu$. The rings are regular polygons, possibly star-shaped:
+$s_j=(\cos j\psi,\sin j\psi)$ with $\psi=2\pi b/N$, where $b$ and $N$ are coprime and
+$\cos\psi<0$. If $N$ is odd, we obtain a KS set of $2N^2$ rays and $N^2$ bases in $\R^4$. Every ray
+lies in two bases, so that the proof is one of parity. For $N=3$ these are the 18 rays. For $N=5$
+there are 50 rays and 25 bases [Fig.~\ref{fig:cells}(b)].
+
+An infinite family of parity proofs in $\R^4$ was first given by Elford and
+Lison\v{e}k~\cite{Elford-Lisonek-2024}. Their sets have $2pp'$ rays and $pp'$ bases, where $p$ and
+$p'$ are odd and coprime. If one drops the condition that they be coprime and puts
+$p=p'=N$ in their formulas, one obtains the polygons. In contrast to the 18 rays, the sets with $N=5$ and $N=7$ are not rigid: we have found numerically that
+they can be deformed continuously.
+
+\subsection{Antiprisms and the icosahedron}
+\label{sec:antiprisms}
+
+For $n=3$, the polynomial~\eqref{eq:charpoly} is equal to
+$(z+1)\bigl(z^2+(\lambda-1)z+1\bigr)$. Its zeros are $-1$ and $e^{\pm\mathrm{i}\theta}$ with
+$\cos\theta=(1-\lambda)/2$, and
+\begin{equation}
+  s_j=\bigl(\rho\cos j\theta,\,\rho\sin j\theta,\,(-1)^jh\bigr)
+  \label{eq:antiprism}
+\end{equation}
+with $\rho^2+h^2=1$ and $2h^2=\rho^2(1-\cos\theta)(1+2\cos\theta)$. The condition
+$0<\mu<1/2$ means that $60^\circ<\theta<120^\circ$. The vectors alternate between two parallel regular
+polygons, like the vertices of an antiprism. Let $\theta$ be a rational multiple of $\pi$, and let $N$
+be the smallest even number such that $N\theta$ is a multiple of $2\pi$. If $N$ is not divisible by
+$3$, then neither $N^2$ nor $N^2/2$ is, and we obtain a KS set in $\R^6$ in which every ray lies in three
+bases. There are infinitely many such sets.
+
+For $\theta=90^\circ$ the ring is a tetrahedron ($N=4$), and the set is $\mathcal K_4$. The next case
+is $N=10$. For $\theta=108^\circ$ the ring consists of the vertices of a regular icosahedron, with the
+exception of two opposite ones, and it is antipodal. The KS set has 100 rays and 50 bases. As 50 is
+not divisible by 3, the proof is again a single count [Fig.~\ref{fig:cells}(c)]. For
+$\theta=72^\circ$ the ring is not antipodal, and there are 200 rays and 100 bases.
+
+The icosahedral set differs from the sets obtained from simplices in two respects. First, its
+number of bases leaves the remainder $2$ on division by $3$. At most 16 rays can have the value $1$ if
+no two of them lie in a common basis, whereas the projections onto the 100 rays add up to
+$\frac{50}3\id$. The violation of the corresponding inequality is $2/3$. The bound $16$ is attained even
+if no two orthogonal rays may have the value $1$; see Fig.~\ref{fig:cells}(c). Second, the set is critical only in the weaker
+sense of Theorem~\ref{thm:critical}. If one basis is deleted, one can still assign
+values such that each of the 49 remaining bases contains exactly one ray of value $1$. (We have checked
+this by computer.) But if $b$ rays of the deleted basis and $b'$ other rays have the value $1$,
+then $2b+3b'=49$. Hence $b\ge2$, and two orthogonal rays have the value $1$. On the other hand,
+the icosahedral set, like $\Km$, cannot be deformed continuously, neither in $\R^6$ nor in
+$\C^6$. To see this, we have computed numerically the rank of the linearized orthogonality
+relations: their only solutions are those that stem from rescaling the vectors and from
+orthogonal or unitary maps.
+
+\subsection{The 600-cell}
+\label{sec:600cell}
+
+For $n\ge4$ the polynomial~\eqref{eq:charpoly} has at least two pairs of complex zeros, and it is an
+exception if all of them are roots of unity. A computer search for $4\le n\le8$, which covered all
+roots of unity of order up to $120$, has found only one such case in addition to the
+simplices. It has $n=4$, $\lambda=(1+\sqrt5)/2$, and the zeros $e^{\pm14\pi\mathrm{i}/30}$ and
+$e^{\pm26\pi\mathrm{i}/30}$. The ring is antipodal. It consists of $N=30$ of the 120 vertices of a
+600-cell in $\R^4$. We obtain a KS set of 900 rays and 450 bases in $\R^8$. Every ray lies in four
+bases, and 450 is not divisible by~4.
+
+The pentagon, the icosahedron, and the 600-cell thus yield rings of the lengths 5, 10, and 30. These
+are the numbers of sides of their Petrie polygons~\cite{coxeter-polytopes}. The same holds for the
+simplex, for which the number is $n+1$.
+
+\subsection{Combinations}
+
+The two generalizations can be combined. Suppose that in the $t$th of $q$ spaces $\R^{n_t}$
+there is a ring $s^{(t)}_j$ of length $N_t$, with the number $\mu_t$ in place of $\mu$. Let
+$\Omega$ be an orthogonal $q\times q$ matrix without zero entries and with the diagonal entries
+\[
+  \Omega_{tt}=\sqrt{\frac{1-(n_t-1)\mu_t}{1+\mu_t}}.
+\]
+The vectors
+$\sqrt{n_r/(1+\mu_r)}\,s^{(r)}_{j}+\sum_{t\ne r}\Omega_{rt}\,s'^{(t)}_{z_t}$ with
+$j=z_r,\dots,z_r+n_r-1$ and $r=1,\dots,q$ form an orthogonal basis for each cell
+$z=(z_1,\dots,z_q)$, as one shows in the same way as before. There are $N_1N_2\cdots N_q$ bases, or
+half as many if all rings are antipodal, and the rays of the direction $r$ lie in $n_r$ of them.
+We have a KS set if the numbers $n_1,\dots,n_q$ have a common divisor that does not divide the
+number of bases.
+
+For $q=2$, the matrix $\Omega$ exists only if its two diagonal entries are equal; this is why we
+have used two equal rings so far. For larger $q$ different rings can be combined. For example,
+two triangles and a simplex with five vertices yield 135 rays and 45 bases in $\R^8$. The rays lie in
+two or four bases, and 45 is odd. Without a common divisor the argument fails: the 36 bases in
+$\R^7$ that one obtains from two triangles and a tetrahedron admit a two-valued
+assignment. Table~\ref{tab:families} lists some of the sets.
+
+\begin{table}[t]
+\caption{Some of the sets in this paper. The numbers in the last column are the numbers of bases in
+which each ray lies.}
+\label{tab:families}
+\begin{ruledtabular}
+\begin{tabular}{lcccc}
+Set & $d$ & Rays & Bases & Bases per ray \\
+\colrule
+Two simplices, $\Km$ & $2n$ & $2m^2$ & $m^2$ & $n$ \\
+$q$ simplices & $qn$ & $qm^q$ & $m^q$ & $n$ \\
+Three triangles, $\mathcal K_3^{(3)}$ & 6 & 81 & 27 & 2 \\
+Three tetrahedra, $\mathcal K_4^{(3)}$ & 9 & 192 & 64 & 3 \\
+Four tetrahedra & 12 & 1024 & 256 & 3 \\
+Two pentagons & 4 & 50 & 25 & 2 \\
+Icosahedron & 6 & 100 & 50 & 3 \\
+600-cell & 8 & 900 & 450 & 4 \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+%======================================================================
+\section{Coordinates}
+\label{sec:coordinates}
+%======================================================================
+
+\subsection{Coordinates without simplices}
+
+Explicit coordinates of a regular simplex in $\R^n$ contain several different
+square roots in general. They disappear, except for $\sqrt n$, if one uses one of
+the bases of $\Km$ as coordinate system. Let
+\[
+  e_i=\frac{u_{i,0}}{\sqrt m},\qquad f_k=\frac{v_{0,k}}{\sqrt m}
+  \qquad(1\le i,k\le n)
+\]
+be the orthonormal basis obtained from $B_{0,0}$.
+
+\begin{proposition}
+\label{prop:B00}
+In the basis $(e_1,\dots,e_n;f_1,\dots,f_n)$ the rays of $\Km$ are spanned by the
+vectors in Table~\ref{tab:B00}.
+\end{proposition}
+
+\begin{table}[t]
+\caption{Vectors spanning the $2m^2$ rays of $\Km$ in the basis $B_{0,0}$, with
+$n=m-1$ and $\one=(1,\dots,1)\in\R^n$. The indices $i$ and $k$ run from $1$ to
+$n$.}
+\label{tab:B00}
+\begin{ruledtabular}
+\begin{tabular}{lll}
+Ray & Number & Vector in $\R^n\oplus\R^n$ \\
+\colrule
+$u_{0,0}$ & $1$ & $(0;\;\one)$ \\
+$v_{0,0}$ & $1$ & $(\one;\;0)$ \\
+$u_{i,0}$ & $n$ & $(e_i;\;0)$ \\
+$v_{0,k}$ & $n$ & $(0;\;f_k)$ \\
+$u_{0,k}$ & $n$ & $(-\one;\;\sqrt n\,(\one-f_k))$ \\
+$v_{i,0}$ & $n$ & $(\sqrt n\,(\one-e_i);\;\one)$ \\
+$u_{i,k}$ & $n^2$ & $(n\,e_i-\one;\;-\sqrt n\,f_k)$ \\
+$v_{i,k}$ & $n^2$ & $(\sqrt n\,e_i;\;n\,f_k-\one)$ \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\begin{table*}[t]
+\caption{The sets $\Km$ for $3\le m\le13$, with $n=m-1$ and $d=2n$. The table lists
+the number of bases in which each ray lies, the chromatic number $\chi$, the classical
+and the quantum value in Proposition~\ref{prop:inequality}, the primes $k$ for which
+there is no assignment with values in $\Z_k$ that sums to $1$ on every basis, and
+whether rational coordinates exist.}
+\label{tab:summary}
+\begin{ruledtabular}
+\begin{tabular}{ccccccccccl}
+$m$ & $d$ & Rays & Bases & Bases per ray & $\chi$ & Classical & Quantum &
+  Primes $k$ & Rational? & Reason \\
+\colrule
+$3$  & $4$  & $18$  & $9$   & $2$  & $5$  & $4$  & $9/2$    & $2$    & yes & $2=1^2+1^2$ \\
+$4$  & $6$  & $32$  & $16$  & $3$  & $7$  & $5$  & $16/3$   & $3$    & no  & $3$ is odd and not a square \\
+$5$  & $8$  & $50$  & $25$  & $4$  & $9$  & $6$  & $25/4$   & $2$    & yes & $4$ divides $4$ \\
+$6$  & $10$ & $72$  & $36$  & $5$  & $11$ & $7$  & $36/5$   & $5$    & no  & $5$ is odd and not a square \\
+$7$  & $12$ & $98$  & $49$  & $6$  & $13$ & $8$  & $49/6$   & $2,3$  & no  & $6$ is not a sum of two squares \\
+$8$  & $14$ & $128$ & $64$  & $7$  & $15$ & $9$  & $64/7$   & $7$    & no  & $7$ is odd and not a square \\
+$9$  & $16$ & $162$ & $81$  & $8$  & $17$ & $10$ & $81/8$   & $2$    & yes & $4$ divides $8$ \\
+$10$ & $18$ & $200$ & $100$ & $9$  & $19$ & $11$ & $100/9$  & $3$    & yes & $9=3^2$ \\
+$11$ & $20$ & $242$ & $121$ & $10$ & $21$ & $12$ & $121/10$ & $2,5$  & yes & $10=3^2+1^2$ \\
+$12$ & $22$ & $288$ & $144$ & $11$ & $23$ & $13$ & $144/11$ & $11$   & no  & $11$ is odd and not a square \\
+$13$ & $24$ & $338$ & $169$ & $12$ & $25$ & $14$ & $169/12$ & $2,3$  & yes & $4$ divides $12$ \\
+\end{tabular}
+\end{ruledtabular}
+\end{table*}
+
+\begin{proof}
+With $\hat u=u/\sqrt m$ and $\hat v=v/\sqrt m$, Eqs.~\eqref{eq:ip-uu}--\eqref{eq:ip-uv}
+give, for $1\le j,l\le n$,
+\begin{align*}
+  \hat u_{0,0}\cdot e_j&=0, & \hat u_{0,0}\cdot f_l&=1/\sqrt n,\\
+  \hat v_{0,0}\cdot e_j&=-1/\sqrt n, & \hat v_{0,0}\cdot f_l&=0,\\
+  \hat u_{0,k}\cdot e_j&=-1/n, & \hat u_{0,k}\cdot f_l&=(1-\delta_{kl})/\sqrt n,\\
+  \hat v_{i,0}\cdot e_j&=-(1-\delta_{ij})/\sqrt n, & \hat v_{i,0}\cdot f_l&=-1/n,\\
+  \hat u_{i,k}\cdot e_j&=\delta_{ij}-1/n, & \hat u_{i,k}\cdot f_l&=-\delta_{kl}/\sqrt n,\\
+  \hat v_{i,k}\cdot e_j&=\delta_{ij}/\sqrt n, & \hat v_{i,k}\cdot f_l&=\delta_{kl}-1/n.
+\end{align*}
+Multiplication by $\pm\sqrt n$ or $\pm n$ yields Table~\ref{tab:B00}.
+\end{proof}
+
+If $n$ is a perfect square, all entries in Table~\ref{tab:B00} are integers. For
+other $n$ the factor $\sqrt n$ may or may not be removed by a rotation. The 18
+rays ($n=2$), for instance, are usually given by integer vectors although $\sqrt2$
+is irrational.
+
+\subsection{Rational coordinates}
+
+\begin{theorem}
+\label{thm:rational}
+Let $m\ge3$ and $n=m-1$. The following statements are equivalent.
+\begin{enumerate}
+  \item[\textup{(a)}] The rays of $\Km$ can be realized, with the same bases, by
+    vectors with rational \textup{(}hence also by vectors with
+    integer\textup{)} components in $\R^{2n}$.
+  \item[\textup{(b)}] There is a rational $n\times n$ matrix $R$ with
+    $R^\top R=n\,\id$.
+  \item[\textup{(c)}] Either $n$ is an odd square \textup{(}$m=10,26,\dots$\textup{)};
+    or $n$ is divisible by $4$ \textup{(}$m=5,9,13,\dots$\textup{)}; or
+    $n\equiv2\pmod4$ and $n$ is a sum of two squares
+    \textup{(}$m=3,11,19,27,\dots$\textup{)}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(c)$\Rightarrow$(b). If $n=b^2$, take $R=b\,\id$. If $n=x^2+y^2$ is even, let
+$R$ consist of $n/2$ diagonal blocks
+$\bigl(\begin{smallmatrix}x&-y\\y&x\end{smallmatrix}\bigr)$. If $n$ is divisible
+by $4$, write $n=x_1^2+x_2^2+x_3^2+x_4^2$, which is possible by Lagrange's
+theorem, and let $R$ consist of $n/4$ diagonal blocks
+\begin{equation}
+  \begin{pmatrix}
+    x_1 & -x_2 & -x_3 & -x_4\\
+    x_2 &  x_1 & -x_4 &  x_3\\
+    x_3 &  x_4 &  x_1 & -x_2\\
+    x_4 & -x_3 &  x_2 &  x_1
+  \end{pmatrix}.
+  \label{eq:quat}
+\end{equation}
+
+(b)$\Rightarrow$(a). Apply the orthogonal matrix $\id\oplus(R/\sqrt n)$ to the
+vectors in Table~\ref{tab:B00}. Up to factors, this replaces
+$\sqrt n\,f_k$ by $Rf_k$, and the vectors become rational. For example,
+$v_{i,k}$ becomes proportional to $(n\,e_i;\,R(n\,f_k-\one))$.
+
+(a)$\Rightarrow$(c). By Theorem~\ref{thm:rigidity}, the realization is the image of
+$\Km$ under an orthogonal map $Q$. Choose rational vectors $a_i$ and $b_k$ in the
+rays of $Qe_i$ and $Qf_k$, such that $Qe_i=a_i/\|a_i\|$ and $Qf_k=b_k/\|b_k\|$. By
+Table~\ref{tab:B00}, $Qv_{0,0}$ is proportional to $\sum_ia_i/\|a_i\|$. As its ray
+is rational and the $a_i$ are linearly independent, all ratios
+$\|a_i\|/\|a_j\|$ are rational. After rescaling the $a_i$ by rational numbers,
+$\|a_i\|^2=\alpha$ for all $i$. Likewise, using $u_{0,0}$, we achieve
+$\|b_k\|^2=\beta$ for all $k$. Finally, $Qu_{1,1}$ is proportional to
+$(n\,a_1-\sum_ia_i)/\sqrt\alpha-\sqrt n\,b_1/\sqrt\beta$. Hence $\sqrt{n\alpha/\beta}$
+is rational, and by rescaling the $b_k$ once more we achieve $\beta=n\alpha$. Thus
+$\Q^{2n}$ has an orthogonal basis consisting of $n$ vectors of squared length
+$\alpha$ and $n$ vectors of squared length $n\alpha$. In terms of quadratic forms
+over $\Q$,
+\begin{equation}
+  \langle\alpha\rangle^{\oplus n}\oplus\langle n\alpha\rangle^{\oplus n}
+  \cong\langle1\rangle^{\oplus2n}.
+  \label{eq:qform}
+\end{equation}
+Let $n$ be odd. The determinants in~\eqref{eq:qform} are $\alpha^{2n}n^n$ and $1$;
+they can differ only by a square, so $n$ is a square. Let $n=4r+2$. Every positive
+rational number is a sum of four rational squares, and
+therefore, by~\eqref{eq:quat}, $\langle\alpha\rangle^{\oplus4}\cong
+\langle n\alpha\rangle^{\oplus4}\cong\langle1\rangle^{\oplus4}$. By Witt's
+cancellation theorem~\cite{Serre-1973}, \eqref{eq:qform} implies
+$\langle\alpha,\alpha,n\alpha,n\alpha\rangle\cong\langle1,1,1,1\rangle$. The Hasse
+invariants of these two forms must agree at every prime~\cite{Serre-1973}. That of
+the second is $1$; that of the first is
+\begin{align*}
+  (\alpha,\alpha)_p\,(n\alpha,n\alpha)_p\,(\alpha,n\alpha)_p^4
+  &=(\alpha,-1)_p\,(n\alpha,-1)_p\\
+  &=(n,-1)_p,
+\end{align*}
+where $(\cdot,\cdot)_p$ is the Hilbert symbol. Hence $(n,-1)_p=1$ for all $p$, which
+means that $n$ is a sum of two squares. If $n$ is divisible by $4$, there is
+nothing to prove.
+\end{proof}
+
+By rigidity, statement (a) concerns all realizations of the hypergraph and not only
+rotated copies of~\eqref{eq:uv-def}. The smallest case without rational coordinates
+is $m=4$. The smallest such case with odd $m$ is $m=7$, as $6$ is not a sum of two
+squares.
+
+There is a simple integer form whenever a Hadamard matrix of order $n$ exists, that
+is, an $n\times n$ matrix $H$ with entries $\pm1$ and $H^\top H=n\,\id$. We may assume
+that its first row consists of $1$s. Let $h_i$ be its $i$th column. Applying
+$(H/\sqrt n)\oplus\id$ to Table~\ref{tab:B00} and dropping common factors, we obtain
+\begin{equation}
+\begin{aligned}
+  u_{0,0}&=(0;\;\one), & v_{0,0}&=(e_1;\;0),\\
+  u_{i,0}&=(h_i;\;0), & v_{0,k}&=(0;\;f_k),\\
+  u_{0,k}&=(e_1;\;f_k-\one), & v_{i,0}&=(n\,e_1-h_i;\;\one),\\
+  u_{i,k}&=(h_i-e_1;\;-f_k), & v_{i,k}&=(h_i;\;n\,f_k-\one),
+\end{aligned}
+\label{eq:hadamard}
+\end{equation}
+with $1\le i,k\le n$. All $u$ have entries $0$ and $\pm1$, and all $v$ have entries
+$0$, $\pm1$, and $n-1$. Table~\ref{tab:summary} summarizes the family for
+$m\le13$.
+
+%======================================================================
+\section{Examples}
+\label{sec:examples}
+%======================================================================
+
+\subsection{\texorpdfstring{$m=3$}{m = 3}: 18 rays in \texorpdfstring{$\R^4$}{R4}}
+\label{sec:ex-m3}
+
+With the Hadamard matrix
+$H=\bigl(\begin{smallmatrix}1&1\\1&-1\end{smallmatrix}\bigr)$,
+Eq.~\eqref{eq:hadamard} gives the 18 vectors in Table~\ref{tab:m3}, up to signs. If
+the first two coordinates are interchanged, these are exactly the vectors listed in
+Ref.~\cite{cabello-96}.
+
+\begin{table}[!htb]
+\caption{Integer coordinates of $\mathcal{K}_3$. In the cell in row $i$ and column
+$k$, the top vector is $u_{i,k}$ and the bottom vector is $v_{i,k}$.}
+\label{tab:m3}
+\begin{ruledtabular}
+\begin{tabular}{cccc}
+ & $k=0$ & $k=1$ & $k=2$ \\
+\colrule
+$i=0$ & $(0,0,1,1)$  & $(1,0,0,-1)$ & $(1,0,-1,0)$ \\
+      & $(1,0,0,0)$  & $(0,0,1,0)$  & $(0,0,0,1)$  \\[3pt]
+$i=1$ & $(1,1,0,0)$  & $(0,1,-1,0)$ & $(0,1,0,-1)$ \\
+      & $(1,-1,1,1)$ & $(1,1,1,-1)$ & $(1,1,-1,1)$ \\[3pt]
+$i=2$ & $(1,-1,0,0)$ & $(0,1,1,0)$  & $(0,1,0,1)$ \\
+      & $(1,1,1,1)$  & $(1,-1,1,-1)$ & $(1,-1,-1,1)$ \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\subsection{\texorpdfstring{$m=4$}{m = 4}: 32 rays in \texorpdfstring{$\R^6$}{R6}}
+\label{sec:ex-m4}
+
+For $m=4$ the simplices are tetrahedra, whose vertices can be taken from a cube:
+\begin{equation}
+  \begin{aligned}
+    \hat s_0&=(1,1,1), & \hat s_1&=(1,-1,-1),\\
+    \hat s_2&=(-1,1,-1), & \hat s_3&=(-1,-1,1).
+  \end{aligned}
+  \label{eq:tet}
+\end{equation}
+Then $\hat s_i\cdot\hat s_i=3$ and $\hat s_i\cdot\hat s_j=-1$ for $i\ne j$, and the 32
+rays are spanned by
+\begin{equation}
+  u_{i,k}=(\sqrt3\,\hat s_i;\;\hat s_k),\qquad
+  v_{i,k}=(\hat s_i;\;-\sqrt3\,\hat s_k).
+  \label{eq:m4-tet}
+\end{equation}
+For example, $B_{0,0}$ consists of the six vectors
+\begin{align*}
+  u_{1,0}&=(\sqrt3,-\sqrt3,-\sqrt3;\,1,1,1),\\
+  u_{2,0}&=(-\sqrt3,\sqrt3,-\sqrt3;\,1,1,1),\\
+  u_{3,0}&=(-\sqrt3,-\sqrt3,\sqrt3;\,1,1,1),\\
+  v_{0,1}&=(1,1,1;\,-\sqrt3,\sqrt3,\sqrt3),\\
+  v_{0,2}&=(1,1,1;\,\sqrt3,-\sqrt3,\sqrt3),\\
+  v_{0,3}&=(1,1,1;\,\sqrt3,\sqrt3,-\sqrt3).
+\end{align*}
+There are 16 bases, and every ray lies in three of them; since $16$ is not divisible
+by $3$, this is a KS set. By Theorem~\ref{thm:rational}, the factor $\sqrt3$ cannot be
+removed in $\R^6$.
+
+In $\C^6$, however, all 32 rays can be spanned by vectors with the components $\pm1$
+and $\pm\omega$ only, where $\omega=e^{2\pi\mathrm{i}/3}$. Denote the $j$th components of
+$\hat s_i$ and $\hat s_k$ by $\varepsilon_j$ and $\delta_j$. The components $j$ and $j+3$
+of $u_{i,k}$ and $v_{i,k}$ form the pairs $(\sqrt3\,\varepsilon_j,\delta_j)$ and
+$(\varepsilon_j,-\sqrt3\,\delta_j)$, respectively. Applying the unitary matrix
+$\frac1{\sqrt2}\bigl(\begin{smallmatrix}1&\mathrm{i}\\1&-\mathrm{i}\end{smallmatrix}\bigr)$
+to each of the three pairs, and multiplying $u_{i,k}$ by $e^{-\mathrm{i}\pi/6}/\sqrt2$ and
+$v_{i,k}$ by $e^{\mathrm{i}\pi/3}/\sqrt2$, we obtain the pairs
+\begin{equation}
+\begin{aligned}
+  u_{i,k}&:\quad \varepsilon_j\,(1,-\omega)\ \text{ or }\ \varepsilon_j\,(-\omega,1),\\
+  v_{i,k}&:\quad \varepsilon_j\,(1,\omega)\ \text{ or }\ \varepsilon_j\,(\omega,1),
+\end{aligned}
+\label{eq:m4-omega}
+\end{equation}
+where the first form applies if $\varepsilon_j=\delta_j$, and the second if
+$\varepsilon_j=-\delta_j$. For instance, $B_{0,0}$ now consists of
+\begin{align*}
+  u_{1,0}&=(1,-\omega;\,\omega,-1;\,\omega,-1), & v_{0,1}&=(1,\omega;\,\omega,1;\,\omega,1),\\
+  u_{2,0}&=(\omega,-1;\,1,-\omega;\,\omega,-1), & v_{0,2}&=(\omega,1;\,1,\omega;\,\omega,1),\\
+  u_{3,0}&=(\omega,-1;\,\omega,-1;\,1,-\omega), & v_{0,3}&=(\omega,1;\,\omega,1;\,1,\omega).
+\end{align*}
+
+\subsection{\texorpdfstring{$m=5$}{m = 5}: 50 rays in \texorpdfstring{$\R^8$}{R8}}
+\label{sec:ex-m5}
+
+For $m=5$ we use~\eqref{eq:hadamard} with the Hadamard matrix of order $4$ whose
+columns are
+\begin{align*}
+  h_1&=(1,1,1,1), & h_2&=(1,-1,1,-1),\\
+  h_3&=(1,1,-1,-1), & h_4&=(1,-1,-1,1).
+\end{align*}
+The result is 50 vectors with entries $0$, $\pm1$, and $3$, which form 25 bases; every
+ray lies in four of them. For instance, $B_{1,1}$ consists of
+\begin{align*}
+  u_{0,1}&=(1,0,0,0;\,0,-1,-1,-1),\\
+  u_{2,1}&=(0,-1,1,-1;\,-1,0,0,0),\\
+  u_{3,1}&=(0,1,-1,-1;\,-1,0,0,0),\\
+  u_{4,1}&=(0,-1,-1,1;\,-1,0,0,0),\\
+  v_{1,0}&=(3,-1,-1,-1;\,1,1,1,1),\\
+  v_{1,2}&=(1,1,1,1;\,-1,3,-1,-1),\\
+  v_{1,3}&=(1,1,1,1;\,-1,-1,3,-1),\\
+  v_{1,4}&=(1,1,1,1;\,-1,-1,-1,3).
+\end{align*}
+\subsection{Three tetrahedra: 192 rays in \texorpdfstring{$\R^9$}{R9}}
+\label{sec:ex-9}
+
+For $q=3$ and $m=4$ we have $\gamma=1/2$ in~\eqref{eq:Omega3}, and therefore
+$x=1/(2\phi)$ and $y=-\phi/2$, where $\phi=(1+\sqrt5)/2$ is the golden ratio. With the
+tetrahedron~\eqref{eq:tet}, the 192 rays of $\mathcal K_4^{(3)}$ are spanned by
+\begin{equation}
+\begin{aligned}
+  w^1_a&=(3\,\hat s_{a_1};\;\phi^{-1}\hat s_{a_2};\;-\phi\,\hat s_{a_3}),\\
+  w^2_a&=(-\phi\,\hat s_{a_1};\;3\,\hat s_{a_2};\;\phi^{-1}\hat s_{a_3}),\\
+  w^3_a&=(\phi^{-1}\hat s_{a_1};\;-\phi\,\hat s_{a_2};\;3\,\hat s_{a_3}).
+\end{aligned}
+\label{eq:golden}
+\end{equation}
+For instance, the basis $B_{(0,0,0)}$ consists of the nine vectors
+$w^1_{(i,0,0)}$, $w^2_{(0,i,0)}$, and $w^3_{(0,0,i)}$ with $i=1,2,3$. The
+orthogonality relations amount to $\phi^2+\phi^{-2}=3$ and $\phi-\phi^{-1}=1$. There are 64 bases, and
+every ray lies in three of them; since $64$ is not divisible by $3$, this is a KS set.
+
+With four tetrahedra the coordinates become integers. For $q=m=4$ we can take the matrix $\Omega$ with
+$-\frac12$ on the diagonal and $\frac12$ elsewhere. The vectors
+$w^1_a=(3\,\hat s_{a_1};\,\hat s_{a_2};\,\hat s_{a_3};\,\hat s_{a_4})$ and those with the factor
+$3$ in one of the other places span 1024 rays in $\R^{12}$, and all their components are $\pm1$ and
+$\pm3$. They form 256 bases, and every ray lies in three of them.
+
+%======================================================================
+\section{Discussion}
+\label{sec:discussion}
+%======================================================================
+
+The 18-ray set of Cabello, Estebaranz, and Garc\'{\i}a-Alcaine is the first member of
+the family $\Km$ found by Harding, Jager, and Smith. Its structure can be stated in one
+sentence: all punctured crosses of a square grid are orthogonal bases. This sentence
+determines the rays completely, and the same holds for every member of the family. Why they
+are KS sets can also be stated in one sentence: the rays of value $1$ would have to cover the cells of the
+grid, $n$ at a time, but the number of cells is not divisible by $n$. This second sentence
+applies to many other sets. Among the latter, rigidity is not the rule.
+
+The sets $\Km$ with $m\ge4$ are not the smallest KS sets in their dimensions. For
+$d=6$, sets with 31 rays~\cite{cabello2005recursive,Pavicic-Waegell-2024} and, in $\C^6$, with 21 rays
+and 7 bases~\cite{Cabello-2014-PhysRevA.89.042101} are known; $\mathcal{K}_4$ has 32 rays and 16 bases. For
+$d=8$, 34 rays and 9 bases suffice~\cite{Waegell-Aravind-2015}; $\mathcal{K}_5$ has 50 rays
+and 25 bases. For $d=9$, one can use copies of $\mathcal K_4$ in the sums of any two of three orthogonal
+subspaces. In this way Frembs~\cite{Frembs-2026} obtains 105 rays and 49 bases, as compared to 192 rays
+and 64 bases of $\mathcal K_4^{(3)}$. If projections of higher rank are admitted, the number of bases need not
+grow with the dimension at all~\cite{Waegell-Aravind-2017}, whereas $\Km$ has $m^2$ bases.
+What distinguishes $\Km$ is that all rays and all bases are equivalent, that the sets are
+rigid, and that the proofs can be done by hand. Except for rigidity, the same is true of
+$\Kmt$. In odd dimensions, large numbers of KS sets have been generated by
+computer~\cite{pavicic-megill-2022}. For odd $m$ the sets $\Km$ form an infinite family
+of parity proofs; other such families were constructed from complex Hadamard matrices by
+Lison\v{e}k~\cite{Lisonek-2019} and, in $\R^4$, by Elford and Lison\v{e}k~\cite{Elford-Lisonek-2024}.
+
+Very large collections of KS sets in dimensions up to $32$ have been generated by computer
+by Pavi\v{c}i\'c and
+coworkers~\cite{Pavicic-2017,Pavii2018,Pavicic_2023,Pavicic-Waegell-2024}. Apart from
+the 18-ray set, we have not found any $\Km$ among them. In six dimensions, one of their
+sets~\cite{Pavicic-Waegell-2024} also has 32 rays and 16 bases, but it is not isomorphic to
+$\mathcal{K}_4$: four of its rays lie in eight bases and most of them lie in two, whereas
+every ray of $\mathcal{K}_4$ lies in three. Moreover, its vectors have the components $0$
+and $\pm1$, which by Theorem~\ref{thm:rational} is impossible for $\mathcal{K}_4$. The
+largest six-dimensional collection of Ref.~\cite{Pavii2018}, generated from
+vectors with the components $0,\pm1,\omega,\omega^2$ with $\omega=e^{2\pi\mathrm{i}/3}$, does
+not contain $\mathcal{K}_4$
+either [note that Eq.~\eqref{eq:m4-omega} also requires $-\omega$], and the
+eight-dimensional one, generated from $0,\pm1$, does not contain $\mathcal{K}_5$. We have
+verified this by an exhaustive computer search, which is feasible because, by rigidity, all
+angles between the rays of $\Km$ are known.
+
+Some questions remain open. With $q$ simplices one reaches every composite dimension, but no prime
+dimension; we do not know an equally simple family in prime dimensions. The obstruction modulo $n$
+occurs in our sets in the dimensions $2n,3n,\dots$. Frembs~\cite{Frembs-2026} has shown that it also occurs in
+lower dimensions, as long as $n$ and $d$ are not coprime and $d\ge3$. It would be interesting to find
+sets that are as symmetric in these cases. Since $\Kmt$ is not rigid, one may also ask whether
+its bases can be realized with rational coordinates. Finally, it would be interesting to know which other
+hypergraphs of orthogonal bases are rigid for similar reasons.
+
+\begin{acknowledgments}
+During manuscript preparation, the authors used Claude
+(Anthropic) and Gemini/\href{https://antigravity.google/use-cases/science/}{Google
+Antigravity for science} (Google) to assist with literature organization,
+the search for generalizations, writing code, drafting derivations, \LaTeX{} editing, and exact symbolic checks; all AI-assisted output was directed
+and critically reviewed by the authors, who independently verified the
+mathematics and take full responsibility for the final content.  No AI tool is
+an author.
+This research was funded in part by the Austrian
+Science Fund (FWF), Grant DOI \href{https://doi.org/10.55776/PIN5424624}{10.55776/PIN5424624}, and the Czech Science
+Foundation (GA\v{C}R), Grant No.~25-20013L.
+The authors acknowledge FWF and TU Wien Bibliothek for financial support through its Open Access Funding Programme.
+
+The authors declare no conflict of interest.
+\end{acknowledgments}
+
+\section*{Data Availability}
+The script that performs the computer checks mentioned in this paper is available from the
+authors.
+
+%======================================================================
+\appendix*
+\section{Rigidity with multiplicity}
+%======================================================================
+
+We prove Theorem~\ref{thm:multiplicity} for complex Hilbert spaces; in the real case replace $\C$ by $\R$.
+The numbers $\alpha$ for which $\alpha\,\id$ is a sum of $p$ projections were determined by Kruglyak,
+Rabanovich, and Samoilenko~\cite{Kruglyak-Rabanovich-Samoilenko-2002}. The smallest one that is
+larger than $1$ is $\alpha=1+1/(p-1)$. We give a short proof of what we need.
+
+\begin{lemma}
+\label{lem:projections}
+Let $T_0,\dots,T_{p-1}$ be projections on a Hilbert space $X\ne\{0\}$ with
+$\sum_cT_c=(1+\varepsilon)\id$ and $\varepsilon>0$. Then $\varepsilon\ge1/(p-1)$. If
+$\varepsilon=1/(p-1)$, then $X$ can be identified with $\C^{p-1}\otimes\mathcal K$ for
+some Hilbert space $\mathcal K$ such that $T_c=\proj{t_c}\otimes\id$, where the $t_c$
+are the vertices of a regular simplex, normalized to unit length.
+\end{lemma}
+
+\begin{proof}
+Let $M=\bigoplus_cT_cX$. Since $\sum_c\|T_cx\|^2=(1+\varepsilon)\|x\|^2$, the map
+$x\mapsto(1+\varepsilon)^{-1/2}(T_cx)_c$ is an isometry $\Gamma:X\to M$. The projection
+$\Gamma\Gamma^*$ has the diagonal blocks $(1+\varepsilon)^{-1}\id$. Hence the projection
+$\id-\Gamma\Gamma^*$ has the diagonal blocks $\varepsilon(1+\varepsilon)^{-1}\id$. Let
+$\mathcal K\ne\{0\}$ be its range, and let $\Lambda_c:\mathcal K\to T_cX$ be the
+components of the inclusion $\mathcal K\subseteq M$. Then
+$\Lambda_c\Lambda_c^*=\varepsilon(1+\varepsilon)^{-1}\id$, so that
+$\Lambda_c^*\Lambda_c\le\varepsilon(1+\varepsilon)^{-1}\id$, and
+$\sum_c\Lambda_c^*\Lambda_c=\id$. (If some $T_c=0$, then $\Lambda_c=0$, and the
+inequality is trivial.) This gives $p\,\varepsilon\ge1+\varepsilon$, that is,
+$\varepsilon\ge1/(p-1)$.
+
+In the case of equality, $\varepsilon(1+\varepsilon)^{-1}=1/p$ and
+$\Lambda_c^*\Lambda_c=\id/p$ for all $c$; hence the maps $\sqrt p\,\Lambda_c$ are
+unitary. We use them to identify each $T_cX$ with $\mathcal K$, and $M$ with
+$\C^p\otimes\mathcal K$. Then all blocks of $\id-\Gamma\Gamma^*$ are equal to $\id/p$.
+Therefore $\Gamma X=w^\perp\otimes\mathcal K$ with $w=(1,\dots,1)\in\C^p$. Identifying
+$X$ with $\Gamma X$, we find that $T_c$ is the projection onto $t_c\otimes\mathcal K$,
+where $t_c$ is the orthogonal projection of the $c$th standard basis vector of $\C^p$ to
+$w^\perp$, normalized to unit length. These are the vertices of a regular simplex.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:multiplicity}]
+Projections that add up to $\id$ are mutually orthogonal. Hence Step~1 in the proof of
+Theorem~\ref{thm:rigidity} remains valid, if spans are replaced by closed spans. It
+yields $\Hil=X\oplus Y$ and Eqs.~\eqref{eq:PQ} and~\eqref{eq:frames}.
+
+Suppose that $X=\{0\}$. Then $P_c=\id$, that is, $\sum_rU_{r,c}=\id$, and
+$V_{r,c}=S_r-U_{r,c}$. Hence
+$\sum_rV_{r,c}=\frac{p}{p-1}\id-\id=\frac1{p-1}\id$. As $\frac1{p-1}<1$, no term in this
+sum can be a nonzero projection, a contradiction. Therefore $X\ne\{0\}$, and
+likewise $Y\ne\{0\}$.
+
+By~\eqref{eq:frames}, Lemma~\ref{lem:projections} applies to the $p$ projections $T_c$
+with $\varepsilon=1/(m-1)$ and gives $m\le p$. It also applies to the $m$ projections
+$S_r$ with $\varepsilon=1/(p-1)$ and gives $p\le m$. Hence $m=p$, and both are cases of
+equality: $X=\C^n\otimes\mathcal K$, $Y=\C^n\otimes\mathcal K'$,
+$T_c=\proj{t_c}\otimes\id$, and $S_r=\proj{s_r}\otimes\id$.
+
+By~\eqref{eq:PQ}, $U_{r,c}$ and $V_{r,c}$ are complementary projections in the space
+$(s_r\otimes\mathcal K')\oplus(t_c\otimes\mathcal K)\cong\mathcal K'\oplus\mathcal K$, so
+they have the block form
+\[
+  U_{r,c}=\begin{pmatrix}A_{r,c}&C_{r,c}\\C_{r,c}^*&D_{r,c}\end{pmatrix},\quad
+  V_{r,c}=\begin{pmatrix}\id-A_{r,c}&-C_{r,c}\\-C_{r,c}^*&\id-D_{r,c}\end{pmatrix}.
+\]
+The blocks of $\sum_rU_{r,c}=P_c=\id_Y+T_c$ give
+\[
+  \sum_r\proj{s_r}\otimes A_{r,c}=\id_Y,\qquad
+  \sum_r\ket{s_r}\bra{t_c}\otimes C_{r,c}=0.
+\]
+The $m$ operators $\proj{s_r}$ are linearly independent, because their Gram matrix has
+the entries $1$ on the diagonal and $1/n^2<1$ elsewhere; and they add up to
+$\frac mn$ times the identity on $\C^n$. Hence $A_{r,c}=\frac nm\id$. The only linear relation among the $s_r$ is
+$\sum_rs_r=0$; hence $C_{r,c}$ does not depend on $r$. In the same way,
+$\sum_cV_{r,c}=Q_r=S_r+\id_X$ implies $\id-D_{r,c}=\frac nm\id$, and that $C_{r,c}$ does
+not depend on $c$. With $C=C_{r,c}$, the equation $U_{r,c}^2=U_{r,c}$ now reads
+$CC^*=\frac n{m^2}\id$ and $C^*C=\frac n{m^2}\id$. Hence $C=\frac{\sqrt n}m\,W$ with a
+unitary map $W:\mathcal K\to\mathcal K'$. If we identify $\mathcal K'$ with $\mathcal K$
+by means of $W$, then
+\[
+  U_{r,c}=\frac1m\begin{pmatrix}n&\sqrt n\\\sqrt n&1\end{pmatrix}\otimes\id,
+\]
+which is the projection onto the ray of $\sqrt n\,s_r+t_c$, tensored with $\id$; and
+$V_{r,c}$ is the projection onto the ray of $s_r-\sqrt n\,t_c$, tensored with $\id$.
+\end{proof}
+
+\bibliography{svozil}
+
+\end{document}
