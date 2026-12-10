@@ -14,6 +14,19 @@
   \newcommand{\rev}[1]{{\color{black}#1}}
   \newenvironment{revision}{\color{black}}{}
 \fi
+% Changes of the second revision.  Compile with
+%   pdflatex -jobname=2026-ca-marked "\def\MarkNewRevisions{}\input{2026-ca}"
+% to show them in blue; the layout is the same in both versions.
+\newif\ifmarknewrevisions
+\marknewrevisionsfalse
+\ifdefined\MarkNewRevisions\marknewrevisionstrue\fi
+\ifmarknewrevisions
+  \newcommand{\revii}[1]{{\color{blue}#1}}
+  \newenvironment{revisionii}{\color{blue}}{}
+\else
+  \newcommand{\revii}[1]{{\color{black}#1}}
+  \newenvironment{revisionii}{\color{black}}{}
+\fi
 \newcommand{\ess}{\mathop{\mathrm{ess}}}
 \newcommand{\doi}[1]{\href{https://doi.org/#1}{\nolinkurl{doi:#1}}}
 \newcommand{\locmark}[1]{\label{#1}\linelabel{line:#1}}
@@ -23,6 +36,10 @@
 \usepackage{amssymb,amsthm,amsmath}
 \usepackage{enumitem}
 \usepackage{multicol}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\scriptsize,columns=fixed,basewidth=0.5em,
+  keepspaces=true,showstringspaces=false,upquote=true,breaklines=true,
+  aboveskip=4pt,belowskip=4pt}
 
 
 \newcommand{\id}{\mathop{\mathrm{id}}}
@@ -37,7 +54,7 @@
 \usepackage{orcidlink}
 \usepackage{hyperref}
 \hypersetup{hidelinks}
-\pdfstringdefDisableCommands{\def\rev#1{#1}}
+\pdfstringdefDisableCommands{\def\rev#1{#1}\def\revii#1{#1}}
 \usepackage[mathlines]{lineno}
 \renewcommand\linenumberfont{\normalfont\tiny\color{black}}
 \modulolinenumbers[5]
@@ -55,26 +72,37 @@
     \small{Wiedner Hauptstrasse 8-10/136, 1040 Vienna, Austria}
 }
 
-\date{27 October 2026}
+\date{10 December 2026}
 \maketitle
 \linenumbers
 
 \begin{revision}
 \begin{abstract}
+\locmark{loc:abstract}%
 We count geometric equivalence classes of one-dimensional cellular automata
 by combining irreducible local rules with the geometry of their essential
 neighbourhoods. Using the standard uniqueness of minimal memory sets, we
 derive recurrences for the stabilizer types of irreducible binary rules and
 enumerate global maps under state permutations, reflection, and
 postcomposition by shifts. Asymmetric essential neighbourhoods require an
-additional orientation term in the counting formula. We define rational
+additional orientation term in the counting formula.
+\revii{On a finite interval, this congruence coincides with the extended
+dynamical equivalence of Ruivo et al.; we prove the identity and correct a
+published count.}
+We define rational
 neighbourhood scaling intrinsically as a partial operation, prove that the
 resulting similarity relation is an equivalence relation, and describe integer
 scaling as conjugacy to a product of independent copies. For binary rules on
 three- and four-site intervals, the congruence counts are respectively
-85 and 16\,656; allowing scaling gives 81 and 16\,648. These counts are also
-verified by exhaustive enumeration. On the finite set of elementary cellular
-automata, the join of similarity and topological conjugacy has 76 classes.
+85 and 16\,656; allowing scaling gives 81 and 16\,648.
+\revii{All counts are verified by exhaustive enumeration, for five sites
+over all $2^{32}$ rules. The classes are geometric: they classify local
+rules together with their essential neighbourhoods, and maps in one class
+need not be topologically conjugate.}
+On the finite set of elementary cellular
+automata, the join of similarity and topological conjugacy has 76
+classes\revii{; this join compares the two partitions and is not a
+dynamical classification}.\linelabel{line:loc:abstract-end}
 \end{abstract}
 
 \section{Introduction}
@@ -141,16 +169,28 @@ from \cite{SCHALLER2025100298}.
 geometry. Proposition~\ref{prop:global-eq} describes the orientation
 splitting for asymmetric supports, and
 Proposition~\ref{prop:global-shift} gives the resulting congruence count.
-An independent exhaustive enumeration verifies the small-arity results.
+\revii{\locmark{loc:contrib-window}Proposition~\ref{prop:window} shows that
+on a finite interval this congruence is generated inside the interval and
+coincides with the extended dynamical equivalence (DECx) of
+Ruivo et al.~\cite{RUIVO2018280}; Proposition~\ref{prop:sec-dec} counts
+their shift and dynamical classes in closed form.}
 \item Propositions~\ref{prop:scaling-domain} and
 \ref{prop:similarity} formulate rational scaling on its intrinsic domain
 and establish similarity as an equivalence relation.
 Proposition~\ref{prop:global-scaling} gives the corresponding count.
 For integer scaling, Proposition~\ref{prop:product} identifies the precise
 product dynamics.
+\item \revii{\locmark{loc:contrib-programs}Two independent exhaustive
+enumerations verify all counts up to four sites, and a third enumerates
+all $2^{32}$ five-input rules (Appendix~\ref{app:verification}). The
+programs are listed in Appendix~\ref{app:listings}.}
 \end{enumerate}
 
-These results concern geometric rule classification. They complement
+These results concern geometric rule classification\revii{.
+\locmark{loc:scope}Its classes consist of essential neighbourhoods together
+with irreducible rules, related by state relabeling, reflection,
+translation, and scaling; they are not classes of dynamical systems up to
+topological conjugacy}.\linelabel{line:loc:scope-end} They complement
 dynamical classifications; see \cite{VISPOEL2022133074} for a survey.
 In particular, Epperlein's classification of ECAs up to topological
 conjugacy has 83 classes
@@ -627,7 +667,7 @@ $2|U\cap\langle c\rangle|/|U|$ padded orbits. The contributions
 of one irreducible orbit are thus as follows:
 \[
 \begin{array}{c|c|c}
-U&\text{symmetric projections}&\text{asymmetric projection pairs}\\\hline
+U&\text{symmetric projections}&\revii{\text{all $\beta_{n,m}/2$ asymmetric pairs}}\\\hline
 \langle1\rangle&\alpha_{n,m}\text{ of type }\langle1\rangle
  &\beta_{n,m}\text{ of type }\langle1\rangle\\
 \langle c\rangle&\alpha_{n,m}\text{ of type }\langle c\rangle
@@ -680,7 +720,7 @@ $\beta_{n,n}=0$, isolating the term $m=n$ gives the following recurrences.
 $\langle rc \rangle$                            & 0 & 0 & 0 &  4 &       0 & 32\,248 \\ \hline
 $\langle c \rangle$                             & 0 & 0 & 0 &  2 &     104 & \rev{31\,688} \\ \hline
 $\langle r \rangle$                             & 1 & 0 & 3 & 24 &     505 & 523\,216 \\ \hline
-$\langle 1 \rangle$                             & 0 & 0 & 1 & 38 & 15\,844 & 1\,073\,336\,680 \\ \hline
+$\langle 1 \rangle$                             & 0 & 0 & 1 & 38 & 15\,844 & \revii{1\,073\,366\,680} \\ \hline
 $|\overline{L}_2(n)/\mathcal{S}_2|$     & 1 & 2 & 4 & 74 & 16\,453 & 1\,073\,954\,842 \\ \hline
 \end{tabular}
 \end{center}
@@ -688,6 +728,10 @@ $|\overline{L}_2(n)/\mathcal{S}_2|$     & 1 & 2 & 4 & 74 & 16\,453 & 1\,073\,954
 
 The numbers \rev{$|\overline{t}^U_n|$} \rev{can now be calculated iteratively, starting at $n=0$.}
 Table~\ref{tab:s2_fs} depicts the results for a neighbourhood size $n=0, \ldots, 5$.
+\revii{\locmark{loc:five-pointer}Appendix~\ref{app:recurrence} evaluates
+the recurrences for $n=5$ term by term, and the enumeration of all
+$2^{32}$ five-input rules in Appendix~\ref{app:five} confirms the
+column $n=5$.}\linelabel{line:loc:five-pointer-end}
 The sets $\overline{t}^U_n$ form a partition of $\overline{L}_2(n) / \mathcal{S}_2$, so
 \[
 |\overline{L}_2(n) / \mathcal{S}_2| = \sum_{U \le \mathcal{S}_2} |\overline{t}^U_n|.
@@ -1187,6 +1231,9 @@ Therefore by Proposition~\ref{prop:global-shift} and Table~\ref{tab:s2_fs}
 + 3 |\overline{L}_2(4) / \mathcal{S}_2| + |\overline{t}^{\langle 1 \rangle}_4| + |\overline{t}^{\langle c \rangle}_4| \notag \\
 & +  |\overline{L}_2(5) / \mathcal{S}_2| = 1\,074\,020\,544 \notag.
 \end{align}
+\revii{\locmark{loc:five-count}The five-site value is evaluated support
+class by support class in Appendix~\ref{app:recurrence} and confirmed by
+exhaustive enumeration in Appendix~\ref{app:five}.}
 \begin{revision}
 \paragraph{Independent verification of the four-site count.}
 \locmark{loc:four-site}
@@ -1208,26 +1255,161 @@ $114=74+38+2$, giving
 \end{equation}
 This value is independently obtained by enumerating all $65\,536$
 four-input Boolean truth tables and canonicalizing their essential pairs;
-Appendix~\ref{app:verification} specifies the algorithm.
+Appendix~\ref{app:keys} specifies the algorithm\revii{, and
+Appendix~\ref{app:listings} lists the program}.
 In particular, reflection must transform the support and the reduced rule
 together. Reflecting the rule alone on an asymmetric support would
 incorrectly merge distinct classes.
 
+\begin{revisionii}
+\paragraph{Finite windows.}
+\locmark{loc:window}%
+By definition, two maps of $G_{\mathcal A}(N)$ are congruent when an
+element of the infinite group $\mathcal T_{\mathcal A}$ maps one onto the
+other. Such an element may move the essential support out of $N$ and back.
+The next proposition shows that this yields no additional identifications,
+and it describes how padded, that is reducible, rules behave under shifts.
+For an interval $N=[p,p+n-1]$ put $\rho_N=\sigma^{2p+n-1}\hat r$. Since
+$2p+n-1-N=N$, it acts on padded rules by $\rho_N\Phi^N_f=\Phi^N_{\hat rf}$;
+for $N=[1,n]$ it is the generator $\sigma^{n+1}\hat r$ used above. For a
+nonempty finite set $E$ of integers put $\operatorname{diam}E=\max E-\min E$.
+
+\begin{prop}[Finite windows]\label{prop:window}
+Let $N=[p,p+n-1]$ with $n\geq1$.
+\begin{enumerate}[label=(\roman*)]
+\item A global map $\Phi$ belongs to $G_{\mathcal A}(N)$ if and only if
+$E(\Phi)\subseteq N$.
+\item Let $\Phi=\Phi^N_f$ and $b\in\mathbb Z$. Then
+$\sigma^b\Phi\in G_{\mathcal A}(N)$ if and only if $f$ does not depend on
+any argument $i$ with $i+b\notin[1,n]$. In that case
+$\sigma^b\Phi=\Phi^N_g$ with
+\[
+g(a_1\ldots a_n)=f(a_{1+b}\ldots a_{n+b}),
+\]
+where the symbols $a_j$ with $j\notin[1,n]$ may be chosen arbitrarily.
+\item Let $\mathrm{DEC}_N$ be the orbit relation on $G_{\mathcal A}(N)$ of
+the group generated by $\rho_N$ and by the operators $\hat\nu$,
+$\nu\in S_{\mathcal A}$. Let $\mathrm{SEC}_N$ relate
+$\Phi,\Psi\in G_{\mathcal A}(N)$ if $\Psi=\sigma^b\Phi$ for some
+$b\in\mathbb Z$, and let $\mathrm{DECx}_N=\mathrm{DEC}_N\vee\mathrm{SEC}_N$
+be the smallest equivalence relation on $G_{\mathcal A}(N)$ that contains
+both. Then, for all $\Phi,\Psi\in G_{\mathcal A}(N)$,
+\[
+\Phi\;\mathrm{DECx}_N\;\Psi\iff\Phi\cong\Psi.
+\]
+More precisely, if $\Phi\cong\Psi$, then $\Psi=\sigma^b\Phi'$ for some
+$\Phi'$ with $\Phi\;\mathrm{DEC}_N\;\Phi'$ and some $b\in\mathbb Z$ such
+that $\sigma^t\Phi'\in G_{\mathcal A}(N)$ for every integer $t$ between
+$0$ and $b$. If $\Phi$ is not constant, then
+$|b|\leq n-1-\operatorname{diam}E(\Phi)$; if $\Phi$ is constant, then
+$\Psi=\Phi'$.
+\end{enumerate}
+\end{prop}
+\begin{proof}
+(i) If $\Phi=\Phi^N_f$ with $N=\{j_1<\cdots<j_n\}$, then
+$E(\Phi)=\{j_i:i\in\supp(f)\}\subseteq N$. Conversely, if
+$E(\Phi)\subseteq N$, composing $f_\Phi$ with the projection of
+$\mathcal A^n$ onto the coordinates of $E(\Phi)$ gives a local rule on $N$
+that represents $\Phi$.
+
+(ii) Here $E(\Phi)=\{p-1+i:i\in\supp(f)\}$, and
+$E(\sigma^b\Phi)=b+E(\Phi)$ by Proposition~\ref{prop:intrinsic-action}.
+By (i), $\sigma^b\Phi\in G_{\mathcal A}(N)$ exactly when
+$1\leq i+b\leq n$ for every $i\in\supp(f)$. Moreover,
+\[
+(\sigma^b\Phi^N_f(x))_s=(\Phi^N_f(x))_{s+b}
+=f(x_{s+b+p}\cdots x_{s+b+p+n-1}).
+\]
+With $a_l=x_{s+p-1+l}$, the $i$th argument of $f$ is $a_{i+b}$. The
+arguments with $i+b\notin[1,n]$ are not used, so their values are
+irrelevant.
+
+(iii) The generators $\rho_N$, $\hat\nu$, and $\sigma^b$ belong to
+$\mathcal T_{\mathcal A}$. Hence $\mathrm{DEC}_N$ and $\mathrm{SEC}_N$ are
+contained in $\cong$, and so is $\mathrm{DECx}_N$, because $\cong$ is an
+equivalence relation. Conversely, let $\Psi=\tau\Phi$ with
+$\tau\in\mathcal T_{\mathcal A}$, and write $\tau=\sigma^a\hat r^j\hat\nu$
+with $a\in\mathbb Z$, $j\in\{0,1\}$, and $\nu\in S_{\mathcal A}$. Put
+$\Phi'=\rho_N^{\,j}\hat\nu\Phi$ and $b=a-j(2p+n-1)$. Then
+$\Phi\;\mathrm{DEC}_N\;\Phi'$ and $\Psi=\sigma^b\Phi'$. The map $\Phi'$
+lies in $G_{\mathcal A}(N)$, because its essential support is $E(\Phi)$ or
+$2p+n-1-E(\Phi)$, both contained in $N$. If $\Phi$ is constant, so is
+$\Phi'$, and $\sigma^b\Phi'=\Phi'$. Otherwise $E'=E(\Phi')$ and
+$b+E'=E(\Psi)$ are both contained in $N$. Hence
+$p-\min E'\leq b\leq p+n-1-\max E'$, which gives
+$|b|\leq n-1-\operatorname{diam}E'$, and
+$\operatorname{diam}E'=\operatorname{diam}E(\Phi)$. Since $N$ is an
+interval, $t+E'\subseteq N$ for every $t$ between $0$ and $b$, and (i)
+gives $\sigma^t\Phi'\in G_{\mathcal A}(N)$.
+\end{proof}
+Thus the restriction of $\cong$ to a finite interval needs no translate
+outside the interval: one local symmetry followed by unit shifts inside
+the interval suffices. The proof uses only that the state permutations
+form a group commuting with $\sigma$ and $\hat r$. It therefore remains
+valid if $S_{\mathcal A}$ is replaced, on both sides, by any subgroup, for
+instance by a single conjugation of a $k$-ary alphabet.
+
+\begin{prop}\label{prop:sec-dec}\locmark{loc:sec-dec}
+Let $N$ be an interval of $n\geq1$ sites and $k=|\mathcal A|$. Then
+\[
+|G_{\mathcal A}(N)/\mathrm{SEC}_N|
+ =k+\sum_{m=1}^{n}\binom{n-1}{m-1}|\overline L_{\mathcal A}(m)|,\qquad
+|G_{\mathcal A}(N)/\mathrm{DEC}_N|=|L_{\mathcal A}(n)/\mathcal S_{\mathcal A}|,
+\]
+and $|G_{\mathcal A}(N)/\mathrm{DECx}_N|=|G_{\mathcal A}(N)/{\cong}|$,
+which for binary rules is given by Proposition~\ref{prop:global-shift}.
+\end{prop}
+\begin{proof}
+By Proposition~\ref{prop:window}, the $\mathrm{SEC}_N$-class of a
+nonconstant $\Phi$ consists of the maps $\sigma^t\Phi$ with
+$t+E(\Phi)\subseteq N$. It is determined by the irreducible rule $f_\Phi$
+and by the shape $E(\Phi)-\min E(\Phi)$, a subset of $[0,n-1]$ that
+contains $0$. There are $\binom{n-1}{m-1}$ such shapes with $m$ elements.
+Each of the $k$ constant maps forms a class of its own. After translation
+of $N$ to $[1,n]$, the second formula is the bijection between
+$L_{\mathcal A}(n)/\mathcal S_{\mathcal A}$ and
+$G_{\mathcal A}([1,n])/\hat{\mathcal S}_{\mathcal A}(n+1)$ established above.
+The last statement is Proposition~\ref{prop:window}(iii).
+\end{proof}
+For binary rules and $n=2,3,4$, Proposition~\ref{prop:sec-dec} gives
+$14$, $242$, and $65\,282$ shift classes, $7$, $88$, and $16\,704$
+dynamical classes, and $7$, $85$, and $16\,656$ classes of
+$\mathrm{DECx}_N$.\linelabel{line:loc:window-end}
+\end{revisionii}
+
 \paragraph{Comparison with Ruivo et al.}
 \locmark{loc:ref16}
-Table~1 on p.~287 of \cite{RUIVO2018280} reports $16\,032$ extended
+Table~1 on p.~287 of \cite{RUIVO2018280} reports \revii{$65\,282$
+shift-equivalence classes (SEC), $16\,704$ dynamical equivalence classes
+(DEC), and} $16\,032$ extended
 dynamical equivalence classes (DECx) for the binary radius-$3/2$ space
 $\mathcal R_{(2,3/2)}$. Its four-site neighbourhood is $[-1,2]$, whose
-translation to $[1,4]$ does not change the count. Definitions~6 and~7 of
-that paper combine shifts, reversal, and state complementation and give
-the same relation as $\cong$ restricted to a fixed interval. In particular,
-any nonconstant rule whose translated essential support still lies in a
-four-site interval has shift displacement at most three, exactly their
-bound $2r=3$. Allowing ambient translates here therefore makes no extra
-identifications within that interval.
+translation to $[1,4]$ does not change \revii{these counts.
+\locmark{loc:ruivo-identity}In the notation of
+Proposition~\ref{prop:window}, the dynamical equivalence of
+\cite{RUIVO2018280}, generated by state complementation and reflection of
+the neighbourhood, is $\mathrm{DEC}_N$. Shift-equivalence of two rules of
+the same space (Definition~6 of \cite{RUIVO2018280}; see
+\cite[Section~3.7]{SCHALLER2025100298} for its global-map form
+$\Phi^N_f=\sigma^j\Phi^N_g$) is $\mathrm{SEC}_N$, and Definition~7 of
+\cite{RUIVO2018280} combines the two into $\mathrm{DECx}_N$.
+Proposition~\ref{prop:window}(iii) therefore identifies DECx with the
+restriction of $\cong$ to the finite rule space. It also shows that every
+pair in $\mathrm{DECx}_N$ is one $\mathrm{DEC}_N$ step followed by one
+$\mathrm{SEC}_N$ step, so the identity holds whether Definition~7 is read
+as this composition or as the equivalence relation generated by both. The
+identity does not depend on the admitted size of a single shift step
+either: unit displacements suffice, and no displacement exceeds $n-1$,
+which is the bound $2r$ of \cite{RUIVO2018280} for their radius
+$r=(n-1)/2$. Reducible rules need no separate treatment, since by
+Proposition~\ref{prop:window}(i),(ii) a padded rule admits a shift exactly
+when its translated essential support stays inside the window.
+Proposition~\ref{prop:sec-dec} reproduces the published SEC and DEC values
+and gives $16\,656$ DECx classes.}\linelabel{line:loc:ruivo-identity-end}
 
 The difference is a numerical error in that DECx table entry, not a
-difference between the two equivalence relations. Two checks make this
+difference between the two equivalence relations. Two \revii{further}
+checks make this
 conclusion independent of assumptions about the earlier implementation.
 First, fully essential four-input rules alone form $16\,453$ local
 symmetry classes. Such a support admits no nonzero translation within
@@ -1249,8 +1431,9 @@ or using the counting formula. It reproduces the published SEC count
 $65\,282$ and DEC count $16\,704$, and obtains DECx $16\,656$.
 There are 46 mergers of two DEC classes and one merger of three, hence
 $16\,704-46-2=16\,656$.
-The program and the list of all these mergers are supplied with the
-verification package. These independent computations and the support
+\revii{The program is described in Appendix~\ref{app:shift-graph} and
+listed in Appendix~\ref{app:listings}; its output, including all these
+mergers, is part of the verification package.} These independent computations and the support
 decomposition \eqref{eq:four-site-audit} establish the corrected value;
 they do not determine whether the erroneous printed entry arose in
 calculation or transcription.
@@ -1453,9 +1636,14 @@ identifications. Therefore
 |G_2([1,3])/{\sim}|&=85-4=81,\label{eq:classes81}\\
 |G_2([1,4])/{\sim}|&=16\,656-2\cdot4=16\,648.
 \end{align}
-Exhaustive enumeration confirms both values. The recurrence computation
-for $n=5$ gives $1\,074\,020\,458$ similarity classes; it is not an
-exhaustive enumeration of all five-input rules.
+Exhaustive enumeration confirms both values. \locmark{loc:sim-five}The recurrence computation
+for $n=5$ gives $1\,074\,020\,458$ similarity classes\revii{, and the
+enumeration of all $2^{32}$ five-input rules in Appendix~\ref{app:five}
+confirms this value.\linelabel{line:loc:sim-five-end}
+\locmark{loc:sim-scope}Like the congruence counts, these numbers count
+essential pairs up to geometric operations. A similarity class may contain
+maps that are not topologically conjugate, for example the identity and
+the shift (Section~\ref{sec:extended})}.\linelabel{line:loc:sim-scope-end}
 
 \begin{prop}\label{commutators}\locmark{loc:commutators}
 Let $v=p/q>0$ with positive integers $p,q$. On $\mathcal D_v$,
@@ -1498,6 +1686,7 @@ For arbitrary (possibly reducible) rules on that interval,
 \end{revision}
 
 \subsection{Elementary Cellular Automata}
+\label{sec:eca}
 Recall that elementary CAs are precisely those binary CAs with the neighbourhood $N = [-1,1]$,
 and that their global rule space is denoted by $G_2(N)$.
 We set $\mathcal{E} = G_2(N)$.
@@ -1609,6 +1798,11 @@ The other equivalence classes of $\mathcal{E} / \Omega$ are also equivalence cla
 This calculation uses Epperlein's complete topological-conjugacy
 classification as input; our enumeration checks the resulting finite
 join, rather than independently proving that dynamical classification.}
+\revii{\locmark{loc:omega-scope}Because $\Omega$ joins a geometric relation
+with a dynamical one, its classes need not consist of mutually conjugate
+maps: $E_2$ contains rule 204, the identity, and rule 170, the shift. The
+76 classes compare the two partitions; they are not a classification up
+to topological conjugacy.}\linelabel{line:loc:omega-scope-end}
 
 \begin{revision}
 \section{Dynamical Meaning and Scope}
@@ -1668,23 +1862,35 @@ permutation. Likewise, inverse time evolution for reversible CAs and
 general block factors are outside the geometric equivalence studied here.
 
 \section{Conclusions}
-\label{sec:sum}
+\label{sec:sum}\locmark{loc:conclusions}
 The standard essential-neighbourhood representation makes it possible to
 combine local stabilizer counts with support geometry. The resulting
 recurrences enumerate irreducible binary rules, while the global counting
 formula records the extra orientation classes arising from asymmetric
 supports. On three- and four-site intervals this gives 85 and 16\,656
-congruence classes, with independent exhaustive verification.
+congruence classes. \revii{On a finite interval the congruence relation
+coincides with the extended dynamical equivalence of Ruivo et al.; the
+value 16\,656 corrects the published count 16\,032.}
 
 Rational scaling is well-defined on the intrinsic domain
 $\mathcal D_v$, and the affine characterization proves that the induced
 similarity relation is an equivalence relation. It gives 81 and 16\,648
-classes on the same two intervals. Scaling by an integer $p$ has the
-precise dynamical interpretation of $p$ independent copies; conjugacy
-to one copy need not hold. Combining similarity with the known topological
-conjugacies within the finite ECA set gives 76 classes. These counts
-describe the chosen geometric relations and their finite join; they do
-not constitute a general dynamical classification of cellular automata.
+classes on the same two intervals. \revii{All counts up to five sites are
+verified by exhaustive enumeration, and the programs are listed in
+Appendix~\ref{app:listings}.}
+
+\revii{\locmark{loc:conclusions-scope}These are geometric classifications:
+they classify local rules together with their essential neighbourhoods,
+not dynamical systems. State relabeling and reflection are topological
+conjugacies. Postcomposition by a shift, however, only changes the moving
+frame, and scaling by an integer $p$ yields a map conjugate to $p$
+independent copies of the original one, not to a single copy.
+Consequently, the 81 and 16\,648 similarity classes, like the congruence
+classes, may contain maps that are not topologically conjugate; the
+identity and the shift are an example. The 76 classes on the ECA set
+arise from joining similarity with Epperlein's topological-conjugacy
+classification. They compare a geometric and a dynamical partition and
+are not themselves a dynamical classification of cellular automata.}\linelabel{line:loc:conclusions-end}
 \end{revision}
 
 \textbf{Credit authorship contribution statement:}
@@ -1693,18 +1899,77 @@ Martin Schaller: Writing---original draft, Visualization, Software, Investigatio
 \textbf{Declaration of competing interest:}
 The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
 
-\rev{\textbf{Data and code availability:} The supplementary verification package contains two independent exhaustive enumeration programs and their outputs for binary arities up to four, recurrence checks through $n=5$, and the complete list of four-site DEC-class mergers. No empirical data were used.}
+\revii{\locmark{loc:data}\textbf{Data and code availability:} The
+supplementary verification package contains the four programs listed in
+Appendix~\ref{app:listings} (\texttt{ca\_classes.py},
+\texttt{shift\_graph.py}, \texttt{recurrences.py}, and
+\texttt{exhaustive5.c}), their complete outputs, including the list of all
+four-site DEC-class mergers, and a README with instructions. The Python
+programs need only the standard library; the C program needs a C99
+compiler. No empirical data were used.}
 
 \textbf{Acknowledgements:}
 This research was funded in whole or in part by the Austrian Science Fund (FWF) [Grant DOI:10.55776/PIN5424624]. The authors acknowledge TU Wien Bibliothek for financial support through its Open Access Funding Programme.
+
+\revii{\locmark{loc:ai}\textbf{Declaration of generative AI and
+AI-assisted technologies in the manuscript preparation process:} During
+manuscript preparation, the authors used ChatGPT/Codex (\mbox{OpenAI}),
+Claude (Anthropic), and
+Gemini/\href{https://antigravity.google/use-cases/science/}{Google
+Antigravity for science} (Google) to assist with literature organization,
+writing code, drafting derivations, \LaTeX{} editing, and exact symbolic
+checks; all AI-assisted output was directed and critically reviewed by
+the authors, who independently verified the mathematics and take full
+responsibility for the final content. No AI tool is an author.}
 
 
 \begin{revision}
 \appendix
 \section{Reproducible Enumeration}
 \label{app:verification}\locmark{loc:verification}
-The supplementary program uses the Wolfram coding convention stated in
-Section~\ref{sec:CA}. For each arity $0\leq n\leq4$, it visits every
+\begin{revisionii}
+The supplementary verification package contains four programs, listed in
+full in Appendix~\ref{app:listings}, their complete outputs, and a README.
+All programs use the Wolfram coding convention of Section~\ref{sec:CA}:
+bit $v$ of the code $F$ of an $n$-input rule $f$ is $f(a_1\ldots a_n)$
+with $v=\sum_ia_i2^{n-i}$, and input position $i$ corresponds to site $i$
+of the interval $[1,n]$. Table~\ref{tab:programs} lists the statements
+checked by each program. The two enumerations for $n\leq4$ share only this
+convention: the first canonicalizes essential pairs, whereas the second
+connects padded truth tables by the generators of
+Proposition~\ref{prop:window} and uses neither essential pairs nor counting
+formulas. The third program enumerates no truth tables, and the fourth
+enumerates all $2^{32}$ five-input rules.\linelabel{line:loc:verification-end}
+
+\begin{table}[htbp]
+\centering
+\caption{Programs of the verification package and the statements they
+check.}
+\label{tab:programs}
+\small
+\begin{tabular}{l|l|l}
+Program & Method & Statements checked\\\hline
+\texttt{ca\_classes.py} & canonical keys, $n\leq4$ &
+ Tables~\ref{tab:s2_fs} ($n\leq4$) and~\ref{tab:verification},
+ Eq.~\eqref{eq:projection-stabilizer},\\
+ & & ECA partitions with 88, 85, 81, 83, 76 classes\\
+\texttt{shift\_graph.py} & union--find on truth tables, $n\leq4$ &
+ SEC, DEC, DECx counts; DEC-class mergers\\
+\texttt{recurrences.py} & closed formulas, $n\leq6$ &
+ Tables~\ref{tab:irr}, \ref{tab:s2_fs}, \ref{tab:n5},
+ \ref{tab:supports5};\\
+ & & Propositions~\ref{prop:global-shift}, \ref{prop:sec-dec},
+ \ref{prop:global-scaling}\\
+\texttt{exhaustive5.c} & all $2^{32}$ truth tables, $n=5$ &
+ Table~\ref{tab:s2_fs} ($n=5$); counts for $[1,5]$
+\end{tabular}
+\end{table}
+\end{revisionii}
+
+\subsection{Canonical keys of essential pairs}
+\label{app:keys}\locmark{loc:keys}
+The \revii{program \texttt{ca\_classes.py} visits, for} each arity
+$0\leq n\leq4$, every
 integer truth table $0\leq F<2^{2^n}$ and performs the following steps.
 \begin{enumerate}
 \item A coordinate is essential precisely when some pair of input words
@@ -1732,6 +1997,9 @@ then the denominator of $v$ divides every element of $P$, and applying
 the inverse argument forces $v=1$. Thus gcd normalization removes
 exactly the positive rational scale, with reflection still coupled to
 the rule. This proves the correctness of the canonical-key method.
+\revii{By Proposition~\ref{prop:window}, the keys of maps in
+$G_2([1,n])$ coincide exactly when the maps are related inside the
+interval.}
 
 \begin{table}[htbp]
 \begin{revision}
@@ -1752,54 +2020,37 @@ $n$ & Truth tables & Local classes & Congruence & Similarity\\\hline
 \end{table}
 The same enumeration records irreducible orbits and their stabilizers
 and agrees with every entry of Table~\ref{tab:s2_fs} through $n=4$.
-The $n=5$ entries use algebraic fixed-point counts and the recurrences,
-not exhaustive enumeration of the $2^{32}$ truth tables.
-
-\begin{samepage}
-For reproducibility, the unrestricted fixed-point counts used by the
-program are
-\[
-\begin{aligned}
-F_1&=2^{2^n}, &
-F_r&=2^{(2^n+2^{\lceil n/2\rceil})/2},\\
-F_c&=\begin{cases}0&n=0,\\2^{2^{n-1}}&n\geq1,\end{cases} &
-F_{rc}&=\begin{cases}F_c&n\text{ odd},\\0&n\text{ even},\end{cases}\\
-F_{\mathcal S_2}&=
-\begin{cases}2^{(2^n+2^{\lceil n/2\rceil})/4}&n\text{ odd},\\
-0&n\text{ even}.
-\end{cases}
-\end{aligned}
-\]
-\end{samepage}
-These are the unrestricted counts underlying
-\cite{SCHALLER2025100298}. The type counts follow by subtracting the
-rules with full stabilizer and dividing by the orbit size:
-\[
-|t_n^{\mathcal S_2}|=F_{\mathcal S_2},\qquad
-|t_n^{\langle a\rangle}|=(F_a-F_{\mathcal S_2})/2
-\quad(a=r,c,rc),
-\]
-\[
-|t_n^{\langle1\rangle}|
-=(F_1-F_r-F_c-F_{rc}+2F_{\mathcal S_2})/4.
-\]
-Applying Proposition~\ref{prop:recurrences} supplies an independent
-algebraic check on the direct stabilizer enumeration.
+\revii{The $n=5$ entries are evaluated in Appendix~\ref{app:recurrence}
+and enumerated exhaustively in Appendix~\ref{app:five}.}
 The program also checks \eqref{eq:projection-stabilizer} for every
 truth table through arity four and verifies the explicit alternating
-complementation conjugacies on both site parities. The finite ECA join
+complementation conjugacies on both site parities\revii{: with
+$\vartheta$ as in Section~\ref{sec:eca} and $N=[-1,1]$,
+$\vartheta\Phi^N_{W_{15}}\vartheta=\Phi^N_{W_{240}}$,
+$\vartheta\Phi^N_{W_{23}}\vartheta=\Phi^N_{W_{178}}$, and
+$\vartheta\Phi^N_{W_{77}}\vartheta=\Phi^N_{W_{232}}$, and the local formulas
+for even and odd sites agree. It also computes the ECA partitions of
+Section~\ref{sec:eca}.} The finite ECA join
 uses Epperlein's conjugacy identifications as input.
 
-\paragraph{Direct shift-graph check of Ref.\ \cite{RUIVO2018280}.}
-The second program visits padded $n$-input truth tables and constructs
+\subsection{Direct shift graph}
+\label{app:shift-graph}\locmark{loc:shift-graph}
+The \revii{program \texttt{shift\_graph.py}} visits padded $n$-input
+truth tables and constructs
 three partitions with a disjoint-set algorithm: shifts alone (SEC),
 reversal and state complementation (DEC), and all these operations (DECx).
-For a positive displacement $t<n$, a shift is admissible precisely when
-the last $t$ arguments are unused; for a negative displacement $-t$, the
-first $t$ arguments must be unused. The shifted truth table is evaluated
+\revii{By Proposition~\ref{prop:window}(ii), a shift by a displacement $b$
+with $0<|b|<n$ maps the truth table of $f$ to that of
+$g(a_1\ldots a_n)=f(a_{1+b}\ldots a_{n+b})$. It is admissible precisely
+when $f$ does not use the arguments $i$ with $i+b\notin[1,n]$, that is,
+the last $b$ arguments if $b>0$ and the first $|b|$ arguments if $b<0$.}
+The shifted truth table is evaluated
 by moving the input coordinates and filling out-of-range positions with
 zero. The independence check guarantees that the filling is irrelevant.
-The displacement zero adds no edge. This tests every admissible shift
+The displacement zero adds no edge. \revii{By
+Proposition~\ref{prop:window}(iii), the components are the classes of
+$\mathrm{SEC}_N$, $\mathrm{DEC}_N$, and $\mathrm{DECx}_N$.} This tests
+every admissible shift
 in Definition~6 of \cite{RUIVO2018280}; their Definition~7 supplies the
 other generators. The resulting counts are
 \[
@@ -1813,7 +2064,807 @@ n&\mathrm{SEC}&\mathrm{DEC}&\mathrm{DECx}\\\hline
 For $n=4$ the output records, for every merger, the minimum Wolfram code
 of each constituent DEC class. It contains 46 pairs and one triple,
 accounting for all 48 reductions from DEC to DECx.
+
+\subsection{Recurrence-based evaluation for five sites}
+\label{app:recurrence}\locmark{loc:recurrence}
+\begin{revisionii}
+The program \texttt{recurrences.py} enumerates no truth tables. It obtains
+the five-site counts in four steps, which we display for $n=5$.
+
+\emph{Step 1: fixed points.} A rule is fixed by $\hat r$ exactly when it
+is constant on the orbits $\{w,rw\}$ of input words. There are
+$2^{\lceil n/2\rceil}$ palindromes, hence $(2^n+2^{\lceil n/2\rceil})/2$
+such orbits. A rule fixed by $\hat c$ satisfies $f(cw)=cf(w)$. For
+$n\geq1$ the $2^{n-1}$ pairs $\{w,cw\}$ leave two choices each, whereas
+for $n=0$ the empty word would require $f(\varepsilon)=cf(\varepsilon)$.
+The same argument applies to $\widehat{rc}$, since $rc$ fixes no input word
+when $n$ is odd and $2^{n/2}$ words when $n$ is even. For odd $n$, the
+group $\mathcal S_2$ acts on the input words with $2^{(n-1)/2}$ orbits of
+size two, formed by the palindromes and their complements, and
+$(2^n-2^{(n+1)/2})/4$ orbits of size four. This gives the fixed-point
+counts
+\[
+\begin{aligned}
+F_1&=2^{2^n}, &
+F_r&=2^{(2^n+2^{\lceil n/2\rceil})/2},\\
+F_c&=\begin{cases}0&n=0,\\2^{2^{n-1}}&n\geq1,\end{cases} &
+F_{rc}&=\begin{cases}F_c&n\text{ odd},\\0&n\text{ even},\end{cases}\\
+F_{\mathcal S_2}&=
+\begin{cases}2^{(2^n+2^{\lceil n/2\rceil})/4}&n\text{ odd},\\
+0&n\text{ even},
+\end{cases}
+\end{aligned}
+\]
+which are the unrestricted counts underlying \cite{SCHALLER2025100298}.
+For $n=5$ they are $2^{32}$, $2^{20}$, $2^{16}$, $2^{16}$, and $2^{10}$.
+
+\emph{Step 2: unrestricted types.} Subtracting the rules with larger
+stabilizer and dividing by the orbit size gives
+\[
+|t_n^{\mathcal S_2}|=F_{\mathcal S_2},\qquad
+|t_n^{\langle a\rangle}|=(F_a-F_{\mathcal S_2})/2
+\quad(a=r,c,rc),\qquad
+|t_n^{\langle1\rangle}|
+=(F_1-F_r-F_c-F_{rc}+2F_{\mathcal S_2})/4,
+\]
+the second column of Table~\ref{tab:n5}.
+
+\emph{Step 3: irreducible types.} Proposition~\ref{prop:recurrences}
+subtracts, for each $m<n$, the padded orbits contributed by the
+irreducible $m$-input rules. For $n=5$ and $m=0,\ldots,4$ the
+coefficients are $\alpha_{5,m}=1,1,2,2,1$, $\beta_{5,m}=0,4,8,8,4$, and
+$\binom5m=1,5,10,10,5$. The subtracted term is
+$\alpha_{5,m}|\overline t^U_m|$ for $U=\mathcal S_2$, $\langle r\rangle$,
+$\langle rc\rangle$; it is
+$\binom5m|\overline t^{\langle c\rangle}_m|
++\frac12\beta_{5,m}|\overline t^{\mathcal S_2}_m|$ for
+$U=\langle c\rangle$, and
+$\binom5m|\overline t^{\langle1\rangle}_m|
++\frac12\beta_{5,m}(|\overline t^{\langle r\rangle}_m|
++|\overline t^{\langle rc\rangle}_m|)$ for $U=\langle1\rangle$, with the
+values $|\overline t^U_m|$ of Table~\ref{tab:s2_fs}. Table~\ref{tab:n5}
+lists every term.
+
+\begin{table}[htbp]
+\centering
+\caption{Evaluation of Proposition~\ref{prop:recurrences} for $n=5$.
+Columns $m=0,\ldots,4$ give the padded orbits subtracted from
+$|t^U_5|$.}
+\label{tab:n5}
+\small
+\begin{tabular}{l|r|rrrrr|r|r}
+$U$ & $|t^U_5|$ & $m=0$ & $1$ & $2$ & $3$ & $4$ & subtracted &
+ $|\overline t^U_5|$\\\hline
+$\mathcal S_2$ & 1\,024 & 0 & 2 & 0 & 12 & 0 & 14 & 1\,010\\
+$\langle rc\rangle$ & 32\,256 & 0 & 0 & 0 & 8 & 0 & 8 & 32\,248\\
+$\langle c\rangle$ & 32\,256 & 0 & 4 & 0 & 44 & 520 & 568 & 31\,688\\
+$\langle r\rangle$ & 523\,776 & 1 & 0 & 6 & 48 & 505 & 560 & 523\,216\\
+$\langle1\rangle$ & 1\,073\,447\,424 & 0 & 0 & 22 & 492 & 80\,230 &
+ 80\,744 & 1\,073\,366\,680\\\hline
+sum & 1\,074\,036\,736 & 1 & 6 & 28 & 604 & 81\,255 & 81\,894 &
+ 1\,073\,954\,842
+\end{tabular}
+\end{table}
+
+The bottom row counts the $\mathcal S_2$-orbits of five-input rules whose
+essential support has $m$ elements. For instance, $m=1$ gives six orbits:
+the identity or its complement, placed on site~1 or~5, on site~2 or~4,
+or on site~3; sites exchanged by the reflection give the same orbit. As a
+check,
+\[
+\sum_{U\leq\mathcal S_2}[\mathcal S_2:U]\,|\overline t^U_5|
+=1\,010+2\,(32\,248+31\,688+523\,216)+4\cdot1\,073\,366\,680
+=4\,294\,642\,034,
+\]
+which is $|\overline L_2(5)|$ in Table~\ref{tab:irr}.
+
+\emph{Step 4: support classes.} Table~\ref{tab:supports5} lists the
+14 congruence classes of supports in $[1,5]$ and their contributions to
+\eqref{eq:congruence-count}, which sum to $1\,074\,020\,544$. For
+similarity, the four two-site classes merge into one, and $\{1,2,3\}$
+merges with $\{1,3,5\}$. This removes $3\cdot4+74=86$ classes and leaves
+the $1\,074\,020\,458$ classes of \eqref{eq:similarity-count}.
+
+\begin{table}[htbp]
+\centering
+\caption{Support classes in $[1,5]$ and their contributions to the
+congruence count \eqref{eq:congruence-count}.}
+\label{tab:supports5}
+\small
+\begin{tabular}{l|c|r}
+support classes & symmetric & contribution\\\hline
+$\emptyset$ & yes & $1$\\
+$\{1\}$ & yes & $2$\\
+$\{1,2\}$, $\{1,3\}$, $\{1,4\}$, $\{1,5\}$ & yes & $4\cdot4$\\
+$\{1,2,3\}$, $\{1,3,5\}$ & yes & $2\cdot74$\\
+$\{1,2,4\}$, $\{1,2,5\}$ & no & $2\,(74+38+2)$\\
+$\{1,2,3,4\}$, $\{1,2,4,5\}$ & yes & $2\cdot16\,453$\\
+$\{1,2,3,5\}$ & no & $16\,453+15\,844+104$\\
+$\{1,2,3,4,5\}$ & yes & $1\,073\,954\,842$\\\hline
+total & & $1\,074\,020\,544$
+\end{tabular}
+\end{table}
+
+The program performs these steps in exact integer arithmetic for
+$0\leq n\leq6$, checks the index identity above for every $n$, and
+evaluates the formulas of Proposition~\ref{prop:sec-dec}.\linelabel{line:loc:recurrence-end}
+\end{revisionii}
+
+\subsection{Exhaustive enumeration of the five-input rules}
+\label{app:five}\locmark{loc:five}
+\begin{revisionii}
+The C program \texttt{exhaustive5.c} visits all $2^{32}$ truth tables
+$F$ of five-input rules. For each $F$ it computes the support by five
+bit-mask comparisons and the codes of $\hat cF$, $\hat rF$, and
+$\widehat{rc}F$ by table-driven bit permutations; $F$ represents its local
+class when it is the smallest of these four codes. A rule with full
+support $[1,5]$ admits no nonzero translation inside $[1,5]$
+(Proposition~\ref{prop:window}), and the only similarities of $[1,5]$
+onto itself are the identity and the reflection, because they preserve
+the diameter. Hence the congruence and similarity classes of these rules
+are their local orbits, which the program also sorts by stabilizer type.
+The remaining $325\,262$ rules have smaller supports; they are collected
+and canonicalized by the keys of Appendix~\ref{app:keys}. For
+$N=[1,5]$ the output is
+\[
+\begin{array}{lr}
+\text{irreducible rules} & 4\,294\,642\,034\\
+|\overline t^{\mathcal S_2}_5|,\ |\overline t^{\langle rc\rangle}_5|,\
+|\overline t^{\langle c\rangle}_5|,\ |\overline t^{\langle r\rangle}_5| &
+ 1\,010,\ 32\,248,\ 31\,688,\ 523\,216\\
+|\overline t^{\langle1\rangle}_5| & 1\,073\,366\,680\\
+|\overline L_2(5)/\mathcal S_2| & 1\,073\,954\,842\\
+|L_2(5)/\mathcal S_2|=|G_2([1,5])/\mathrm{DEC}_N| & 1\,074\,036\,736\\
+|G_2([1,5])/\mathrm{SEC}_N| & 4\,294\,901\,762\\
+|G_2([1,5])/{\cong}|=|G_2([1,5])/\mathrm{DECx}_N| & 1\,074\,020\,544\\
+|G_2([1,5])/{\sim}| & 1\,074\,020\,458
+\end{array}
+\]
+in agreement with Tables~\ref{tab:s2_fs} and~\ref{tab:n5},
+Proposition~\ref{prop:sec-dec}, and Section~\ref{sec:glob}. A run takes
+about 35~s on one processor core; the optional OpenMP parallelization
+divides this time by the number of cores.\linelabel{line:loc:five-end}
+\end{revisionii}
 \end{revision}
+
+\begin{revisionii}
+\section{Listings of the verification programs}
+\label{app:listings}\locmark{loc:listings}
+The four programs of the verification package are reproduced verbatim.
+Their complete outputs are included in the supplementary material.
+\nolinenumbers
+
+\subsection{\texttt{ca\_classes.py}}
+\begin{lstlisting}
+#!/usr/bin/env python3
+"""ca_classes.py -- canonical keys of essential pairs (Appendix A.1).
+
+Schaller & Svozil, "Irreducible Local Rules and Geometric Equivalence
+Classes of One-Dimensional Cellular Automata".  Binary n-input rules are
+Wolfram codes F (MSB convention): bit v of F is f(a_1...a_n) with
+v = sum_i a_i 2^(n-i); input position i = 0..n-1 is site i+1 of [1,n].
+For n <= 4 every F is reduced to its essential pair (E, g).  Congruence
+classes are counted by the key min{(P,g), (P,c^g), (P*,r^g), (P*,rc^g)},
+where P is E translated to minimum 0 and P* = max P - P; for similarity
+P is in addition divided by the gcd of its elements.  The program also
+counts local classes and irreducible orbit types, checks the stabilizer
+identity for padded rules and the alternating-complementation
+conjugacies, and computes the ECA partitions.  Standard library only.
+"""
+from math import gcd
+from functools import lru_cache
+
+def bit(F, v):
+    return (F >> v) & 1
+
+def rev(v, m):                      # reverse the m-bit input word v
+    r = 0
+    for _ in range(m):
+        r, v = (r << 1) | (v & 1), v >> 1
+    return r
+
+@lru_cache(maxsize=None)
+def c_hat(G, m):                    # (c^g)(w) = c g(c w)
+    full = (1 << m) - 1
+    return sum((1 - bit(G, full ^ v)) << v for v in range(1 << m))
+
+@lru_cache(maxsize=None)
+def r_hat(G, m):                    # (r^g)(w) = g(r w)
+    return sum(bit(G, rev(v, m)) << v for v in range(1 << m))
+
+def orbit(G, m):                    # local S_2-orbit {g, c^g, r^g, rc^g}
+    return {G, c_hat(G, m), r_hat(G, m), c_hat(r_hat(G, m), m)}
+
+def stab(G, m):                     # stabilizer as a subset of {1,r,c,rc}
+    s = {"1"}
+    if r_hat(G, m) == G: s.add("r")
+    if c_hat(G, m) == G: s.add("c")
+    if c_hat(r_hat(G, m), m) == G: s.add("rc")
+    return frozenset(s)
+
+def type_name(s):                   # order 2: named by its nontrivial element
+    return {1: "<1>", 4: "S2"}.get(len(s)) or "<%s>" % (set(s) - {"1"}).pop()
+
+def depends(F, n, i):               # does F depend on input position i?
+    b = 1 << (n - 1 - i)
+    return any(bit(F, v) != bit(F, v | b)
+               for v in range(1 << n) if not v & b)
+
+@lru_cache(maxsize=None)
+def essential_pair(F, n):
+    """Support E (sorted positions) and reduced rule g, f = g o h."""
+    E = tuple(i for i in range(n) if depends(F, n, i))
+    m, G = len(E), 0
+    for v in range(1 << m):         # unused inputs are set to 0
+        w = sum(1 << (n - 1 - E[j]) for j in range(m)
+                if (v >> (m - 1 - j)) & 1)
+        G |= bit(F, w) << v
+    return E, G
+
+def normalize(E, scale):
+    """Support translated to minimum 0; for similarity also divided by gcd."""
+    if not E:
+        return ()
+    P = tuple(e - E[0] for e in E)
+    d = 0
+    for e in P:
+        d = gcd(d, e)
+    return tuple(e // d for e in P) if scale and d > 1 else P
+
+def reflect(P):                     # reflected support max P - P
+    return tuple(sorted(P[-1] - e for e in P)) if P else ()
+
+def key(F, n, scale):
+    """Canonical key of the class of Phi_F on [1,n] under congruence
+    (scale=False) or similarity (scale=True)."""
+    E, g = essential_pair(F, n)
+    m, P = len(E), normalize(E, scale)
+    Q, rg = reflect(P), r_hat(g, m)
+    return min((P, g), (P, c_hat(g, m)), (Q, rg), (Q, c_hat(rg, m)))
+
+def counts(n):
+    rules = range(1 << (1 << n))
+    local = len({min(orbit(F, n)) for F in rules})
+    cong = len({key(F, n, False) for F in rules})
+    sim = len({key(F, n, True) for F in rules})
+    return len(rules), local, cong, sim
+
+def irreducible_types(n):
+    """|tbar_n^U|: orbits of irreducible n-input rules by stabilizer type."""
+    rules = {}
+    for F in range(1 << (1 << n)):
+        if len(essential_pair(F, n)[0]) == n:
+            s = stab(F, n)
+            rules[type_name(s)] = rules.get(type_name(s), 0) + 1
+    order = {"<1>": 1, "S2": 4}           # |U|; 2 for the other types
+    return {U: c * order.get(U, 2) // 4 for U, c in rules.items()}
+
+def check_padded_stabilizers(n):
+    """stab(g o h) = stab(g) for a reflection-invariant projection h,
+    and stab(g) intersected with <c> otherwise."""
+    for F in range(1 << (1 << n)):
+        E, g = essential_pair(F, n)
+        s = stab(g, len(E))
+        if tuple(n - 1 - e for e in reversed(E)) != E:
+            s = s & {"1", "c"}
+        assert stab(F, n) == s, (n, F)
+    return True
+
+def eca_word(a, b, c):              # ECA input (x_{i-1}, x_i, x_{i+1})
+    return 4 * a + 2 * b + c
+
+def alternating_conjugate(f):
+    """Rule g with theta Phi_f = Phi_g theta, theta complementing odd sites;
+    the even-site and odd-site formulas must agree."""
+    ge = sum(bit(f, eca_word(1 - a, b, 1 - c)) << eca_word(a, b, c)
+             for a in (0, 1) for b in (0, 1) for c in (0, 1))
+    go = sum((1 - bit(f, eca_word(a, 1 - b, c))) << eca_word(a, b, c)
+             for a in (0, 1) for b in (0, 1) for c in (0, 1))
+    assert ge == go, f
+    return ge
+
+class DSU:                          # disjoint-set forest
+    def __init__(self, items):
+        self.p = {x: x for x in items}
+    def find(self, x):
+        while self.p[x] != x:
+            self.p[x] = self.p[self.p[x]]
+            x = self.p[x]
+        return x
+    def union(self, x, y):
+        self.p[self.find(x)] = self.find(y)
+    def classes(self):
+        out = {}
+        for x in self.p:
+            out.setdefault(self.find(x), []).append(x)
+        return sorted(sorted(c) for c in out.values())
+
+def eca_partitions():
+    """Partitions of the 256 ECAs.  TC uses Epperlein's classification as
+    input: the S_2-orbits plus the extra conjugacies listed below."""
+    eca = range(256)
+    s2 = DSU(eca); cong = DSU(eca); sim = DSU(eca); tc = DSU(eca)
+    for F in eca:
+        for G in orbit(F, 3):
+            s2.union(F, G); tc.union(F, G)
+    for d, scale in ((cong, False), (sim, True)):
+        first = {}
+        for F in eca:
+            d.union(F, first.setdefault(key(F, 3, scale), F))
+    for a, b in ((15, 170), (23, 178), (77, 232), (90, 105), (90, 150)):
+        tc.union(a, b)
+    omega = DSU(eca)                # join of similarity and TC on the ECAs
+    for d in (sim, tc):
+        for c in d.classes():
+            for x in c:
+                omega.union(c[0], x)
+    return s2, {"congruence": cong, "similarity": sim,
+                "topological conjugacy": tc, "Omega (join)": omega}
+
+def main():
+    print("Exhaustive canonical-key counts (binary rules on [1,n])")
+    print("n  truth tables  local  congruence  similarity")
+    for n in range(5):
+        print("%d  %12d  %5d  %10d  %10d" % ((n,) + counts(n)))
+    print("\nIrreducible local orbits by stabilizer type, |tbar_n^U|")
+    for n in range(5):
+        t = irreducible_types(n)
+        row = {U: t.get(U, 0) for U in ("S2", "<rc>", "<c>", "<r>", "<1>")}
+        print("n=%d" % n, row, "total", sum(t.values()))
+    for n in range(5):
+        check_padded_stabilizers(n)
+    print("\nStabilizer identity for padded rules: verified for n = 0..4")
+    for f in (15, 23, 77):
+        print("theta Phi_%d theta = Phi_%d (both site parities agree)"
+              % (f, alternating_conjugate(f)))
+    s2, parts = eca_partitions()
+    base = {x: tuple(c) for c in s2.classes() for x in c}
+    print("\nECA partitions: |E/S2| = %d" % len(s2.classes()))
+    for name, d in parts.items():
+        cl = d.classes()
+        merged = [sorted({base[x] for x in c}) for c in cl]
+        merged = [m for m in merged if len(m) > 1]
+        print("%s: %d classes; unions of S2-classes:" % (name, len(cl)))
+        for m in merged:
+            print("   ", " + ".join(str(list(a)) for a in m))
+
+if __name__ == "__main__":
+    main()
+\end{lstlisting}
+
+\subsection{\texttt{shift\_graph.py}}
+\begin{lstlisting}
+#!/usr/bin/env python3
+"""shift_graph.py -- direct check of SEC, DEC and DECx (Appendix A.2).
+
+Works on the padded n-input truth tables of the window [1,n] and uses
+neither essential pairs nor the counting formulas.  Generators:
+  DEC : state complementation and reflection of the window;
+  SEC : shift by a displacement b, 0 < |b| < n, admissible when every
+        input on which the rule depends stays inside the window;
+  DECx: all generators together.
+The classes are the connected components, computed with a disjoint-set
+forest.  For n = 4 the program lists the DEC classes merged in DECx,
+each represented by its minimum Wolfram code.
+Pure Python 3; runtime about one second.
+"""
+
+def bit(F, v):
+    return (F >> v) & 1
+
+def rev(v, m):                      # reverse the m-bit input word v
+    r = 0
+    for _ in range(m):
+        r, v = (r << 1) | (v & 1), v >> 1
+    return r
+
+def c_hat(F, n):                    # (c^f)(w) = c f(c w)
+    full = (1 << n) - 1
+    return sum((1 - bit(F, full ^ v)) << v for v in range(1 << n))
+
+def r_hat(F, n):                    # (r^f)(w) = f(r w): window reflection
+    return sum(bit(F, rev(v, n)) << v for v in range(1 << n))
+
+def uses(F, n, i):                  # does F depend on input position i?
+    b = 1 << (n - 1 - i)
+    return any(bit(F, v) != bit(F, v | b)
+               for v in range(1 << n) if not v & b)
+
+def shift(F, n, b):
+    """Truth table g of sigma^b Phi_f on the same window,
+    g(a_1...a_n) = f(a_{1+b}...a_{n+b}), or None if inadmissible."""
+    if any(uses(F, n, i) for i in range(n) if not 0 <= i + b < n):
+        return None
+    G = 0
+    for v in range(1 << n):         # v encodes the window word a_1...a_n
+        a = [(v >> (n - 1 - j)) & 1 for j in range(n)]
+        u = sum(a[i + b] << (n - 1 - i) for i in range(n) if 0 <= i + b < n)
+        G |= bit(F, u) << v         # unused arguments filled with 0
+    return G
+
+class DSU:                          # disjoint-set forest on 0..N-1
+    def __init__(self, N):
+        self.p = list(range(N))
+    def find(self, x):
+        while self.p[x] != x:
+            self.p[x] = self.p[self.p[x]]
+            x = self.p[x]
+        return x
+    def union(self, x, y):
+        self.p[self.find(x)] = self.find(y)
+    def count(self):
+        return sum(1 for x in range(len(self.p)) if self.find(x) == x)
+
+def partitions(n):
+    N = 1 << (1 << n)
+    sec, dec, decx = DSU(N), DSU(N), DSU(N)
+    for F in range(N):
+        for G in (c_hat(F, n), r_hat(F, n)):
+            dec.union(F, G)
+            decx.union(F, G)
+        for b in range(1, n):
+            for G in (shift(F, n, b), shift(F, n, -b)):
+                if G is not None:
+                    sec.union(F, G)
+                    decx.union(F, G)
+    return sec, dec, decx
+
+def mergers(dec, decx, N):
+    """DEC classes (by minimum Wolfram code) inside each DECx class
+    that contains more than one DEC class."""
+    low = {}
+    for F in range(N):              # F increases: first hit is the minimum
+        low.setdefault(dec.find(F), F)
+    groups = {}
+    for F in low.values():
+        groups.setdefault(decx.find(F), []).append(F)
+    return sorted(sorted(g) for g in groups.values() if len(g) > 1)
+
+def main():
+    print("n   SEC      DEC     DECx")
+    for n in (2, 3, 4):
+        sec, dec, decx = partitions(n)
+        print("%d  %6d  %6d  %6d"
+              % (n, sec.count(), dec.count(), decx.count()))
+    m = mergers(dec, decx, 1 << 16)
+    print("\nn = 4: %d pair(s) and %d triple(s) of DEC classes merge;"
+          % (sum(len(g) == 2 for g in m), sum(len(g) == 3 for g in m)),
+          "reduction", sum(len(g) - 1 for g in m))
+    print("minimum Wolfram codes of the merged DEC classes:")
+    for g in m:
+        print("   ", g)
+
+if __name__ == "__main__":
+    main()
+\end{lstlisting}
+
+\subsection{\texttt{recurrences.py}}
+\begin{lstlisting}
+#!/usr/bin/env python3
+"""recurrences.py -- exact counts from closed formulas (Appendix A.3).
+
+No truth table is enumerated.  For binary rules the program computes
+  * |L_2(n)| and |Lbar_2(n)| (inclusion-exclusion),
+  * the fixed-point counts F_U and the unrestricted orbit types |t_n^U|,
+  * the irreducible orbit types |tbar_n^U| from the stabilizer recurrences,
+  * the support classes of P([1,n]) under congruence and similarity
+    (by brute force over the 2^n subsets),
+  * the congruence and similarity counts of G_2([1,n]), the shift classes
+    SEC and the local classes DEC.
+It prints the step-by-step evaluation for n = 5 and checks the identity
+sum_U [S_2 : U] |tbar_n^U| = |Lbar_2(n)| for every n.
+Pure Python 3 with exact integers; runtime well below one second.
+"""
+from math import comb, gcd
+from itertools import combinations
+
+NMAX = 6
+TYPES = ("S2", "<rc>", "<c>", "<r>", "<1>")
+INDEX = {"S2": 1, "<rc>": 2, "<c>": 2, "<r>": 2, "<1>": 4}   # [S_2 : U]
+
+def L(n):
+    return 2 ** 2 ** n
+
+def Lbar(n):                        # irreducible rules, inclusion-exclusion
+    return sum((-1) ** (n - i) * comb(n, i) * L(i) for i in range(n + 1))
+
+def fixed_points(n):
+    """Numbers of n-input rules fixed by 1, r, c, rc and by all of S_2."""
+    h = (n + 1) // 2                # ceil(n/2): palindromes are 2^h words
+    F1 = L(n)
+    Fr = 2 ** ((2 ** n + 2 ** h) // 2)
+    Fc = 0 if n == 0 else 2 ** 2 ** (n - 1)
+    Frc = Fc if n % 2 else 0
+    FS = 2 ** ((2 ** n + 2 ** h) // 4) if n % 2 else 0
+    return F1, Fr, Fc, Frc, FS
+
+def unrestricted_types(n):          # |t_n^U| for all n-input rules
+    F1, Fr, Fc, Frc, FS = fixed_points(n)
+    return {"S2": FS, "<rc>": (Frc - FS) // 2, "<c>": (Fc - FS) // 2,
+            "<r>": (Fr - FS) // 2, "<1>": (F1 - Fr - Fc - Frc + 2 * FS) // 4}
+
+def alpha(n, m):                    # reflection-invariant projections
+    return 0 if n % 2 == 0 and m % 2 == 1 else comb(n // 2, m // 2)
+
+def beta(n, m):                     # projections that are not invariant
+    return comb(n, m) - alpha(n, m)
+
+def padded(n, m, T):
+    """Orbits of n-input rules of each type that are padded versions of
+    irreducible m-input rules (m < n): the subtracted terms."""
+    a, b, c = alpha(n, m), beta(n, m), comb(n, m)
+    return {"S2": a * T["S2"], "<r>": a * T["<r>"], "<rc>": a * T["<rc>"],
+            "<c>": c * T["<c>"] + b * T["S2"] // 2,
+            "<1>": c * T["<1>"] + b * (T["<r>"] + T["<rc>"]) // 2}
+
+def irreducible_types(nmax):        # |tbar_n^U| by the recurrences
+    Tbar = []
+    for n in range(nmax + 1):
+        t = unrestricted_types(n)
+        for m in range(n):
+            p = padded(n, m, Tbar[m])
+            t = {U: t[U] - p[U] for U in TYPES}
+        Tbar.append(t)
+    return Tbar
+
+def support_classes(n, scale):
+    """Canonical shapes of the subsets of [0,n-1] modulo congruence
+    (scale=False) or similarity (scale=True), with a representative
+    and a flag telling whether the shape is reflection-symmetrical."""
+    shapes = {}
+    for m in range(n + 1):
+        for E in combinations(range(n), m):
+            P = tuple(e - E[0] for e in E)
+            d = 0
+            for e in P:
+                d = gcd(d, e)
+            if scale and d > 1:
+                P = tuple(e // d for e in P)
+            Q = tuple(sorted(P[-1] - e for e in P)) if P else ()
+            shapes.setdefault(min(P, Q), (E, P == Q))
+    return shapes
+
+def class_count(n, scale, Tbar, verbose=False):
+    """Counting formula: each support class contributes |Lbar(m)/S_2|,
+    and an asymmetric one in addition |tbar_m^<1>| + |tbar_m^<c>|."""
+    total = 0
+    for shape, (E, sym) in sorted(support_classes(n, scale).items(),
+                                  key=lambda x: (len(x[0]), x[0])):
+        m = len(E)
+        c = sum(Tbar[m].values())
+        if not sym:
+            c += Tbar[m]["<1>"] + Tbar[m]["<c>"]
+        if verbose:
+            print("   %-17s %-7s %d" % (shape, "sym" if sym else "asym", c))
+        total += c
+    return total
+
+def sec_count(n):                   # shift classes on [1,n]: 2 constants
+    return 2 + sum(comb(n - 1, m - 1) * Lbar(m) for m in range(1, n + 1))
+
+def main():
+    Tbar = irreducible_types(NMAX)
+    print("n  |L_2(n)|  |Lbar_2(n)|  |Lbar_2(n)/S2|  check index sum")
+    for n in range(NMAX + 1):
+        idx = sum(INDEX[U] * Tbar[n][U] for U in TYPES)
+        print(n, L(n), Lbar(n), sum(Tbar[n].values()), idx == Lbar(n))
+    print("\nIrreducible orbit types |tbar_n^U| (Table 2)")
+    for n in range(NMAX + 1):
+        print(n, {U: Tbar[n][U] for U in TYPES})
+    print("\nWorked evaluation for n = 5")
+    F = fixed_points(5)
+    print("  F_1, F_r, F_c, F_rc, F_S2 =", F)
+    t = unrestricted_types(5)
+    print("  |t_5^U|         =", t, " sum", sum(t.values()))
+    print("  alpha_5m, beta_5m, C(5,m), m=0..4:",
+          [alpha(5, m) for m in range(5)], [beta(5, m) for m in range(5)],
+          [comb(5, m) for m in range(5)])
+    for m in range(5):
+        print("  padded from m=%d:" % m, padded(5, m, Tbar[m]))
+    sub = {U: sum(padded(5, m, Tbar[m])[U] for m in range(5)) for U in TYPES}
+    print("  subtracted      =", sub, " sum", sum(sub.values()))
+    print("  |tbar_5^U|      =", Tbar[5], " sum", sum(Tbar[5].values()))
+    for scale, name in ((False, "congruence"), (True, "similarity")):
+        print("\n  %s classes of G_2([1,5]) by support class:" % name)
+        print("  total", class_count(5, scale, Tbar, verbose=True))
+    print("\nn  congruence  similarity  SEC  DEC")
+    for n in range(NMAX + 1):
+        dec = sum(unrestricted_types(n).values())
+        print(n, class_count(n, False, Tbar), class_count(n, True, Tbar),
+              sec_count(n), dec)
+
+if __name__ == "__main__":
+    main()
+\end{lstlisting}
+
+\subsection{\texttt{exhaustive5.c}}
+\begin{lstlisting}
+/* exhaustive5.c -- exhaustive check of all 2^32 binary five-input rules
+   (Appendix A.4 of Schaller & Svozil).
+
+   Compile: cc -O2 -fopenmp exhaustive5.c -o exhaustive5; run: ./exhaustive5
+   Without -fopenmp the program runs single-threaded (about 35 s on one core).
+
+   A rule is its Wolfram code F (MSB convention): bit v of F is f(a_1..a_5),
+   v = sum_i a_i 2^(5-i).  Input position i = 0..4 (site i+1 of [1,5])
+   corresponds to index bit 4-i.  For every F the program computes the
+   support, the local S_2-images c^F, r^F, rc^F and the stabilizer.
+   Rules with full support [1,5] admit no translation or scaling inside
+   the window, so their congruence and similarity classes are local
+   S_2-orbits.  Rules with smaller support are collected and canonicalized
+   by their essential pairs (support normalized to minimum 0, and for
+   similarity divided by the gcd; minimum over c^ and the joint reflection
+   of support and rule), as in ca_classes.py.  Output: Table 2 for n = 5,
+   |L_2(5)/S_2| (DEC), and SEC, DECx (= congruence) and similarity classes
+   of G_2([1,5]).                                                          */
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdint.h>
+
+static uint32_t RB[4][256];         /* r^: moves bit v to bit rev5(v)     */
+static uint32_t BR[256];            /* bit reversal of one byte           */
+
+static unsigned rev(unsigned v, int m)        /* reverse an m-bit word    */
+{
+    unsigned r = 0;
+    for (int j = 0; j < m; j++) r = (r << 1) | (v >> j & 1);
+    return r;
+}
+
+static void init(void)
+{
+    for (int k = 0; k < 4; k++)
+        for (unsigned x = 0; x < 256; x++) {
+            uint32_t y = 0;
+            for (int j = 0; j < 8; j++)
+                if (x >> j & 1) y |= 1u << rev(8 * k + j, 5);
+            RB[k][x] = y;
+        }
+    for (unsigned x = 0; x < 256; x++) BR[x] = rev(x, 8);
+}
+
+static inline uint32_t rhat(uint32_t F)       /* (r^f)(w) = f(r w)        */
+{
+    return RB[0][F & 255] | RB[1][F >> 8 & 255] | RB[2][F >> 16 & 255]
+         | RB[3][F >> 24];
+}
+
+static inline uint32_t chat(uint32_t F)       /* (c^f)(w) = c f(c w)      */
+{                                             /* index of c w is 31 - v   */
+    return ~(BR[F & 255] << 24 | BR[F >> 8 & 255] << 16
+           | BR[F >> 16 & 255] << 8 | BR[F >> 24]);
+}
+
+static inline unsigned support(uint32_t F)    /* bit i: F uses position i */
+{
+    static const uint32_t M[5] = {0x55555555u, 0x33333333u, 0x0F0F0F0Fu,
+                                  0x00FF00FFu, 0x0000FFFFu};
+    unsigned s = 0;
+    for (int b = 0; b < 5; b++)               /* index bit b = position 4-b */
+        if (((F >> (1u << b)) ^ F) & M[b]) s |= 1u << (4 - b);
+    return s;
+}
+
+static uint32_t chat_m(uint32_t g, int m)     /* c^ on m-input rules      */
+{
+    uint32_t r = 0, full = (1u << m) - 1;
+    for (uint32_t v = 0; v <= full; v++)
+        r |= (1u ^ (g >> (full ^ v) & 1)) << v;
+    return r;
+}
+
+static uint32_t rhat_m(uint32_t g, int m)     /* r^ on m-input rules      */
+{
+    uint32_t r = 0;
+    for (uint32_t v = 0; v < (1u << m); v++) r |= (g >> rev(v, m) & 1) << v;
+    return r;
+}
+
+static int gcd(int a, int b) { return b ? gcd(b, a % b) : a; }
+
+/* key of an essential pair: (support shape as bitmask) << 32 | reduced rule.
+   mode 0: SEC (translation only); 1: congruence; 2: similarity.          */
+static uint64_t key(uint32_t F, unsigned s, int mode)
+{
+    int E[5], m = 0, d = 0;
+    for (int i = 0; i < 5; i++) if (s >> i & 1) E[m++] = i;
+    uint32_t g = 0;
+    for (uint32_t v = 0; v < (1u << m); v++) {   /* unused inputs = 0     */
+        unsigned w = 0;
+        for (int j = 0; j < m; j++)
+            if (v >> (m - 1 - j) & 1) w |= 1u << (4 - E[j]);
+        g |= (F >> w & 1) << v;
+    }
+    for (int j = 0; j < m; j++) d = gcd(d, E[j] - E[0]);
+    if (mode < 2 || d < 2) d = 1;
+    uint64_t P = 0, Q = 0;                       /* shape and reflection  */
+    for (int j = 0; j < m; j++) {
+        P |= 1u << (E[j] - E[0]) / d;
+        Q |= 1u << (E[m - 1] - E[j]) / d;
+    }
+    uint64_t k = P << 32 | g;
+    if (mode == 0) return k;
+    uint32_t rg = rhat_m(g, m);
+    uint64_t c[3] = {P << 32 | chat_m(g, m), Q << 32 | rg,
+                     Q << 32 | chat_m(rg, m)};
+    for (int j = 0; j < 3; j++) if (c[j] < k) k = c[j];
+    return k;
+}
+
+static int cmp(const void *a, const void *b)
+{
+    uint64_t x = *(const uint64_t *)a, y = *(const uint64_t *)b;
+    return (x > y) - (x < y);
+}
+
+static uint64_t distinct(uint64_t *k, size_t n)
+{
+    qsort(k, n, sizeof *k, cmp);
+    uint64_t c = n > 0;
+    for (size_t i = 1; i < n; i++) c += k[i] != k[i - 1];
+    return c;
+}
+
+int main(void)
+{
+    init();
+    uint64_t full = 0, fullmin = 0, decmin = 0;
+    uint64_t nS = 0, nr = 0, nc = 0, nrc = 0, n1 = 0;  /* rules by type   */
+    size_t cap = 1u << 20, nsmall = 0;
+    uint32_t *small = malloc(cap * sizeof *small);
+    if (!small) return 1;
+
+#pragma omp parallel for schedule(static) \
+    reduction(+ : full, fullmin, decmin, nS, nr, nc, nrc, n1)
+    for (int64_t x = 0; x < ((int64_t)1 << 32); x++) {
+        uint32_t F = (uint32_t)x;
+        uint32_t r = rhat(F), c = chat(F), rc = chat(r);
+        int ismin = F <= r && F <= c && F <= rc;   /* minimum of S_2-orbit */
+        decmin += ismin;
+        if (support(F) == 31) {
+            full++;
+            fullmin += ismin;
+            if (r == F && c == F) nS++;
+            else if (r == F) nr++;
+            else if (c == F) nc++;
+            else if (rc == F) nrc++;
+            else n1++;
+        } else {
+#pragma omp critical
+            if (nsmall < cap) small[nsmall++] = F;
+        }
+    }
+    if (nsmall >= cap) return 2;
+
+    uint64_t *k = malloc(nsmall * sizeof *k), u[3];
+    if (!k) return 1;
+    for (int mode = 0; mode < 3; mode++) {
+        for (size_t i = 0; i < nsmall; i++)
+            k[i] = key(small[i], support(small[i]), mode);
+        u[mode] = distinct(k, nsmall);
+    }
+
+    typedef unsigned long long ull;
+    printf("five-input truth tables      %llu\n", 1ULL << 32);
+    printf("irreducible (full support)   %llu\n", (ull)full);
+    printf("rules with smaller support   %llu\n", (ull)nsmall);
+    printf("irreducible orbits by type:  S2 %llu, <rc> %llu, <c> %llu,"
+           " <r> %llu, <1> %llu\n", (ull)nS, (ull)(nrc / 2),
+           (ull)(nc / 2), (ull)(nr / 2), (ull)(n1 / 4));
+    printf("|Lbar_2(5)/S2|               %llu\n", (ull)fullmin);
+    printf("|L_2(5)/S2| (DEC)            %llu\n", (ull)decmin);
+    printf("SEC classes of G_2([1,5])    %llu\n", (ull)(full + u[0]));
+    printf("congruence classes (DECx)    %llu\n", (ull)(fullmin + u[1]));
+    printf("similarity classes           %llu\n", (ull)(fullmin + u[2]));
+    free(k);
+    free(small);
+    return 0;
+}
+\end{lstlisting}
+
+\linenumbers
+\end{revisionii}
+
 
 \begin{revision}
 \begin{thebibliography}{10}

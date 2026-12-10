@@ -1,0 +1,463 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=25mm]{geometry}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\scriptsize,columns=fixed,basewidth=0.5em,
+  keepspaces=true,showstringspaces=false,upquote=true,breaklines=true,
+  aboveskip=4pt,belowskip=6pt}
+% Page and line numbers are read from the revised manuscript 2026-ca.aux;
+% compile 2026-ca.tex first.
+\usepackage{xr}
+\externaldocument[M-]{2026-ca}
+\newcommand{\M}[1]{\ref{M-#1}}
+\newcommand{\pl}[1]{p.~\pageref{M-line:loc:#1}, l.~\ref{M-line:loc:#1}}
+% line range; prints "pp." when the range crosses a page break
+\usepackage{refcount}
+\newcommand{\pll}[2]{%
+  \ifnum\getpagerefnumber{M-line:loc:#1}=\getpagerefnumber{M-line:loc:#2}\relax
+    p.~\pageref{M-line:loc:#1}%
+  \else
+    pp.~\pageref{M-line:loc:#1}--\pageref{M-line:loc:#2}%
+  \fi, ll.~\ref{M-line:loc:#1}--\ref{M-line:loc:#2}}
+\newenvironment{referee}{\begin{quote}\itshape}{\end{quote}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\begin{document}
+\begin{center}
+{\large\bfseries Response to Reviewers}\\[6pt]
+Manuscript TCS-D-26-00337R1\\[2pt]
+\emph{Irreducible Local Rules and Geometric Equivalence Classes of
+One-Dimensional Cellular Automata}\\[2pt]
+Martin Schaller and Karl Svozil\\[2pt]
+10 December 2026
+\end{center}
+
+Dear Editor, dear Reviewer,
+
+we thank the reviewer for the careful reading of our revised manuscript
+and for three constructive suggestions, all of which we have adopted.
+Below, each comment is reproduced in italics and followed by our
+response. Page and line numbers refer to the revised manuscript. A
+version in which all changes of this revision are marked in blue has
+the same pages and line numbers.
+
+\section*{Summary of changes}
+\begin{enumerate}[leftmargin=*]
+\item New Proposition~\M{prop:window} (finite windows) with proof:
+on a finite interval the congruence relation is generated inside the
+interval and equals the extended dynamical equivalence (DECx) of Ruivo et
+al.; reducible rules and shifts are treated explicitly. New
+Proposition~\M{prop:sec-dec} gives closed formulas for the numbers of
+shift and dynamical classes (\pll{window}{window-end}).
+\item The comparison with Ruivo et al.\ now derives the identity of the
+two relations from these propositions (\pll{ruivo-identity}{ruivo-identity-end}).
+\item Appendix~\M{app:verification} has been reorganized into one
+subsection per program, with a new term-by-term evaluation of the
+five-site recurrences (Tables~\M{tab:n5} and~\M{tab:supports5}) and a new
+exhaustive enumeration of all $2^{32}$ five-input rules
+(Appendix~\M{app:five}). The new Appendix~\M{app:listings} prints all
+four programs. The supplementary package contains the programs, their
+complete outputs, and a README; the outputs are also attached to this
+letter.
+\item Abstract, conclusions, and every place where the 81, 16\,648, and
+76 classes are reported now state explicitly that the classification is
+geometric and not dynamical.
+\item We found and corrected a transcription error in
+Table~\M{tab:s2_fs}: the entry for $n=5$ and type $\langle1\rangle$ is
+$1\,073\,366\,680$, not $1\,073\,336\,680$. The printed row total
+$1\,073\,954\,842$ and all counts derived from Table~\M{tab:s2_fs} were
+already correct.
+\item The Data and code availability statement has been updated
+(\pl{data}), a declaration on AI-assisted technologies has been added
+(\pl{ai}), and the date has been updated.
+\end{enumerate}
+
+\section*{Comment 1}
+\begin{referee}
+The correspondence between the proposed congruence relation and the
+previously published DECx relation should be demonstrated more
+explicitly.
+
+The authors have provided a detailed explanation of the discrepancy
+between the 16,032 classes reported by Ruivo et al.\ and the 16,656
+classes obtained in the present study, supported by independent
+exhaustive enumeration. This revision largely addresses the original
+concern. However, since the manuscript explicitly identifies an error in
+the previously published numerical results, the authors are encouraged
+to provide a more formal demonstration that the two equivalence
+relations are identical on the finite rule space, particularly when
+reducible rules and shift operations are involved. This would further
+strengthen the mathematical rigor of the proposed correction.
+\end{referee}
+
+\textbf{Response.} We agree that a formal statement is preferable to the
+verbal argument of the previous version. The new
+Proposition~\M{prop:window} (\pll{window}{window-end}) proves the
+identity for every interval $N=[p,p+n-1]$ and every finite alphabet:
+\begin{enumerate}[label=(\roman*),leftmargin=*]
+\item A global map lies in $G_{\mathcal A}(N)$ if and only if its
+essential support lies in $N$. Reducible (padded) rules on $N$ are
+exactly the maps whose essential support is a proper subset of $N$.
+\item A shift $\sigma^b\Phi^N_f$ stays in $G_{\mathcal A}(N)$ if and only
+if $f$ does not use the arguments that would leave the window; it then
+equals $\Phi^N_g$ with $g(a_1\ldots a_n)=f(a_{1+b}\ldots a_{n+b})$. This
+is the operation on truth tables used by Ruivo et al., and it shows that
+the admissibility of a shift depends only on the essential support.
+\item Let $\mathrm{DEC}_N$ be generated by the state permutations and the
+reflection of the window, $\mathrm{SEC}_N$ by the shifts that stay in
+$G_{\mathcal A}(N)$, and $\mathrm{DECx}_N=\mathrm{DEC}_N\vee\mathrm{SEC}_N$.
+Then $\mathrm{DECx}_N$ equals the restriction of $\cong$ to
+$G_{\mathcal A}(N)$. Every congruence between two maps of
+$G_{\mathcal A}(N)$ factors as one local symmetry followed by a shift
+whose intermediate translates stay inside $N$, and its displacement is at
+most $n-1-\operatorname{diam}E(\Phi)\leq n-1$, which is $2r$ for the radius
+$r=(n-1)/2$ of Ruivo et al. Hence no identification can arise through
+translates outside the window, and the identity holds whether single
+shift steps are restricted to unit displacements, to $|j|\leq2r$ as in
+Ruivo et al., or not restricted at all. Since every pair in
+$\mathrm{DECx}_N$ is one $\mathrm{DEC}_N$ step followed by one
+$\mathrm{SEC}_N$ step, it also makes no difference whether their
+Definition~7 is read as this composition or as the equivalence relation
+generated by both.
+\end{enumerate}
+Proposition~\M{prop:sec-dec} (\pl{sec-dec}) adds the closed formulas
+$|G_{\mathcal A}(N)/\mathrm{SEC}_N|=k+\sum_{m=1}^n\binom{n-1}{m-1}
+|\overline L_{\mathcal A}(m)|$ and
+$|G_{\mathcal A}(N)/\mathrm{DEC}_N|=|L_{\mathcal A}(n)/\mathcal S_{\mathcal A}|$.
+For the binary radius-$3/2$ space they give $65\,282$ and $16\,704$,
+exactly the published SEC and DEC values, whereas $\mathrm{DECx}_N$ has
+$16\,656$ classes by Proposition~\M{prop:global-shift}. The comparison
+paragraph (\pll{ruivo-identity}{ruivo-identity-end}) now rests on these
+two propositions. The two independent bounds of the previous version
+($16\,453$ and $16\,450$, both above $16\,032$) and the direct shift-graph
+computation are retained; the latter is described in
+Appendix~\M{app:shift-graph} and listed in Appendix~\M{app:listings}.
+
+\section*{Comment 2}
+\begin{referee}
+The reproducibility of the computational verification should be further
+strengthened.
+
+The authors state that two independent enumeration programs have been
+provided to verify the main classification results. This represents an
+important improvement in the revised manuscript. However, the
+supplementary programs are not included in the PDF available for review,
+and their implementations therefore cannot be directly assessed. The
+authors should ensure that all verification programs and their outputs
+are made available as supplementary materials, with clear descriptions of
+the equivalence relations, canonicalization procedures, and counting
+algorithms employed. In addition, a more transparent explanation of the
+recurrence-based enumeration for five-site neighbourhoods would improve
+the reproducibility and accessibility of the results.
+\end{referee}
+
+\textbf{Response.} We regret that the programs were not accessible in
+the review PDF. We have made the following changes.
+
+\emph{Programs and outputs.} All four programs are now printed verbatim
+in the new Appendix~\M{app:listings} (from p.~\pageref{M-line:loc:listings}
+on), so they are part of the reviewed PDF. Should the editor prefer, this
+appendix can be moved to the online supplementary material at the
+production stage. The supplementary package \texttt{2026-ca-supplement.zip}
+contains the programs, their complete outputs, and a README with
+requirements, running times, and a list of the statements verified by
+each output. The complete outputs are also attached at the end of this
+letter. The Python programs use only the standard library and run in
+about two seconds; the C program runs in about 35~s on one core.
+
+\emph{Descriptions.} Appendix~\M{app:verification} now has one subsection
+per program, and Table~\M{tab:programs} (p.~\pageref{M-tab:programs})
+lists the statements checked by each.
+\begin{itemize}[leftmargin=*]
+\item Appendix~\M{app:keys}, \texttt{ca\_classes.py} (\pl{keys}): the
+essential pair of each truth table, the canonical key for congruence and
+for similarity, and the proof that the keys are complete invariants; by
+Proposition~\M{prop:window} the keys describe the classes within the
+finite interval.
+\item Appendix~\M{app:shift-graph}, \texttt{shift\_graph.py}
+(\pl{shift-graph}): the generators of $\mathrm{SEC}_N$, $\mathrm{DEC}_N$,
+and $\mathrm{DECx}_N$ acting on padded truth tables, with the admissibility
+rule of Proposition~\M{prop:window}(ii), and a disjoint-set (union--find)
+count. This program uses neither essential pairs nor counting formulas.
+Its output lists the 46 pairs and one triple of DEC classes that merge in
+DECx.
+\item Appendix~\M{app:recurrence}, \texttt{recurrences.py}
+(\pll{recurrence}{recurrence-end}): closed formulas only, no truth tables.
+\item Appendix~\M{app:five}, \texttt{exhaustive5.c}
+(\pll{five}{five-end}): new; complete enumeration of all $2^{32}$
+five-input truth tables.
+\end{itemize}
+
+\emph{Five-site recurrences.} Appendix~\M{app:recurrence} now evaluates
+the computation for $n=5$ in four explicit steps: (1) the fixed-point
+counts, now with their derivation; (2) the unrestricted orbit types; (3)
+the recurrences of Proposition~\M{prop:recurrences}, with every subtracted
+term listed in Table~\M{tab:n5}, together with the check
+$\sum_U[\mathcal S_2:U]\,|\overline t^U_5|=|\overline L_2(5)|$; and (4)
+the sum over the 14 support classes in $[1,5]$ (Table~\M{tab:supports5}),
+from which the congruence count $1\,074\,020\,544$ and the similarity
+count $1\,074\,020\,458$ follow. In addition, the new exhaustive
+enumeration of all $2^{32}$ five-input rules reproduces every five-site
+value independently of the recurrences: the column $n=5$ of
+Table~\M{tab:s2_fs}, $|\overline L_2(5)/\mathcal S_2|=1\,073\,954\,842$,
+and both counts for $[1,5]$. The main text now says so (\pll{five-pointer}{five-pointer-end},
+\pl{five-count}, and \pll{sim-five}{sim-five-end}), replacing the
+earlier remark that the five-site value was not obtained by exhaustive
+enumeration.
+
+While preparing this material we found the transcription error in
+Table~\M{tab:s2_fs} mentioned in the summary: the entry for $n=5$ and
+type $\langle1\rangle$ is $1\,073\,366\,680$. Both the recurrence program
+and the exhaustive enumeration confirm the corrected value, which is
+also the only value consistent with the printed row total.
+
+\section*{Comment 3}
+\begin{referee}
+The distinction between geometric equivalence and dynamical equivalence
+should remain explicit in the presentation of the results.
+
+The revised manuscript now clearly explains that geometric similarity
+does not necessarily imply topological conjugacy and that integer
+scaling corresponds to the product dynamics of multiple independent
+copies rather than conjugacy to a single system. This clarification is
+appropriate. Nevertheless, the authors are encouraged to emphasize this
+distinction consistently in the abstract and conclusions. In particular,
+it should be made clear that the proposed classification primarily
+concerns the geometric structure of local rules and their essential
+neighbourhoods, rather than a general classification of dynamical
+systems. This would help prevent potential misinterpretation of the
+dynamical significance of the reported 81, 16,648, and 76 equivalence
+classes.
+\end{referee}
+
+\textbf{Response.} We agree and have made the distinction explicit
+wherever these numbers appear.
+\begin{itemize}[leftmargin=*]
+\item Abstract (\pll{abstract}{abstract-end}): the classes are described
+as geometric---they classify local rules together with their essential
+neighbourhoods, and maps in one class need not be topologically
+conjugate---and the 76-class join is described as a comparison of two
+partitions, not a dynamical classification.
+\item Conclusions (\pll{conclusions}{conclusions-end}): a new final
+paragraph (\pll{conclusions-scope}{conclusions-end}) explains that state relabeling and reflection are topological
+conjugacies, that postcomposition by a shift only changes the moving
+frame, and that scaling by an integer $p$ gives conjugacy to $p$
+independent copies rather than to one copy. Consequently the 81 and
+16\,648 similarity classes may contain maps that are not conjugate (the
+identity and the shift), and the 76 classes compare a geometric and a
+dynamical partition.
+\item Introduction (\pll{scope}{scope-end}), after the similarity counts
+(\pll{sim-scope}{sim-scope-end}), and after the 76-class count
+(\pll{omega-scope}{omega-scope-end}): short reminders to the same effect.
+The last one gives an explicit $\Omega$-class containing the identity
+(rule 204) and the shift (rule 170).
+\end{itemize}
+Section~\M{sec:extended}, which discusses the dynamical meaning in
+detail, is unchanged.
+
+\bigskip
+We hope that the revised manuscript meets the reviewer's requirements.
+
+Sincerely,\\
+Karl Svozil, on behalf of both authors
+
+\newpage
+\section*{Attachment: complete outputs of the verification programs}
+\subsection*{Output of \texttt{ca\_classes.py}}
+\begin{lstlisting}
+Exhaustive canonical-key counts (binary rules on [1,n])
+n  truth tables  local  congruence  similarity
+0             2      1           1           1
+1             4      3           3           3
+2            16      7           7           7
+3           256     88          85          81
+4         65536  16704       16656       16648
+
+Irreducible local orbits by stabilizer type, |tbar_n^U|
+n=0 {'S2': 0, '<rc>': 0, '<c>': 0, '<r>': 1, '<1>': 0} total 1
+n=1 {'S2': 2, '<rc>': 0, '<c>': 0, '<r>': 0, '<1>': 0} total 2
+n=2 {'S2': 0, '<rc>': 0, '<c>': 0, '<r>': 3, '<1>': 1} total 4
+n=3 {'S2': 6, '<rc>': 4, '<c>': 2, '<r>': 24, '<1>': 38} total 74
+n=4 {'S2': 0, '<rc>': 0, '<c>': 104, '<r>': 505, '<1>': 15844} total 16453
+
+Stabilizer identity for padded rules: verified for n = 0..4
+theta Phi_15 theta = Phi_240 (both site parities agree)
+theta Phi_23 theta = Phi_178 (both site parities agree)
+theta Phi_77 theta = Phi_232 (both site parities agree)
+
+ECA partitions: |E/S2| = 88
+congruence: 85 classes; unions of S2-classes:
+    [12, 68, 207, 221] + [34, 48, 187, 243]
+    [15, 85] + [51]
+    [170, 240] + [204]
+similarity: 81 classes; unions of S2-classes:
+    [3, 17, 63, 119] + [5, 95]
+    [10, 80, 175, 245] + [12, 68, 207, 221] + [34, 48, 187, 243]
+    [15, 85] + [51]
+    [60, 102, 153, 195] + [90, 165]
+    [136, 192, 238, 252] + [160, 250]
+    [170, 240] + [204]
+topological conjugacy: 83 classes; unions of S2-classes:
+    [15, 85] + [170, 240]
+    [23] + [178]
+    [77] + [232]
+    [90, 165] + [105] + [150]
+Omega (join): 76 classes; unions of S2-classes:
+    [3, 17, 63, 119] + [5, 95]
+    [10, 80, 175, 245] + [12, 68, 207, 221] + [34, 48, 187, 243]
+    [15, 85] + [51] + [170, 240] + [204]
+    [23] + [178]
+    [60, 102, 153, 195] + [90, 165] + [105] + [150]
+    [77] + [232]
+    [136, 192, 238, 252] + [160, 250]
+\end{lstlisting}
+
+\subsection*{Output of \texttt{shift\_graph.py}}
+\begin{lstlisting}
+n   SEC      DEC     DECx
+2      14       7       7
+3     242      88      85
+4   65282   16704   16656
+
+n = 4: 46 pair(s) and 1 triple(s) of DEC classes merge; reduction 48
+minimum Wolfram codes of the merged DEC classes:
+    [12, 514]
+    [15, 771]
+    [60, 816]
+    [63, 819]
+    [192, 2056]
+    [195, 2313]
+    [204, 2570]
+    [207, 2827]
+    [240, 3084, 3840]
+    [243, 3341]
+    [252, 3598]
+    [255, 3855]
+    [960, 6168]
+    [963, 4083]
+    [972, 6682]
+    [975, 3891]
+    [1008, 7196]
+    [1020, 7710]
+    [3087, 3843]
+    [3132, 3888]
+    [3264, 10280]
+    [3267, 10537]
+    [3276, 10794]
+    [3279, 11051]
+    [3312, 11308]
+    [3315, 11565]
+    [3324, 11822]
+    [4032, 14392]
+    [4044, 14906]
+    [4080, 15420]
+    [4092, 15934]
+    [12492, 13248]
+    [12540, 13296]
+    [15564, 16320]
+    [15612, 16368]
+    [33410, 37008]
+    [34438, 38036]
+    [34952, 49344]
+    [35466, 49356]
+    [35980, 49392]
+    [36494, 49404]
+    [39064, 48316]
+    [39578, 46260]
+    [41634, 45232]
+    [43176, 52416]
+    [43690, 52428]
+    [44204, 52464]
+\end{lstlisting}
+
+\subsection*{Output of \texttt{recurrences.py}}
+\begin{lstlisting}
+n  |L_2(n)|  |Lbar_2(n)|  |Lbar_2(n)/S2|  check index sum
+0 2 2 1 True
+1 4 2 2 True
+2 16 10 4 True
+3 256 218 74 True
+4 65536 64594 16453 True
+5 4294967296 4294642034 1073954842 True
+6 18446744073709551616 18446744047940725978 4611686030238694328 True
+
+Irreducible orbit types |tbar_n^U| (Table 2)
+0 {'S2': 0, '<rc>': 0, '<c>': 0, '<r>': 1, '<1>': 0}
+1 {'S2': 2, '<rc>': 0, '<c>': 0, '<r>': 0, '<1>': 0}
+2 {'S2': 0, '<rc>': 0, '<c>': 0, '<r>': 3, '<1>': 1}
+3 {'S2': 6, '<rc>': 4, '<c>': 2, '<r>': 24, '<1>': 38}
+4 {'S2': 0, '<rc>': 0, '<c>': 104, '<r>': 505, '<1>': 15844}
+5 {'S2': 1010, '<rc>': 32248, '<c>': 31688, '<r>': 523216, '<1>': 1073366680}
+6 {'S2': 0, '<rc>': 0, '<c>': 2147288824, '<r>': 34359736843, '<1>': 4611685993731668661}
+
+Worked evaluation for n = 5
+  F_1, F_r, F_c, F_rc, F_S2 = (4294967296, 1048576, 65536, 65536, 1024)
+  |t_5^U|         = {'S2': 1024, '<rc>': 32256, '<c>': 32256, '<r>': 523776, '<1>': 1073447424}  sum 1074036736
+  alpha_5m, beta_5m, C(5,m), m=0..4: [1, 1, 2, 2, 1] [0, 4, 8, 8, 4] [1, 5, 10, 10, 5]
+  padded from m=0: {'S2': 0, '<r>': 1, '<rc>': 0, '<c>': 0, '<1>': 0}
+  padded from m=1: {'S2': 2, '<r>': 0, '<rc>': 0, '<c>': 4, '<1>': 0}
+  padded from m=2: {'S2': 0, '<r>': 6, '<rc>': 0, '<c>': 0, '<1>': 22}
+  padded from m=3: {'S2': 12, '<r>': 48, '<rc>': 8, '<c>': 44, '<1>': 492}
+  padded from m=4: {'S2': 0, '<r>': 505, '<rc>': 0, '<c>': 520, '<1>': 80230}
+  subtracted      = {'S2': 14, '<rc>': 8, '<c>': 568, '<r>': 560, '<1>': 80744}  sum 81894
+  |tbar_5^U|      = {'S2': 1010, '<rc>': 32248, '<c>': 31688, '<r>': 523216, '<1>': 1073366680}  sum 1073954842
+
+  congruence classes of G_2([1,5]) by support class:
+   ()                sym     1
+   (0,)              sym     2
+   (0, 1)            sym     4
+   (0, 2)            sym     4
+   (0, 3)            sym     4
+   (0, 4)            sym     4
+   (0, 1, 2)         sym     74
+   (0, 1, 3)         asym    114
+   (0, 1, 4)         asym    114
+   (0, 2, 4)         sym     74
+   (0, 1, 2, 3)      sym     16453
+   (0, 1, 2, 4)      asym    32401
+   (0, 1, 3, 4)      sym     16453
+   (0, 1, 2, 3, 4)   sym     1073954842
+  total 1074020544
+
+  similarity classes of G_2([1,5]) by support class:
+   ()                sym     1
+   (0,)              sym     2
+   (0, 1)            sym     4
+   (0, 1, 2)         sym     74
+   (0, 1, 3)         asym    114
+   (0, 1, 4)         asym    114
+   (0, 1, 2, 3)      sym     16453
+   (0, 1, 2, 4)      asym    32401
+   (0, 1, 3, 4)      sym     16453
+   (0, 1, 2, 3, 4)   sym     1073954842
+  total 1074020458
+
+n  congruence  similarity  SEC  DEC
+0 1 1 2 1
+1 3 3 4 3
+2 7 7 14 7
+3 85 81 242 88
+4 16656 16648 65282 16704
+5 1074020544 1074020458 4294901762 1074036736
+6 4611686035607519232 4611686035607519142 18446744069414584322 4611686036680998912
+\end{lstlisting}
+
+\subsection*{Output of \texttt{exhaustive5.c}}
+\begin{lstlisting}
+five-input truth tables      4294967296
+irreducible (full support)   4294642034
+rules with smaller support   325262
+irreducible orbits by type:  S2 1010, <rc> 32248, <c> 31688, <r> 523216, <1> 1073366680
+|Lbar_2(5)/S2|               1073954842
+|L_2(5)/S2| (DEC)            1074036736
+SEC classes of G_2([1,5])    4294901762
+congruence classes (DECx)    1074020544
+similarity classes           1074020458
+\end{lstlisting}
+\end{document}
