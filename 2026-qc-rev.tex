@@ -202,8 +202,9 @@ Optimal unambiguous one-query solution, worst-case success
 Parity &
 \(Q_E(\operatorname{Par}_N)=\lceil N/2\rceil\)~\cite{bbcmw-01,Farhi-98} &
 Degree bound for every response; qutrit shift:
-\(\lceil N/2\rceil\le Q_E\le\lceil 2N/3\rceil\), from a referee's two-query
-algorithm for three bits (Sec.~\ref{sec:spectrum})\\
+\(\lceil 1+(N-3/2)/\sqrt3\rceil\le Q_E\le\lceil 2N/3\rceil\), exact for
+\(N\le7\); upper bound from a referee's two-query algorithm for three bits
+(Sec.~\ref{sec:spectrum})\\
 Three-bit functions &
 Explicit optimal exact algorithms for all
 functions~\cite{MontanaroJozsaMitchison2015} &
@@ -701,12 +702,37 @@ images are orthonormal, so this map extends to a fixed unitary. For inputs
 \((\sum_it_i+\sum_{i<j}t_it_j)/6\), which vanishes whenever \(b\) and \(b'\)
 have different parities. Grouping the bits in triples and reading any
 remaining bits directly gives
+\(Q_E(\operatorname{Par}_N;X_3)\le\lceil 2N/3\rceil\).
+
+A lower bound follows from the Fourier weights of the state. Write the state
+of the purified algorithm as \(\psi(s)=\sum_S v_S\chi_S(s)\), with
+\(\chi_S(s)=\prod_{i\in S}s_i\) for \(S\subseteq\{1,\dots,N\}\), so that
+\(\sum_S\|v_S\|^2=1\), and let \(L=\sum_S|S|\,\|v_S\|^2\) be its mean
+Fourier level. Initially \(L=0\), and input-independent unitaries leave \(L\)
+unchanged. At the end \(L=N/2\): exactness makes the final states of even and
+odd parity span orthogonal subspaces, so the unitary \(R\) that is \(-1\) on
+the odd subspace and \(+1\) elsewhere satisfies
+\(R\psi(s)=\bigl(\prod_is_i\bigr)\psi(s)\). Hence \(Rv_S\) is the coefficient
+of the complementary set, and complementary sets carry equal weight. A query
+at address \(i\) acts on the target as \(A+s_iB\), with \(A=(I+X_3)/2\) and
+\(B=(I-X_3)/2\). On an eigenvector of \(X_3\) with eigenvalue \(\lambda\) it
+mixes the coefficients of \(S\) and \(S\cup\{i\}\), \(i\notin S\), by a
+unitary with diagonal entries \((1+\lambda)/2\) and off-diagonal entries
+\((1-\lambda)/2\). This changes the level of the pair by at most
+\(|1-\lambda|/2\le\sqrt3/2\) times its weight. The first query starts from
+level zero, so after it \(L\le\|B\|^2=3/4\). An exact algorithm with \(T\)
+queries therefore has \(N/2\le3/4+(T-1)\sqrt3/2\), and
 \[
- \lceil N/2\rceil\le Q_E(\operatorname{Par}_N;X_3)\le\lceil 2N/3\rceil ,
+ \Bigl\lceil 1+\frac{N-3/2}{\sqrt3}\Bigr\rceil\le
+ Q_E(\operatorname{Par}_N;X_3)\le\Bigl\lceil\frac{2N}{3}\Bigr\rceil .
 \]
-so \(Q_E(\operatorname{Par}_N;X_3)=\lceil 2N/3\rceil\) for \(N\le3\), by
-Proposition~\ref{prop:deutsch} for \(N=2\). The optimal cost for larger \(N\)
-is open; for \(N=4\) it is two or three queries. An oracle that returns
+The bounds coincide for \(N\le7\) and for \(N=9\); four-bit parity, for
+instance, needs exactly three queries. The first open case is \(N=8\), with
+five or six queries. For the XOR oracle, whose response has the eigenvalue
+\(-1\), the same argument allows a level change of 1 per query and gives
+\(\lceil N/2\rceil\) again. The qutrit shift therefore costs at least a factor
+\(2/\sqrt3\) more per bit for large \(N\); the optimal factor, between
+\(2/\sqrt3\) and \(4/3\), is open. An oracle that returns
 \(\operatorname{Par}(b)\) itself would make parity a one-query task,
 classically and quantum mechanically; it already returns the answer.
 
@@ -1056,7 +1082,7 @@ partial dephasing has the Kraus operators \(\sqrt{(1+\kappa_i)/2}\,I\) and
 projectors of the full dephasing. After any number of calls the output states
 therefore have the same supports as for \(\kappa_i=0\), exact identification
 faces the same orthogonality conditions, and Proposition~\ref{prop:witness}
-holds unchanged. Only
+holds unchanged. For \(n\ge2\), only
 \(\kappa_i=1\), no leakage, restores identification in one query.
 
 \section{Discussion}
@@ -1121,10 +1147,11 @@ in fewer calls than any classical protocol needs with the same access.
 Superlinear exact separations for total Boolean functions are
 known~\cite{Ambainis2016SuperlinearExact}, but an asymptotic speedup requires
 a structured family of task--oracle pairs; percentages from a finite census
-cannot replace that analysis. Within the present framework, the optimal
-cost of parity for the qutrit shift, between \(\lceil N/2\rceil\) and
-\(\lceil 2N/3\rceil\) (Sec.~\ref{sec:spectrum}), is a natural test of whether
-a response-spectrum effect persists for large \(N\). A second open
+cannot replace that analysis. Within the present framework, parity shows that
+a response-spectrum effect persists for large \(N\): the qutrit shift needs at
+least \(N/\sqrt3\) queries, the XOR oracle \(\lceil N/2\rceil\)
+(Sec.~\ref{sec:spectrum}), and the optimal cost between \(N/\sqrt3\) and
+\(\lceil 2N/3\rceil\) is open. A second open
 question is which response \(V\) is optimal for several queries. A response
 with eigenvalues \(1\) and \(-1\) reproduces the XOR oracle exactly in each
 call, by encoding the control qubit in the corresponding eigenvectors, and the
@@ -1142,25 +1169,33 @@ reversible extension may be a cyclic shift without the eigenvalue \(-1\); the
 one-query solution of Deutsch's problem is then lost. Third, exact results:
 a uniform certification of the 6040 four-bit lower bounds, most of which had
 been known only numerically, the optimal bounded-error success of odd cyclic
-responses,
+responses, a lower bound for parity with the qutrit shift that fixes its exact
+cost up to seven bits,
 and the exact cost \(\min\{k+1,n\}\) of identification with an inaccessible
-address copy. All effects found here are constant factors; none is an
-asymptotic speedup.
+address copy. The response effects found here are constant factors; a copy of
+the whole address, by contrast, raises the exact cost of identification from
+one query to \(n\) and removes the Bernstein--Vazirani advantage entirely.
 
 \begin{acknowledgments}
 The author thanks Noson S. Yanofsky for discussions that motivated this
-work. Two AI assistants were used. OpenAI Codex with Astra ultra
+work. Three AI assistants were used. OpenAI Codex with Astra ultra
 supported structural editing, consistency checks, the implementation of the
-census code, and the Lean~4 formalization. Claude Opus~5.5 (Anthropic) was
+census code, and the Lean~4 formalization; in the second revision, Codex with
+Astra~6.3 proposed the lower bound for parity with the qutrit shift in
+Sec.~\ref{sec:spectrum}. Claude Opus~5.5 (Anthropic) was
 used in the revision to review the manuscript and the literature, to draft
 revised text---including the statements and proofs of
 Theorem~\ref{thm:spectrum} and Propositions~\ref{prop:dual},
 \ref{prop:sign}, \ref{prop:bounded}, and~\ref{prop:witness}, and the new
 proof of Proposition~\ref{prop:deutsch}---and to carry out the bounded-error and
 dual-certificate computations of Secs.~\ref{sec:spectrum} and~\ref{sec:census};
-in the second revision it was also used to check the parity algorithm and the
-new orbit counts.
-The author directed both tools, checked the mathematical arguments, and
+in the second revision it was also used to check the parity algorithm, the
+new lower bound, and the new orbit counts. Google Gemini
+(gemini-4-neon-xhigh) in the Antigravity platform reviewed the second
+revision and pointed out that identifying bits, and the polynomial method
+applied to the amplitudes, settle three further four-bit orbits
+(Sec.~\ref{sec:census}).
+The author directed all three tools, checked the mathematical arguments, and
 verified the computations as described in Sec.~\ref{sec:census}; the author
 accepts full responsibility for the content and code. This research
 was funded in whole or in part by the Austrian Science Fund (FWF), grant
