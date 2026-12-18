@@ -51,15 +51,15 @@ lies in the convex hull of the spectrum of \(V\), and a two-bit parity,
 including Deutsch's problem, if and only if \(-1\) is an eigenvalue of \(V\);
 no other total Boolean function is one-query exact. Hence a qutrit
 transposition and a cyclic shift, which return the same values on a target
-prepared in 0, need one and two exact queries; with bounded error, one query to the
-shift still succeeds with the optimal probability \(7/8\). An inaccessible copy
+prepared in 0, need one and two exact queries for Deutsch's problem; with
+bounded error, one query to the shift still succeeds with the optimal probability \(7/8\). An inaccessible copy
 of \(k\) address bits raises the cost of identifying an \(n\)-bit
 Bernstein--Vazirani string from one query to \(\min\{k+1,n\}\), although every
 classical value stays the same. For the
 standard oracle we reorganize the known exact complexities of the 35 balanced
 three-bit partitions and classify all 6435 balanced four-bit partitions
-exactly; rational dual certificates prove the 6040 four-bit lower bounds that
-were known only from numerical semidefinite programming.
+exactly; rational dual certificates give a uniform proof of all 6040 four-bit
+lower bounds, most of which had rested on numerical semidefinite programming.
 \end{abstract}
 
 \maketitle
@@ -151,7 +151,8 @@ number of levels keeps a bounded-error advantage although it loses the exact
 one
 (Sec.~\ref{sec:spectrum}). The second new result is an exact classification of
 all balanced four-bit tasks for the standard oracle: rational dual
-certificates prove the two-query lower bounds that were previously known only
+certificates prove all of its lower bounds \(Q_E\ge3\) in one uniform way; a few
+of these bounds also follow from known results, but most had been obtained only
 numerically~\cite{MontanaroJozsaMitchison2015} (Sec.~\ref{sec:census}).
 Section~\ref{sec:criterion} sets up the framework, a block form of standard
 discrimination conditions and its dual. Section~\ref{sec:witness} treats an
@@ -200,8 +201,9 @@ Optimal unambiguous one-query solution, worst-case success
 \((3+\cos\frac{\pi}{d})/4\) (Prop.~\ref{prop:bounded})\\
 Parity &
 \(Q_E(\operatorname{Par}_N)=\lceil N/2\rceil\)~\cite{bbcmw-01,Farhi-98} &
-Degree bound for every response; open qutrit question
-(Sec.~\ref{sec:spectrum})\\
+Degree bound for every response; qutrit shift:
+\(\lceil N/2\rceil\le Q_E\le\lceil 2N/3\rceil\), from a referee's two-query
+algorithm for three bits (Sec.~\ref{sec:spectrum})\\
 Three-bit functions &
 Explicit optimal exact algorithms for all
 functions~\cite{MontanaroJozsaMitchison2015} &
@@ -209,8 +211,9 @@ No new values; reorganization as balanced partitions
 (Table~\ref{tab:n3})\\
 Four-bit functions &
 Numerical SDP values for all functions~\cite{MontanaroJozsaMitchison2015},
-used in structural work~\cite{YeYangHuang2024} &
-Exact classification of all 6435 balanced partitions; rational dual
+used in structural work~\cite{YeYangHuang2024}; a few lower bounds by
+restriction to a three-bit AND~\cite{bbcmw-01} &
+Exact classification of all 6435 balanced partitions; uniform rational dual
 certificates for the 6040 not settled by trees (Table~\ref{tab:n4})\\
 Decohered access &
 Which-way information~\cite{Englert1996}; coherence in
@@ -682,10 +685,28 @@ construction to disjoint pairs gives the matching algorithm, so
  \label{eq:parity-complexity}
 \end{equation}
 for the XOR oracle~\cite{bbcmw-01,Farhi-98}. For the qutrit shift \(X_3\),
-Proposition~\ref{prop:deutsch} forbids the pair construction, and
-\(\lceil N/2\rceil\le Q_E(\operatorname{Par}_N;X_3)\le N\). Whether the upper
-bound is attained is open; if it is, two oracles with identical classical
-values would differ by a factor of two for all \(N\). An oracle that returns
+Proposition~\ref{prop:deutsch} forbids the pair construction. Two queries
+nevertheless suffice for three bits, as an anonymous referee showed. Write
+\(s_i=(-1)^{b_i}\) and count the addresses \(i=1,2,3\) modulo three. On the
+real plane orthogonal to \((1,1,1)\), \(X_3\) acts as a rotation by
+\(-2\pi/3\) for a suitable orientation, so one call followed by a fixed
+rotation by \(\pi/3\), call it \(Q_b\), rotates the target by \(s_i\pi/3\) at
+address \(i\). Let \(\ket{u_0}\) and \(\ket{u_1}\) be an orthonormal basis of
+that plane, and \(\ket A\) and \(\ket B\) orthogonal states of a flag qubit.
+Start in \(\sum_i\ket{i,u_0,A}/\sqrt3\), apply \(Q_b\), keep
+\(\ket{i,u_0,A}\) fixed and map \(\ket{i,u_1,A}\) to
+\((\ket{i,u_1,A}+2\sqrt2\,\ket{i+1,u_0,B})/3\), and apply \(Q_b\) again; the
+images are orthonormal, so this map extends to a fixed unitary. For inputs
+\(b\) and \(b'\), with \(t_i=s_is'_i\), the final states have overlap
+\((\sum_it_i+\sum_{i<j}t_it_j)/6\), which vanishes whenever \(b\) and \(b'\)
+have different parities. Grouping the bits in triples and reading any
+remaining bits directly gives
+\[
+ \lceil N/2\rceil\le Q_E(\operatorname{Par}_N;X_3)\le\lceil 2N/3\rceil ,
+\]
+so \(Q_E(\operatorname{Par}_N;X_3)=\lceil 2N/3\rceil\) for \(N\le3\), by
+Proposition~\ref{prop:deutsch} for \(N=2\). The optimal cost for larger \(N\)
+is open; for \(N=4\) it is two or three queries. An oracle that returns
 \(\operatorname{Par}(b)\) itself would make parity a one-query task,
 classically and quantum mechanically; it already returns the answer.
 
@@ -755,7 +776,10 @@ every entry to a dyadic rational with denominator \(2^{40}\), and verified all
 twelve matrix inequalities and \(\lambda\ge0\), \(\sum_b\lambda_b=1\) in exact
 integer arithmetic (positive pivots in Gaussian
 elimination). Each certificate is a list of integers, given in the
-Supplemental Material, and can be checked without the solver.
+Supplemental Material, and can be checked without the solver. A related
+rational certificate, checked by Sylvester's criterion, rules out exact
+three-query algorithms for a five-bit symmetric function and so settles its
+exact quantum query complexity~\cite{XuEtAl2026}.
 
 \emph{Use of AI tools.} The census code and the Lean formalization were
 written with an OpenAI Codex assistant, and the dual-certificate solver and
@@ -829,13 +853,27 @@ the Deutsch parity \(b_1\oplus b_3\) if \(b_2=1\).
 settle 15 orbits covering 395 partitions. For each of the remaining 43 orbit
 representatives, covering 6040 partitions, explicit trees give \(Q_E\le3\) and
 the exact rational certificates bound the optimal two-query worst-case success
-by values between 0.9001 and 0.9862, hence \(Q_E=3\). The classification of Table~\ref{tab:n4} is
+by values between 0.90005 and 0.98611, hence \(Q_E=3\). The classification of Table~\ref{tab:n4} is
 therefore exact: 4847 balanced four-bit partitions have an exact quantum
 advantage (6 by a factor of two at \((2,1)\), 89 by a factor of two at
 \((4,2)\), 248 by a factor of \(3/2\), and 4504 by a factor of \(4/3\)) and
-1588 have none. The polynomial method cannot give these lower bounds: the 43
-orbits have real degree 3 (2144 partitions) or 4 (3896 partitions), so it
-yields only \(Q_E\ge2\).
+1588 have none. The degree bound \(Q_E\ge\deg(f)/2\)~\cite{bbcmw-01} cannot
+give these lower bounds: the 43 orbits have real degree 3 (2144 partitions) or
+4 (3896 partitions), so it yields only \(Q_E\ge2\). Restriction gives a few of
+these bounds directly: for four of the 43 orbits, covering 256 partitions,
+fixing one bit leaves a three-bit AND or OR up to negated inputs, which needs
+three queries~\cite{bbcmw-01,MontanaroJozsaMitchison2015}. An example, pointed
+out by an anonymous referee, returns the AND of \(b_1,b_2,b_3\) if \(b_4=0\)
+and their OR if \(b_4=1\). For three more orbits, covering 384 partitions,
+setting one bit equal to another bit or to its negation does the same. Since
+AND, up to negations, is the only three-bit function that needs three
+queries~\cite{MontanaroJozsaMitchison2015,AmbainisGruskaZheng2015}, no other
+way of fixing or identifying bits settles an orbit. Applied to the amplitudes,
+which after \(T\) queries are polynomials of degree at most
+\(T\)~\cite{bbcmw-01}, the polynomial method gives a stronger bound: an exact
+algorithm needs, for each block, a polynomial of degree at most \(T\) that
+vanishes exactly on that block. This gives \(Q_E\ge3\) for exactly these seven
+orbits. The certificates prove the bound for all 43 orbits in one uniform way.
 
 Ref.~\cite{MontanaroJozsaMitchison2015} reported numerical SDP values for all
 Boolean functions of up to four bits and noted that such values do not by
@@ -1007,7 +1045,7 @@ dephases that coordinate only partially,
 \(Z_i\) the Pauli \(Z\) on address bit \(i\); orthogonal witnesses,
 \(\kappa_i=0\), give the dephasing of Eq.~\eqref{eq:witness-channel}. One
 Bernstein--Vazirani query returns \(z=a\) with probability
-\(\prod_{i\in S}(1+\kappa_i)/2\), where \(\kappa_i\) is the which-way
+\(\prod_{i\in S}(1+\kappa_i)/2\), where \(\kappa_i\) is the fringe
 visibility of Ref.~\cite{Englert1996}. A single call therefore still
 identifies \(a\) with bounded error whenever
 \(\prod_{i\in S}(1+\kappa_i)>2^{k-1}\), for instance for every \(\kappa_i>0\)
@@ -1082,9 +1120,10 @@ in fewer calls than any classical protocol needs with the same access.
 Superlinear exact separations for total Boolean functions are
 known~\cite{Ambainis2016SuperlinearExact}, but an asymptotic speedup requires
 a structured family of task--oracle pairs; percentages from a finite census
-cannot replace that analysis. Within the present framework, the parity
-question for the qutrit shift (Sec.~\ref{sec:spectrum}) is a natural test of
-whether a response-spectrum effect persists for all \(N\). A second open
+cannot replace that analysis. Within the present framework, the optimal
+cost of parity for the qutrit shift, between \(\lceil N/2\rceil\) and
+\(\lceil 2N/3\rceil\) (Sec.~\ref{sec:spectrum}), is a natural test of whether
+a response-spectrum effect persists for large \(N\). A second open
 question is which response \(V\) is optimal for several queries. A response
 with eigenvalues \(1\) and \(-1\) reproduces the XOR oracle exactly in each
 call, by encoding the control qubit in the corresponding eigenvectors, and the
@@ -1100,8 +1139,9 @@ reversible oracles with the same classical readout can differ in quantum
 cost. This matters in particular for qudit realizations, where the natural
 reversible extension may be a cyclic shift without the eigenvalue \(-1\); the
 one-query solution of Deutsch's problem is then lost. Third, exact results:
-rational certificates for the 6040 four-bit cases, which were known only
-numerically, the optimal bounded-error success of odd cyclic responses,
+a uniform certification of the 6040 four-bit lower bounds, most of which had
+been known only numerically, the optimal bounded-error success of odd cyclic
+responses,
 and the exact cost \(\min\{k+1,n\}\) of identification with an inaccessible
 address copy. All effects found here are constant factors; none is an
 asymptotic speedup.
@@ -1116,7 +1156,9 @@ revised text---including the statements and proofs of
 Theorem~\ref{thm:spectrum} and Propositions~\ref{prop:dual},
 \ref{prop:sign}, \ref{prop:bounded}, and~\ref{prop:witness}, and the new
 proof of Proposition~\ref{prop:deutsch}---and to carry out the bounded-error and
-dual-certificate computations of Secs.~\ref{sec:spectrum} and~\ref{sec:census}.
+dual-certificate computations of Secs.~\ref{sec:spectrum} and~\ref{sec:census};
+in the second revision it was also used to check the parity algorithm and the
+new orbit counts.
 The author directed both tools, checked the mathematical arguments, and
 verified the computations as described in Sec.~\ref{sec:census}; the author
 accepts full responsibility for the content and code. This research
