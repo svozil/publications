@@ -1,0 +1,1896 @@
+\documentclass[
+  aps,
+  pra,
+  reprint,
+  nofootinbib
+]{revtex4-2}
+
+\usepackage[T1]{fontenc}
+\usepackage{mathtools}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{braket}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{orcidlink}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue,
+  pdftitle={Exact Quantum Query Complexity with Cyclic-Shift Oracles: Beating XOR and Optimal Parity},
+  pdfauthor={Karl Svozil}
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\Par}{\operatorname{Par}}
+\newcommand{\Maj}{\operatorname{Maj}}
+\newcommand{\su}{\mathcal{S}}
+\newcommand{\pa}{\mathcal{P}}
+\newcommand{\F}{\widetilde{F}}
+\newcommand{\Oq}{\mathcal{O}}
+
+\begin{document}
+
+\title{Exact Quantum Query Complexity with Cyclic-Shift Oracles:\texorpdfstring{\\}{ }Beating XOR and Optimal Parity}
+
+\author{Karl Svozil \orcidlink{0000-0001-6554-2802}}
+\email{karl.svozil@tuwien.ac.at}
+\affiliation{Institute for Theoretical Physics, TU Wien,
+Wiedner Hauptstra{\ss}e 8--10/136, 1040 Vienna, Austria}
+
+\date{\today}
+
+\begin{abstract}
+When a quantum oracle acts on a target register by a fixed unitary response
+\(V\) whenever the queried input bit is \(1\), two responses with the exact
+same classical readout on a blank target can have different exact quantum query
+complexities. A companion study left two structural questions open: whether any
+response unitary can strictly outperform the standard XOR bit flip \(X_2\) when
+two or more queries are allowed, and what the optimal exact cost of \(N\)-bit
+parity is for the qutrit cyclic shift \(X_3\). We resolve both questions using
+elementary methods and exact integer certificates. First, the four-level cyclic
+shift \(X_4\)---and every even cyclic shift \(X_d\) with \(d\ge4\)---strictly
+beats XOR: there is a balanced five-bit total Boolean function computable
+exactly in \(3\) calls to \(X_d\) (\(d\ge4\) even) that requires \(4\) calls to
+\(X_2\), as well as a four-bit promise problem separated at \(2\) versus \(3\)
+calls. By classifying all total Boolean functions solvable in two exact queries
+for an arbitrary unitary response \(V\), we prove that no response improves on
+XOR with at most two calls or on at most four bits, so five bits and three
+queries are simultaneously minimal. We also determine the exact two-query class,
+complete four-bit census (4, 194, and 6237 balanced partitions of costs 1, 2,
+and 3), and \(N\)-bit maximal-cost criterion for all odd cyclic shifts
+\(X_d\) (\(d\ge3\)), together with the exact one-query Deutsch optima for an
+arbitrary response \(V\). Second, for \(N\)-bit parity with any fixed odd cyclic
+shift \(X_d\) (\(d\ge3\)), we prove that
+\(Q_E(\Par_N;X_d)=N/[2\cos(\pi/(2d))]+\Theta_d(N^{1/3})\). For the qutrit
+shift \(X_3\), the three-bit grouping bound \(\lceil 2N/3\rceil\) is optimal
+through \(N=10\) and first beaten at \(N=11\), where \(7\) calls suffice; a
+repeating five-call transfer block gives
+\(Q_E(\Par_{3+8r};X_3)\le 2+5r\), and exact integer lower and upper
+certificates determine \(Q_E(\Par_N;X_3)\) for all \(1\le N\le 1000\) (e.g.,
+\(580\) calls at \(N=1000\), versus \(667\) from triples and \(500\) for XOR).
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+In the standard quantum query model, a hidden bit string
+\(b=(b_1,\ldots,b_N)\in\{0,1\}^N\) is accessed through the XOR oracle
+\(\ket{i,y}\mapsto\ket{i,y\oplus b_i}\), which applies the bit flip \(X_2\) to
+a qubit target whenever \(b_i=1\). More generally, a reversible oracle with
+fixed response unitary \(V\) acts on address and target registers as
+\begin{equation}
+ U_b^{(V)}=\sum_{i=1}^N\ket i\!\bra i\otimes V^{b_i}
+ \label{eq:response-oracle}
+\end{equation}
+tensored with the identity on an arbitrary finite-dimensional workspace. Every
+cyclic shift \(X_d\ket y=\ket{y+1\bmod d}\) (\(d\ge2\)) produces the exact same
+classical readout \(b_i\) on a blank target \(\ket0\), so classical query
+complexity is blind to \(d\). In the exact quantum model, however, the spectrum
+of \(V\) governs which coherent cancellations are available~\cite{Svozil2026AnswerPartitions}.
+For one query to \(U_b^{(V)}\), dictators are solvable exactly if and only if
+\(0\in\operatorname{conv}(\operatorname{spec}V)\), two-bit parities (including
+Deutsch's problem) if and only if \(-1\in\operatorname{spec}V\), and no other
+nonconstant total Boolean function is one-query exact~\cite{Svozil2026AnswerPartitions,ChenYeLi2020}.
+Related dependence on how an oracle encodes classical data into permutations
+has also been explored in single-query learning~\cite{MeyerPommersheim2010} and
+useless-query bounds~\cite{MeyerPommersheim2011}.
+
+Because any response \(V\) with eigenvalues \(1\) and \(-1\) simulates the XOR
+oracle call for call in the span of those two eigenvectors, it was natural to
+ask in Ref.~\cite{Svozil2026AnswerPartitions} whether the XOR oracle is
+universally optimal among classically equivalent responses for multi-query
+tasks, or whether richer spectra can strictly outperform XOR. A second open
+problem concerned \(N\)-bit parity \(\Par_N(b)=\bigoplus_{i=1}^N b_i\) for the
+qutrit shift \(X_3\), whose eigenvalues are the cube roots of unity and do not
+include \(-1\). While XOR requires \(\lceil N/2\rceil\)
+calls~\cite{bbcmw-01,Farhi-98}, a two-query three-bit construction of an
+anonymous referee gave \(Q_E(\Par_N;X_3)\le\lceil 2N/3\rceil\), and a
+Fourier-level bound together with a return-amplitude polynomial argument fixed
+\(Q_E(\Par_N;X_3)=\lceil 2N/3\rceil\) for all \(1\le N\le10\) and
+\(N=12\)~\cite{Svozil2026AnswerPartitions}, leaving open the optimal cost from
+\(N=11\) onward and the asymptotic factor between \(2/\sqrt3\) and \(4/3\).
+
+\begin{table*}[t]
+\caption{Summary of the main results of this paper. Here \(X_d\ket y=\ket{y+1\bmod d}\) is the cyclic shift of order \(d\), \(v=\|I-V\|/2\) (so \(v=\cos(\pi/(2d))\) for odd \(X_d\) and \(v=\sqrt3/2\) for \(X_3\)), and \(Q_E(f;V)\) is the exact forward-only quantum query complexity.}
+\label{tab:summary}
+\begin{ruledtabular}
+\begin{tabular}{p{0.24\textwidth}p{0.28\textwidth}p{0.34\textwidth}p{0.08\textwidth}}
+Problem / Question & Result & Method / Witness & Sec.\\
+\hline
+One query, any partition &
+\(Q_E(\Pi;X_2)\le Q_E(\Pi;V)\) whenever \(Q_E(\Pi;V)=1\) &
+Real-part overlap reduction to XOR weights &
+\ref{sec:beats-xor}\,A\\
+Promise separation &
+4-bit promise \(f\): \(Q_E(f;X_4)=2\), \(Q_E(f;X_2)=3\) &
+Explicit quarter-turn circuit; cubic-degree / Cauchy--Schwarz obstruction &
+\ref{sec:beats-xor}\,B\\
+Total balanced separation &
+5-bit balanced \(f\): \(Q_E(f;X_d)=3\) (\(d\ge4\) even), \(Q_E(f;X_2)=4\) &
+20-line XOR Fourier contradiction; integer Gram certificates &
+\ref{sec:beats-xor}\,C--D\\
+Two-query total class &
+Any \(V\) with \(Q_E(f;V)\le2\) has \(Q_E(f;X_2)\le2\); 27 classes total &
+Lifted oracle, unquerying, arbitrary-\(V\) half-size lemma &
+\ref{sec:two-query}\\
+Minimality of separation &
+No \(V\) beats XOR on \(N\le4\) bits or \(T\le2\) calls &
+Theorem~\ref{thm:two-query} + 4-bit first-test reduction &
+\ref{sec:two-query}\,F\\
+Odd-shift two-query class &
+For \(-1\notin\operatorname{spec}V\) and \(\ge4\) bits: only \(\su,\pa\), iff \(v^2\ge3/4\); 13 classes total &
+Adjusted query \(C+s_iB_i\), exact interval certificates \(t\in[0,1/3]\) &
+\ref{sec:odd-shifts}\,A\\
+Four-bit cyclic census &
+Balanced odd-\(X_d\) counts: 4 (cost 1), 194 (cost 2), 6237 (cost 3); all 65\,536 total functions classified &
+First-bit split + 7 rational interval certificates &
+\ref{sec:odd-shifts}\,B\\
+Maximal-cost criterion &
+For \(N\ge3, d\ge2\): \(Q_E(f;X_d)=N\) iff one answer class has size 1 &
+Real-state local pair test + induction on \(N\) &
+\ref{sec:odd-shifts}\,C\\
+General 1-query Deutsch &
+Exact unambiguous \(U(z)\) and forced-answer \(P(z)\) optima over \(K=\operatorname{conv}(\operatorname{spec}V)\) &
+Symmetric probe reduction + Cauchy--Schwarz crossing &
+\ref{sec:odd-shifts}\,D\\
+Parity with odd \(X_d\) &
+\(Q_E(\Par_N;X_d)=\frac{N}{2\cos(\pi/(2d))}+\Theta_d(N^{1/3})\); for \(X_3\), \(\frac{N}{\sqrt3}+\frac{3}{25}N^{1/3}\le Q_E\le\frac{N}{\sqrt3}+N^{1/3}\) &
+Hyperbolic Fourier weight (lower); exact transfer rule + \(\cos^4\) wave (upper) &
+\ref{sec:parity}\\
+First parity improvement &
+\(Q_E(\Par_{11};X_3)=7<8\); \(Q_E(\Par_{3+8r};X_3)\le 2+5r\); exact table for \(1\le N\le1000\) (\(Q_{1000}=580\)) &
+36-unit repeating schedule; SOCP transfer test; rational interpolation &
+\ref{sec:parity}\,C, E\\
+\end{tabular}
+\end{ruledtabular}
+\end{table*}
+
+This paper answers both questions completely by elementary methods and exact
+rational certificates (Table~\ref{tab:summary}):
+
+First, \emph{XOR is not optimal among classically equivalent reversible oracles.}
+There is a balanced five-bit total Boolean function \(f\)—ordinary parity of
+four data bits, with its value reversed at just two inputs—such that
+\(Q_E(f;X_4)=3\) while \(Q_E(f;X_2)=4\) (Theorem~\ref{thm:balanced-sep}). The
+same three-query advantage holds for every even cyclic shift \(X_d\) with
+\(d\ge4\), using extra target levels only on the middle query
+(Proposition~\ref{prop:even-d}). The mechanism is transparent: whereas XOR
+restricts intermediate states to mutually orthogonal \(\pm1\) address sectors,
+the quarter-turn eigenspaces \(\pm i\) of \(X_4\) (or a three-state shift orbit
+of any even \(X_d\)) allow nonzero cross-sector overlaps that preserve state
+normalization on every input. For a promise problem, \(X_4\) already beats XOR
+in two calls versus three on four bits (Theorem~\ref{thm:promise}). Without a
+promise, however, five bits and three queries are simultaneously minimal: by
+extending the support-and-branch framework of Li~\cite{Li2026} (and removing
+the numerical four-bit assumption in Ye, Yang, and Huang~\cite{YeYangHuang2024})
+to arbitrary unitary responses \(V\), we prove that every total Boolean
+function computable in two exact calls to any \(V\) is already computable in
+two exact XOR calls (Theorem~\ref{thm:two-query}), and no response improves on
+XOR on at most four bits (Corollary~\ref{cor:minimal}).
+
+Second, \emph{the odd-shift structural landscape is completely classified for small
+inputs and maximal cost.} When \(-1\notin\operatorname{spec}V\), exactly two
+four-bit classes \(\su\) and \(\pa\) (and none on five or more essential bits)
+survive at exact cost two, with the sharp spectral threshold
+\(\|I-V\|/2\ge\sqrt3/2\) attained by \(X_3\) (Theorem~\ref{thm:odd-two}). For
+all odd cyclic shifts \(X_d\) (\(d\ge3\)), this yields a complete exact
+classification of all 65\,536 four-bit total Boolean functions and all 6435
+balanced four-bit partitions: 4 of cost 1, 194 of cost 2, and 6237 of cost 3,
+so 4733 balanced partitions exhibit a strict quantum speedup (versus 4847 for
+XOR; Theorem~\ref{thm:four-bit-census}). Furthermore, the maximal-cost
+criterion of Ambainis, Gruska, and Zheng~\cite{AmbainisGruskaZheng2015}
+extends to every cyclic shift \(X_d\) (\(d\ge2\)): for \(N\ge3\), a total
+Boolean function requires all \(N\) exact calls if and only if one answer class
+is a singleton (Theorem~\ref{thm:maximal-cost}). We also derive the exact
+one-query Deutsch optima (both unambiguous and forced-answer) for an arbitrary
+response unitary \(V\) in terms of \(\operatorname{conv}(\operatorname{spec}V)\),
+showing that \(\|I-V\|\) alone does not fix worst-case forced-answer success
+(Proposition~\ref{prop:gen-deutsch}).
+
+Third, \emph{exact parity with odd cyclic shifts achieves the Fourier rate with a
+\(\Theta(N^{1/3})\) correction.} Building on the Fourier-weight perspective of
+Mochon~\cite{Mochon2007} and matching the leading adversary rate of
+Belovs~\cite{Belovs2015}, we prove that for every fixed odd \(d\ge3\),
+\begin{equation}
+ Q_E(\Par_N;X_d)=\frac{N}{2\cos(\pi/(2d))}+\Theta_d(N^{1/3}),
+ \label{eq:parity-headline}
+\end{equation}
+with explicit constants \(\frac{3}{25}N^{1/3}\) and \(N^{1/3}\) for \(X_3\)
+(Theorem~\ref{thm:parity-main}). The lower bound uses a one-page hyperbolic
+weight on Fourier levels; the upper bound uses an exact coherent adjacent-level
+transfer rule, a two-branch prefix--suffix involution readout, and a
+translating \(\cos^4\) wave profile. For \(X_3\), the referee's triple
+construction is optimal through \(N=10\) and first beaten at \(N=11\), where
+\(7\) calls suffice; repeating a five-call core block gives
+\(Q_E(\Par_{3+8r};X_3)\le 2+5r\) for all \(r\ge0\)
+(Proposition~\ref{prop:eleven-bit}). The transfer rule yields an exact
+necessary-and-sufficient finite feasibility characterization
+(Proposition~\ref{prop:finite-test}), and independent rational interpolation
+lower bounds and integer flow schedules certify the exact value of
+\(Q_E(\Par_N;X_3)\) for every \(1\le N\le1000\).
+
+All finite matrix certificates, schedules, and enumerations are verified using
+exact integer or rational arithmetic in standard-library Python, supplemented
+by independent end-to-end unitary circuit simulations on all hidden inputs for
+the five-bit \(X_4\) and \(X_6\) protocols and the eleven-bit \(X_3\) parity
+protocol.
+
+\section{When a Cyclic Shift Beats XOR}
+\label{sec:beats-xor}
+
+\subsection{Access model and one-query universality of XOR}
+
+Let \(b=(b_1,\ldots,b_N)\in\{0,1\}^N\) and encode bits as signs
+\(s_i=(-1)^{b_i}\in\{+1,-1\}\), with Walsh characters
+\(\chi_S(s)=\prod_{i\in S}s_i\) for \(S\subseteq[N]=\{1,\ldots,N\}\). For a
+fixed, known finite-dimensional unitary \(V\), one forward oracle call applies
+\(U_b^{(V)}\otimes I_W\) of Eq.~\eqref{eq:response-oracle} on address, target,
+and arbitrary finite-dimensional workspace registers. Between calls, any
+input-independent unitary is allowed at zero query cost; inverse or controlled
+oracle calls are not provided unless synthesized from forward calls and fixed
+gates. The exact quantum query complexity \(Q_E(f;V)\) is the least worst-case
+number of forward calls resolving \(f\) with zero error (or \(+\infty\) if no
+exact protocol exists). Whenever \(1\in\operatorname{spec}V\)—in particular for
+every cyclic shift \(X_d\)—preparing the target in a \(+1\) eigenvector at any
+address provides an idle sector on which the oracle acts as the identity,
+allowing shorter branches to be padded without enlarging the address space.
+Purifying a \(T\)-call algorithm and deferring measurements yields a pure final
+state \(\ket{\psi(s)}\) such that states with opposite Boolean answers lie in
+orthogonal subspaces; equivalently, there exists a fixed Hermitian unitary
+reflection \(R\) (\(R^2=I\), \(R^\dagger=R\)) satisfying
+\(R\ket{\psi(s)}=g(s)\ket{\psi(s)}\) for \(g(s)=(-1)^{f(b)}\).
+
+At one query, XOR is universally optimal, even for promise problems and
+multi-valued answer partitions:
+
+\begin{proposition}[One-query universality of XOR]
+\label{prop:one-query-xor}
+Let \(\Pi\) be any answer partition on any promised subset
+\(\Omega\subseteq\{0,1\}^N\), and let \(V\) be any unitary response. If one
+call to \(U_b^{(V)}\) resolves \(\Pi\) exactly, then one call to the XOR oracle
+\(U_b^{(X_2)}\) also resolves \(\Pi\) exactly.
+\end{proposition}
+
+\begin{proof}
+Suppose a one-query probe for \(U_b^{(V)}\) has reduced state on the query
+register with address weights \(p_i\ge0\) (\(\sum_i p_i=1\)) and positive
+semidefinite target blocks \(\rho_i\) with \(\Tr\rho_i=p_i\). For any
+\(b,b'\in\Omega\) in different answer cells, exactness requires
+\(\braket{\Psi_b|\Psi_{b'}}=0\). Taking the real part and using
+\(\operatorname{Re}\Tr(\rho_i V^\dagger)=\operatorname{Re}\Tr(\rho_i V)\) gives
+\begin{equation}
+ 1-2\sum_{i:\,b_i\ne b'_i} w_i=0,\qquad
+ w_i=\tfrac12\bigl(p_i-\operatorname{Re}\Tr(\rho_i V)\bigr).
+\end{equation}
+Since \(|\operatorname{Re}\Tr(\rho_i V)|\le\Tr\rho_i=p_i\), we have
+\(0\le w_i\le p_i\) and \(\sum_i w_i\le1\). Preparing a probe for \(X_2\) with
+squared weight \(w_i\) on address \(i\) in the \(-1\) eigenstate of \(X_2\) and
+remaining weight \(1-\sum_i w_i\) in the \(+1\) eigenstate yields overlap
+\(1-2\sum_{i:\,b_i\ne b'_i}w_i=0\) across all different cells.
+\end{proof}
+
+\subsection{A two-query separation for a promise problem}
+
+With a promise, a strict advantage over XOR appears immediately at two queries.
+
+\begin{theorem}[Two-query promise separation]
+\label{thm:promise}
+Consider four input bits \((c,b_1,b_2,b_3)\). When \(c=1\), return
+\(\Maj(b_1,b_2,b_3)\). When \(c=0\), the data bits are promised equal
+(\(b_1=b_2=b_3\)) and the answer is \(0\). For this partial Boolean function
+\(f\),
+\begin{equation}
+ Q_E(f;X_4)=2,\qquad Q_E(f;X_2)=3.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Write \(s_c=(-1)^c\), \(s_j=(-1)^{b_j}\) (\(j=1,2,3\)), \(s=(s_1,s_2,s_3)\),
+and \(S=s_1+s_2+s_3\). On \(c=1\) (\(s_c=-1\)), the output sign is
+\(m(s)=(-1)^{\Maj(b_1,b_2,b_3)}=(S-s_1s_2s_3)/2\), which has degree \(3\), so
+one query cannot suffice for any response. Three XOR calls suffice: read \(c\),
+and if \(c=1\) query \(b_1\oplus b_2\), then read \(b_1\) if equal or \(b_3\)
+otherwise.
+
+\emph{Two \(X_4\) calls.} Besides its \(+1\) and \(-1\) eigenstates
+\(\ket{e_\pm}=\frac12(\ket0\pm\ket1+\ket2\pm\ket3)\), the shift \(X_4\)
+preserves the real plane spanned by
+\(\ket{u_1}=\frac1{\sqrt2}(\ket1-\ket3)\) and
+\(\ket{u_0}=\frac1{\sqrt2}(\ket0-\ket2)\), where
+\(X_4\ket{u_1}=-\ket{u_0}\) and \(X_4\ket{u_0}=\ket{u_1}\). In the ordered
+basis \((\ket{u_1},\ket{u_0})\), \(X_4\) acts as the quarter turn
+\(J(a,b)=(b,-a)\). Using \(\ket{e_+}\) for a constant component and
+\(\ket{e_-}\) at the four addresses for the signs, the first call prepares
+\[
+ \frac{1}{\sqrt{48}}\bigl(\sqrt3,\,\sqrt{12}\,s_c,\,\sqrt{11}\,s_1,\,
+ \sqrt{11}\,s_2,\,\sqrt{11}\,s_3\bigr).
+\]
+Apply a fixed isometry (extended to a unitary) into the middle column below,
+where a common factor \(1/\sqrt{48}\) is suppressed, distinct rows and index
+choices carry orthogonal workspace labels, \((j,k)\) are the two data indices
+other than \(i\) in cyclic order, and the last row runs over all six ordered
+pairs \(i\ne j\):
+\begin{center}
+\small
+\begin{tabular}{lll}
+\toprule
+Address, sector & Before call 2 & After call 2\\
+\midrule
+any, \(+1\) & \(S\) & \(S\)\\
+\(c\), \(-1\) & \((S,s)\) & \(s_c(S,s)\)\\
+\(i\), \(-1\) & \(\bigl(1,\sqrt2(s_j-s_k)\bigr)\) & \(s_i\bigl(1,\sqrt2(s_j-s_k)\bigr)\)\\
+\(i\), \(J\) & \((s_c-s_j,\,s_j+s_c)\) & \((s_c-s_is_j,\,s_j+s_is_c)\)\\
+\bottomrule
+\end{tabular}
+\end{center}
+Replacing the constant \(1\) by a formal variable \(r\), the squared norm of
+the unscaled middle column is the polynomial identity
+\begin{multline}
+ 3r^2+2S^2+\sum_{i=1}^3 s_i^2+2\sum_{j<k}(s_j-s_k)^2
+ +\sum_{i\ne j}2(s_c^2+s_j^2)\\
+ =3r^2+12s_c^2+11\sum_{i=1}^3 s_i^2,
+\end{multline}
+so the five coefficient vectors are mutually orthogonal with the required
+norms, guaranteeing the isometry. The last row after call 2 follows directly
+from \(J(s_c-s_j,s_j+s_c)=(s_c+s_j,s_j-s_c)\).
+
+Let \(F(s_c,s)\) denote the unscaled final column. For \(s_c=-1\), the
+identities \(1+s_is_j=m(s)(s_i+s_j)\) and \(s_i(s_j-s_k)=m(s)(s_j-s_k)\) hold
+because two equal signs determine the majority. Permuting coordinates splits
+\(F(-1,s)\) into \(As\oplus m(s)Bs\), where for arbitrary \(s\in\mathbb{R}^3\),
+\begin{align}
+ \|As\|^2 &= 2S^2+2\|s\|^2+\sum_{i\ne j}(s_j-s_i)^2 = 8\|s\|^2,\\
+ \|Bs\|^2 &= 2\sum_{j<k}(s_j-s_k)^2+\sum_{i\ne j}(s_i+s_j)^2 = 8\|s\|^2.
+\end{align}
+By polarization,
+\(\langle F(-1,s),F(-1,s')\rangle=8(1+m(s)m(s'))(s\cdot s')\), which vanishes
+whenever \(m(s)\ne m(s')\). For \(s_c=+1\) and \(s=(\sigma,\sigma,\sigma)\),
+the inner product with any \(F(-1,s')\) is
+\(\sigma\bigl(3S'-4S'+S'+2\sum_{i\ne j}(s'_j-s'_i)\bigr)=0\). Thus opposite
+answers span orthogonal subspaces and a fixed measurement succeeds with
+certainty.
+
+\emph{Why two XOR calls fail.} Suppose an exact two-call XOR algorithm exists.
+Immediately before call 2, its purified state is
+\[
+ u+s_c w_c+\sum_{j=1}^3 s_j w_j,
+\]
+where the five coefficient vectors are mutually orthogonal (by the orthogonal
+address--eigenvalue sectors of call 1) and have squared norms summing to \(1\).
+Decompose the Hilbert space as \(\mathcal{H}=U\oplus D\), where \(D\) is the
+\(-1\) sector at the three data addresses and \(U\) is its orthogonal
+complement. On \(s_c=-1\), call 2 acts on \(U\) by a fixed unitary \(E\)
+independent of \(s\) (and on \(s_c=+1\), by \(I\)). Let \(\psi(s)\) be the
+final state on \(s_c=-1\), and let \(R\) be the answer reflection satisfying
+\(R\psi(s)=m(s)\psi(s)\). The left side has degree at most \(2\) in \(s\).
+Projecting the right side onto \(U\) gives
+\[
+ m(s)E\Bigl(u_U-w_{c,U}+\sum_{j=1}^3 s_j w_{j,U}\Bigr),
+\]
+whose multilinear cubic coefficient is \(-E(u_U-w_{c,U})/2\). Hence
+\(u_U=w_{c,U}=:a\). Write
+\[
+ u-w_c=(0,d),\qquad u+w_c=(2a,e),\qquad \sum_{j=1}^3 w_j=(w,z).
+\]
+Mutual orthogonality gives \(p:=\|d\|^2=\|u-w_c\|^2=\|u+w_c\|^2=4\|a\|^2+\|e\|^2\),
+\(\|w\|^2+\|z\|^2=1-p\), and \(d\perp z\). For equal data signs
+\(s_j=\sigma\in\{\pm1\}\), the final states are
+\[
+ \psi_{-,\sigma}=(\sigma Ew,\sigma d+z),\qquad
+ \psi_{+,\sigma}=(2a+\sigma w,\sigma e+z).
+\]
+Since \(\psi_{-,+}\) and \(\psi_{-,-}\) have opposite answers,
+\(0=\langle\psi_{-,+},\psi_{-,-}\rangle=-\|w\|^2-p+\|z\|^2\), so
+\(\|z\|^2=\|w\|^2+p=1/2\) and \(\|w\|^2=1/2-p\). Both \(\psi_{+,+}\) and
+\(\psi_{+,-}\) have answer \(0\), hence are orthogonal to \(\psi_{-,-}\)
+(answer \(1\)). Averaging \(\langle\psi_{+,\sigma},\psi_{-,-}\rangle=0\) over
+\(\sigma=\pm1\) and using \(z\perp d\) gives
+\(2\langle a,Ew\rangle=\|z\|^2=1/2\). Yet \(2\|a\|\le\sqrt p\) and
+\(\|Ew\|=\sqrt{1/2-p}\), so Cauchy--Schwarz gives
+\[
+ |2\langle a,Ew\rangle|\le\sqrt{p(1/2-p)}\le\tfrac14,
+\]
+a contradiction.
+\end{proof}
+
+\subsection{A balanced five-bit total separation}
+
+Without a promise, \(X_4\) beats XOR starting at five bits and three queries.
+
+\begin{theorem}[Balanced five-bit total separation]
+\label{thm:balanced-sep}
+Let \(b_1,b_2,b_3,b_4\) be data bits and \(b_c\) a control bit. Define the
+total Boolean function \(f:\{0,1\}^5\to\{0,1\}\) to return the parity
+\(b_1\oplus b_2\oplus b_3\oplus b_4\), with the answer reversed at exactly
+\((b_1,b_2,b_3,b_4,b_c)=00000\) and \(11100\). Then \(f\) is balanced (16
+inputs per answer) and satisfies
+\begin{equation}
+ Q_E(f;X_4)=3,\qquad Q_E(f;X_2)=4.
+ \label{eq:thm-balanced}
+\end{equation}
+\end{theorem}
+
+Note that when \(b_4=b_c=0\), \(f\) equals the negated majority of
+\((b_1,b_2,b_3)\), while on all other inputs it equals the four-bit data
+parity. The two reversals exchange one even-parity and one odd-parity input,
+preserving balance.
+
+\begin{proof}
+Write \(A=\{1,2,3\}\), \(D=A\cup\{4\}\), and \(s_i=(-1)^{b_i}\). Let
+\(z=(+1,+1,+1,+1,+1)\) correspond to \(00000\) and \(w=(-1,-1,-1,+1,+1)\) to
+\(11100\). The output sign is
+\begin{equation}
+ g(s)=(-1)^{f(b)}=\chi_D(s)-2\mathbf{1}[s=z]+2\mathbf{1}[s=w].
+ \label{eq:balanced-sign}
+\end{equation}
+Its coefficient on \(\chi_{D\cup\{c\}}\) is \(-1/8\), so \(\deg g=5\) and
+every response requires at least \(\lceil 5/2\rceil=3\) queries~\cite{bbcmw-01}.
+
+\emph{Why three XOR calls fail.} Suppose an exact three-call XOR algorithm
+exists. Expand its purified final state as \(\psi(s)=\sum_S p_S\chi_S(s)\),
+where \(p_S=0\) for \(|S|>3\), and let \(R\) be the answer reflection with
+\(R\psi(s)=g(s)\psi(s)\). Set
+\begin{align*}
+ r&=\psi(z)/16,\qquad & t&=\psi(w)/16,\\
+ \mu&=r+t,\qquad & \nu&=r-t.
+\end{align*}
+Since \(g(z)=-1\) and \(g(w)=+1\), we have \(Rr=-r\), \(Rt=t\), and
+\(R\mu=-\nu\). Moreover \(r\) and \(t\) are orthogonal vectors of norm
+\(1/16\), so \(\|\mu\|^2=1/128>0\). Comparing \(\chi_S\) coefficients in
+\(R\psi(s)=g(s)\psi(s)\) gives
+\begin{equation}
+ Rp_S=p_{D\triangle S}-r+\chi_S(w)\,t .
+ \label{eq:bal-coeff}
+\end{equation}
+Evaluating Eq.~\eqref{eq:bal-coeff} at \(S=D\), \(D\cup\{c\}\), \(A\cup\{c\}\),
+and \((D\setminus\{i\})\cup\{c\}\) (\(i\in A\)), all of which have \(|S|>3\)
+and hence \(p_S=0\), yields (writing index strings for sets)
+\[
+ p_\varnothing=p_c=p_{c4}=\mu,\qquad p_{ci}=\nu\quad(i\in A).
+\]
+
+In the third XOR query, let \(*\) denote the \(+1\) eigenspace and \(j\) the
+\(-1\) sector at address \(j\). Because the state before call 3 has degree at
+most \(2\), \(p_S\) has no component in \(*\) if \(|S|>2\) and none in \(j\) if
+\(|S\triangle\{j\}|>2\). Thus \(p_{c4}=\mu\) is supported on \(\{*,c,4\}\), and
+intersecting the supports \(\{*,c,i\}\) of \(p_{ci}=\nu\) over \(i\in A\) shows
+that \(\nu\) is supported on \(\{*,c\}\).
+
+Let \(u_S\) be the Fourier coefficients immediately before call 3. Undoing call
+3 gives \(u_c=\mu\): its \(*\), \(c\), and \(4\) components come from
+\(p_c=p_\varnothing=p_{c4}=\mu\), while for \(i\in A\) its \(i\) component
+comes from \(p_{ci}=\nu\) and vanishes. Now take any two-element subset
+\(B\subset A\). Immediately after call 2, the degree-1 coefficient of \(\{c\}\)
+is supported only on the query-2 sectors \(\{*,c\}\), whereas the degree-2
+coefficient of \(B\) is supported only on the two data sectors in \(B\); the
+unitary between calls 2 and 3 preserves their orthogonality, so
+\(\langle u_c,u_B\rangle=0\). Undoing call 3 on the support \(\{*,c,4\}\) of
+\(u_c=\mu\), and noting that \(p_B\), \(p_{cB}\), and \(p_{4B}\) have their
+\(\{*,c,4\}\) components exclusively in \(*\), \(c\), and \(4\) respectively,
+gives
+\begin{equation}
+ 0=\langle u_c,u_B\rangle=\langle\mu,\,p_B+p_{cB}+p_{4B}\rangle .
+ \label{eq:bal-orth}
+\end{equation}
+Next, Eq.~\eqref{eq:bal-coeff} at \(S=A\) gives \(Rp_A=p_4-\mu\). Since
+\(|A|=3\), \(p_A\) is supported on \(A\), whereas \(R\mu=-\nu\) is supported on
+\(\{*,c\}\), so \(0=\langle R\mu,p_A\rangle=\langle\mu,Rp_A\rangle\), yielding
+\(\langle\mu,p_4\rangle=\|\mu\|^2\). Finally, averaging \(\psi(z)\) and
+\(\psi(w)\) selects precisely the subsets \(S\) with \(|S|\le3\) and
+\(|S\cap A|\) even, while \(\frac12(\psi(z)+\psi(w))=8\mu\). Taking the inner
+product with \(\mu\) and applying Eq.~\eqref{eq:bal-orth} gives
+\[
+ 8\|\mu\|^2=\Bigl\langle\mu,\;3\mu+p_4+\sum_{\substack{B\subset A\\|B|=2}}
+ (p_B+p_{cB}+p_{4B})\Bigr\rangle=4\|\mu\|^2,
+\]
+contradicting \(\mu\ne0\).
+
+\emph{Four XOR calls.} Read \(b_c\) and \(b_4\) (two calls). If \(b_4=b_c=0\),
+query \(b_1\oplus b_2\) (call 3); if equal read \(b_1\), else read \(b_3\)
+(call 4), and negate to obtain \(\neg\Maj(b_1,b_2,b_3)\). In all other
+branches, query \(b_1\oplus b_2\) and \(b_3\) (two calls) and combine with
+\(b_4\).
+
+\emph{Three \(X_4\) calls.} The companion archive provides twelve integer Gram
+matrices (\texttt{balanced-shift.json}, verified in exact integer arithmetic by
+\texttt{check\_balanced.py} and independently in the input basis by
+\texttt{crosscheck.py}). Divide all matrices by \(D_0=4\,247\,808\). At calls
+\(q=2,3\), within each address \(i\) and target sector, write the pre-query
+state as \(\sum_{|S|\le q-1}\chi_S(s)(a_S+b_S)\), where the call replaces
+\(a_S+b_S\) by \(a_S+s_ib_S\). Each certificate matrix is the Gram matrix of
+the vectors \((a_S,b_S)\) ordered by subset mask, in one of two admissible
+real-symmetric positive semidefinite forms:
+\begin{equation}
+ H_{\rm sign}=\begin{pmatrix}P&0\\0&Q\end{pmatrix}\succeq0,\qquad
+ H_{\rm rot}=\begin{pmatrix}P&W\\-W&P\end{pmatrix}\succeq0,
+ \label{eq:x4-blocks}
+\end{equation}
+with \(W^\top=-W\). For \(H_{\rm sign}\), \(a_S\) and \(b_S\) are placed in
+the \(+1\) and \(-1\) eigenspaces of \(X_4\). For \(H_{\rm rot}\), the real
+map \(Ja_S=b_S\), \(Jb_S=-a_S\) preserves all inner products and satisfies
+\(J^2=-I\) on the real span of \(\{a_S,b_S\}\). Factoring the Hermitian matrix
+\(P+iW=C^\dagger C\) with \(C=R+iI\) embeds \(a_S,b_S\) explicitly into the
+quarter-turn plane \((\ket{u_0},\ket{u_1})\) tensored with workspace:
+\[
+ a_S=\ket{u_1}\otimes R_S-\ket{u_0}\otimes I_S,\qquad
+ b_S=\ket{u_0}\otimes R_S+\ket{u_1}\otimes I_S,
+\]
+for which \((X_4\otimes I)(a_S+b_S)=a_S-b_S\) holds identically.
+
+Summing across the five addresses (with the three bits of \(A\) related by
+coordinate permutation), the pre-query coefficient Gram matrix for call 2 is
+diagonal with entries
+\begin{multline*}
+ \frac{1}{D_0}(185\,493,\,797\,799,\,797\,799,\\
+ 797\,799,\,1\,469\,847,\,199\,071),
+\end{multline*}
+summing to \(1\), which a first call using the \(\pm1\) eigenstates prepares.
+The post-call-2 and pre-call-3 coefficient Gram matrices match identically,
+furnishing a fixed unitary between calls 2 and 3. After call 3, all 32 states
+have squared norm \(1\) and all 512 ordered opposite-answer overlaps vanish
+identically. As an independent physical check, we explicitly factored the
+certificate into \(240\times240\) real orthogonal unitaries \(U_1,U_2\) (5
+addresses \(\times\) 4 target levels \(\times\) 12 workspace states) and
+simulated the literal forward-only circuit
+\(U_b^{(X_4)}U_2U_b^{(X_4)}U_1U_b^{(X_4)}\ket{\psi_0}\) on all 32 inputs,
+recovering every norm to \(4.3\times10^{-15}\) and every opposite-answer
+overlap to \(1.9\times10^{-15}\).
+\end{proof}
+
+\subsection{One-exception variant and extension to every even cyclic shift
+\texorpdfstring{\(d\ge4\)}{d >= 4}}
+
+A single answer reversal suffices for the same 3-versus-4 separation, and the
+advantage extends to every even shift of order at least four using extra target
+levels only on the middle call.
+
+\begin{proposition}[One reversal and all even shifts \(d\ge4\)]
+\label{prop:even-d}
+\emph{(i)} Let \(f_1:\{0,1\}^5\to\{0,1\}\) return \(1\) if the four data bits
+have odd parity or if all five bits are \(0\). Then \(Q_E(f_1;X_2)=4\) while
+\(Q_E(f_1;X_4)=3\).
+
+\emph{(ii)} Both the balanced function \(f\) of Theorem~\ref{thm:balanced-sep}
+and \(f_1\) satisfy \(Q_E(f;V)=Q_E(f_1;V)=3\) for every unitary response \(V\)
+possessing eigenvalues \(+1,-1\) and a unit vector \(\ket{e_0}\) such that
+\(\ket{e_0},V\ket{e_0},V^2\ket{e_0}\) are mutually orthonormal; in particular,
+for every even cyclic shift \(X_d\) with \(d\ge4\).
+\end{proposition}
+
+\begin{proof}
+For (i), label the control by \(0\) and data by \(D=\{1,2,3,4\}\), with
+\(g(s)=\chi_D(s)-2\mathbf{1}[s=z]\) of degree \(5\). In a putative three-call
+XOR protocol, \(Rp_S=p_{D\triangle S}-r\) with \(r=\psi(z)/16\) and \(Rr=-r\),
+forcing \(p_\varnothing=p_{\{0\}}=p_{\{0,i\}}=r\) for all \(i\in D\). Sector
+supports at call 3 confine \(r\) to \(\{*,0\}\), undoing call 3 gives
+\(u_{\{0\}}=r\), and for any pair \(A\subset D\), call-2 orthogonality gives
+\(0=\langle u_{\{0\}},u_A\rangle=\langle r,p_A+p_{A\cup\{0\}}\rangle\). Adding
+this identity for \(A\) and \(D\setminus A\) and using \(Rp_S=p_{D\triangle S}-r\)
+and \((I+R)r=0\) yields
+\[
+ 0=\langle r,\,(I+R)(p_A+p_{A\cup\{0\}})+2r\rangle=2\|r\|^2,
+\]
+a contradiction. Four XOR calls suffice: read \(b_0\); if \(b_0=1\) compute
+data parity in two pair queries; else read \(b_1\); if \(b_1=1\) compute the
+remaining three-bit parity in two calls; if \(b_1=0\), append a known \(0\) bit
+and test weight two on four bits in two calls by applying the isometry
+\(y\mapsto\bigl(\frac12\sum_j y_j,\bigl(\frac12(y_i-y_j)\bigr)_{i<j}\bigr)\) to
+the uniform phase-query state \(y/2\) (if the sum coordinate fires, reject; if
+pair \((i,j)\) fires, one pair-parity call checks whether the other two bits
+differ). For \(X_4\), \texttt{shift-three.json} (\texttt{verify\_shift.py})
+supplies a rational certificate of the form Eq.~\eqref{eq:x4-blocks} with
+normalizer \(15\,360\) and first-call weights
+\((1088,832,3360,3360,3360,3360)/15\,360\). Tellingly, after call 2 the
+certificate gives \(\langle p_{\{0\}},p_A\rangle=1/240\) for all six data pairs
+\(A\)---precisely the inner products that XOR forces to vanish.
+
+For (ii), set \(\ket{e_j}=V^j\ket{e_0}\) (\(j=0,1,2\)). For any even \(d\ge4\),
+taking \(\ket{e_0}=\ket0\) makes \(\ket{e_0},\ket{e_1},\ket{e_2}\) orthogonal.
+Use the \(\pm1\) eigenspaces on calls 1, 2, and 3, plus an orbit block on
+\emph{call 2 only} with orthogonal workspace labels (so \(\ket{e_j}\) need not
+be orthogonal to the \(\pm1\) eigenstates): at address \(i\),
+\[
+ \ket{e_0}\otimes Uq_2+\ket{e_1}\otimes Wq_2
+ \;\longmapsto\;
+ \ket{e_{b_i}}\otimes Uq_2+\ket{e_{1+b_i}}\otimes Wq_2,
+\]
+where \(q_2\) lists characters of degree \(\le1\). The companion certificates
+\texttt{balanceven.json} (normalizer \(8064\), weights
+\((967,1223,1223,1223,1985,1443)/8064\), verified by
+\texttt{verify-balanced-even.py}) and \texttt{even.json} (normalizer
+\(33\,792\), weights \((5536,1760,6624,6624,6624,6624)/33\,792\), verified by
+\texttt{verify-even.py}) pass all integer PSD, Gram-matching, norm, and
+cross-answer checks. Explicit unitary simulation of \texttt{balanceven.json}
+with the literal six-level shift \(X_6\) confirms all 32 norms to
+\(6.7\times10^{-16}\) and all 512 cross-answer overlaps to
+\(9.4\times10^{-16}\).
+\end{proof}
+
+\section{Two Exact Queries for Arbitrary Responses and Minimality of Five Bits}
+\label{sec:two-query}
+
+We now show that Theorem~\ref{thm:balanced-sep} achieves both the smallest
+number of queries and the smallest number of input bits for any strict
+advantage over XOR on a total Boolean function. Introduce an auxiliary
+reference sign \(s_0=1\) so that single-bit readings \(s_i=s_0s_i\) and
+two-bit parities \(s_is_j\) are placed on the same footing. A \emph{pair tree}
+is a deterministic decision tree whose queries read products \(s_is_j\)
+(\(0\le i<j\le N\)).
+
+\begin{theorem}[Exact two-query total functions for arbitrary responses]
+\label{thm:two-query}
+A total Boolean function \(F:\{\pm1\}^N\to\{\pm1\}\) satisfies
+\(Q_E(F;X_2)\le2\) if and only if at least one of the following holds:
+\begin{enumerate}
+\item \(F\) has a pair tree of depth at most \(2\);
+\item for four distinct indices \(a,b,c,d\in\{0,1,\ldots,N\}\), \(F\) is a
+function of the three relative signs \(s_as_d,s_bs_d,s_cs_d\) whose minority
+answer occurs on three of the eight relative inputs.
+\end{enumerate}
+Moreover, if two queries to \emph{any} fixed unitary response \(V\) suffice to
+compute \(F\) exactly, then two XOR queries suffice.
+\end{theorem}
+
+Theorem~\ref{thm:two-query} builds on Li's unquerying and support--branch
+lemmas~\cite{Li2026}, eliminates the reliance on the numerical four-bit SDP
+classification~\cite{MontanaroJozsaMitchison2015} in
+Ref.~\cite{YeYangHuang2024}, and generalizes the exact two-query
+characterization from XOR to all unitary responses \(V\).
+
+\subsection{The lift and unquerying}
+
+Allow \(s_0\in\{\pm1\}\) to vary freely and define the lifted even function
+\(\F(s_0,\ldots,s_N)=F(s_0s_1,\ldots,s_0s_N)\). Define the lifted oracle
+\begin{equation}
+ \Oq(s)=s_0 C_0+\sum_{i=1}^N s_i C_i,
+ \label{eq:lifted-oracle}
+\end{equation}
+where \(C_0=I\otimes(I+V)/2\) (plus \(I\) on any idle sector) and
+\(C_i=P_i\bigl(I\otimes(I-V)/2\bigr)\) with address projector \(P_i\). All
+\(C_i\) are commuting normal operators, and \(\Oq(s)=s_0 U_{b(s)}^{(V)}\) is
+unitary for every \(s\in\{\pm1\}^{N+1}\), so a two-call algorithm running with
+\(\Oq(s)\) multiplies its final state by \(s_0^2=1\) and keeps the exact same
+output states.
+
+Purify an exact two-call protocol and absorb fixed unitaries into the initial
+state \(\phi\), middle unitary \(U\), and answer reflection \(R\). Set
+\begin{gather*}
+ p(s)=U\Oq(s)\phi=\sum_{i=0}^N s_i p_i,\\
+ \psi(s)=\Oq(s)p(s),\qquad R\psi(s)=\F(s)\psi(s).
+\end{gather*}
+Then \(\F(s)=\langle\psi(s),R\psi(s)\rangle\) is even of multilinear degree at
+most \(4\), and \(\|p(s)\|^2=1\) for all \(s\) forces
+\(\operatorname{Re}\langle p_i,p_j\rangle=0\) for \(i\ne j\). Taking the real
+inner product of \(\Oq(s)^*R\psi(s)=\F(s)p(s)\) with \(p_j\) gives
+\(\operatorname{Re}\langle p_j,\Oq(s)^*R\psi(s)\rangle=\F(s)s_j\|p_j\|^2\).
+The left side has degree at most \(3\), yielding Li's unquerying lemma extended
+to arbitrary \(V\):
+\begin{equation}
+ p_j\ne0\quad\Longrightarrow\quad \deg(s_j\F)\le3.
+ \label{eq:unquery}
+\end{equation}
+If \(\F\) contains any quartic terms, let \(H\) be the intersection of their
+index sets. Every \(j\) with \(p_j\ne0\) belongs to \(H\); since
+\(\sum_j\|p_j\|^2=1\), we have \(H\ne\varnothing\).
+
+\subsection{Classifying the Fourier supports}
+
+When \(\F\) has at least one quartic term, write \(a=s_H\) and \(y=s_{H^c}\).
+Because \(p(s)=p(a)\) depends only on \(a\),
+\[
+ \psi(a,y)=c(a)+\sum_{i\notin H} y_i s_i(a),\qquad s_i(a)=C_i p(a).
+\]
+Unit norm for all \(y\) makes \(c(a)\) and all \(s_i(a)\) pairwise
+real-orthogonal with squared norms summing to \(1\). If flipping \(y_i\)
+changes the answer at \(a\), then
+\(0=\operatorname{Re}\langle\psi(a,y),\psi(a,y^{(i)})\rangle=1-2\|s_i(a)\|^2\),
+so \(\|s_i(a)\|^2=1/2\). Thus at most two outside signs can matter at \(a\). If
+two matter, they exhaust the norm, \(c(a)=0\), and flipping both negates
+\(\psi\) and preserves the answer; if only \(i\) matters, flipping \(i\) and
+any other \(j\notin H\) still changes the answer, forcing
+\(1-2(\tfrac12+\|s_j(a)\|^2)=0\) and hence \(s_j(a)=0\). Every branch is
+therefore a signed character \(\tau(a)\prod_{i\in T(a)}y_i\) with
+\(|T(a)|\le2\) and \(T(-a)=T(a)\) by evenness.
+
+\emph{Two or more quartics.} Each quartic \(S\) forces the nonempty branch type
+\(S\setminus H\) somewhere, so \(2\le|H|\le3\). If \(|H|=2\), the two forced
+pair types occupy the two antipodal pairs of \(a\), and \(\tau(-a)=\tau(a)\),
+giving a depth-2 pair tree (query \(a_1a_2\), then the selected outside pair).
+If \(|H|=3\), every forced type is a singleton. No pair type \(y_uy_v\) can
+occur: its coefficient \(h(a)=\mathbb{E}_y[y_uy_v\F(a,y)]\) is even and cannot
+have degree \(2\) (which would create a quartic intersecting \(H\) in at most
+two elements), so \(h(a)\) would be a nonzero constant, contradicting the
+singleton branches. By Subsection~\ref{sec:half-size} below, each occurring
+singleton occupies at least half the assignments to \(H\), i.e., at least two
+of the four antipodal pairs. Hence exactly two singletons occur, each on two
+antipodal pairs. Choosing one representative from each of two antipodal pairs
+and negating one if needed so they differ in a single coordinate shows that
+some product of two \(H\)-signs separates the two cells, and on each cell the
+odd multiplier \(\tau(a)\) equals a signed \(H\)-coordinate, yielding a
+depth-2 pair tree.
+
+\emph{One quartic (\(|H|=4\)).} Again no outside pair can occur (its constant
+coefficient would leave no quartic). If an outside sign \(u\) matters, its
+coefficient \(A(a)=\mathbb{E}_y[u\F(a,y)]\) is odd, cannot have degree \(3\)
+(no second quartic), and takes only values \(0,\pm1\), so \(A\) is a
+homogeneous linear form with half-integer coefficients summing in absolute
+value to at most \(1\). A lone coordinate leaves no quartic; hence up to signs
+\(A=(s_j+s_\ell)/2\), giving \(us_j\) on \(s_j=s_\ell\). No second outside
+variable can matter without eliminating the quartic. On the inactive half
+\(s_j=-s_\ell\), \(\F\) depends on two signs relative to \(s_j\). If it were
+nonconstant and unbalanced, it would have a unique minority point; fixing
+\(s_j=1\) and setting \(u\) to the majority sign of the inactive half would
+leave a three-variable function with a unique minority point, impossible in two
+queries because a single-point amplitude has degree \(3\). Thus the inactive
+half is constant or a signed product, giving a depth-2 pair tree. If no outside
+sign matters, \(\F\) depends only on the three relative signs of \(H\), treated
+in Subsection~\ref{sec:three-rel}.
+
+\emph{No quartic (\(\deg\F\le2\)).} If nonconstant, pick a relevant sign \(u\)
+and write \(\F=uA+C\) with \(A\) homogeneous linear and \(C\) even of degree
+\(\le2\). Either \(A=\pm s_j\) (a single pair product) or, up to signs,
+\(A=(s_j+s_\ell)/2\). Vanishing of \(C\) on \(s_j=s_\ell\) forces
+\(C=c_0(1-s_js_\ell)+(s_j-s_\ell)L\) with \(L\) linear in the remaining signs;
+on \(s_j=-s_\ell\), the affine form \(2c_0+2s_jL\in\{\pm1\}\) is constant or a
+signed literal, giving a depth-2 pair tree.
+
+\subsection{Why a singleton occupies at least half for arbitrary \texorpdfstring{\(V\)}{V}}
+\label{sec:half-size}
+
+Assume \(|H|=3\) with at least two singleton types and no pair type. Fix \(a\)
+of singleton type \(\{i\}\), and let \(\psi_+(a),\psi_-(a)\) be its two
+orthogonal unit final states indexed by answer sign \(\sigma=\pm1\), so
+\(s_i(a)=\pm\frac12(\psi_+(a)-\psi_-(a))\). Define the homogeneous linear form
+on \(\{\pm1\}^3\):
+\begin{equation}
+ g_{i,\sigma}(z)=\langle\psi_\sigma(a),\,C_i p(z)\rangle,\qquad
+ |g_{i,\sigma}(a)|=\tfrac12 .
+\end{equation}
+It vanishes on every other singleton branch \(z\) (since \(s_i(z)=0\)) and on
+every constant branch \(z\) answering \(-\sigma\) (subtracting the two
+orthogonality relations for \(y_i=\pm1\)).
+
+For XOR, \(C_i\) is an orthogonal projection with \(C_ic(a)=0\), so
+\(g_{i,+}=-g_{i,-}\) vanishes on every constant branch; a nonzero linear form
+is nonzero on at least half the cube, proving the claim.
+
+For an \emph{arbitrary} response \(V\), suppose some singleton occupies only
+one of the four antipodal pairs. Because a nonzero homogeneous linear form on
+\(\{\pm1\}^3\) cannot be supported on a single antipodal pair, each
+\(g_{i,\sigma}\) must be nonzero on at least two pairs, forcing at least one
+constant pair of each answer sign \(\sigma=\pm1\). Together with at least two
+singleton pairs, all four antipodal pairs are accounted for: one pair for
+singleton \(i\), one for singleton \(j\), and one constant pair each for
+\(z_+\) and \(z_-\). Any linear form on \(\{\pm1\}^3\) vanishing on two
+antipodal pairs has equal magnitudes on the other two, so
+\begin{equation}
+ |g_{i,\sigma}(z_\sigma)|=\tfrac12 .
+ \label{eq:g-half}
+\end{equation}
+
+At least one singleton \(i\) is a physical address (\(i\ge1\)). If
+\(0\notin H\), then \(s_0(a)=C_0p(a)=0\), forcing \(Vp(a)=-p(a)\) (no idle
+component and only eigenvalue \(-1\)). Then \(c(a)=\sum_{h\in H}a_hP_hp(a)\)
+has \(P_ic(a)=0\), hence \(C_i^*c(a)=0\) and
+\(C_i^*\psi_+(a)=-C_i^*\psi_-(a)\), so \(g_{i,+}=-g_{i,-}\), contradicting
+Eq.~\eqref{eq:g-half} and \(g_{i,-}(z_+)=0\).
+
+Thus \(0\in H\), and both singletons \(i,j\) are physical addresses. Because
+\(\Oq(a,y_\sigma)\) is unitary and commutes with the normal operator \(C_i\),
+\[
+ \|C_i^*\psi_\sigma(a)\|=\|C_i^*p(a)\|=\|C_ip(a)\|=\frac{1}{\sqrt2}.
+\]
+Since \(C_i^*=P_iC_i^*\) lies in address \(i\), Eq.~\eqref{eq:g-half} and
+Cauchy--Schwarz force \(\|P_ip(z_\sigma)\|\ge1/\sqrt2\). The same holds for
+\(j\ne i\); since \(\|p(z_\sigma)\|=1\), equality holds for both, and
+\(q_\sigma:=P_ip(z_\sigma)\) is proportional to \(C_i^*\psi_\sigma(a)\). At
+address \(i\), \(\psi_+(a)\) and \(\psi_-(a)\) differ by applying \(I\) versus
+\(V\) (up to the sign \(a_0\)), so one of \(q_+,q_-\) is proportional to \(V\)
+times the other; rename them \(q,r\) with \(r=\lambda Vq\) (\(|\lambda|=1\)).
+Now take the two constant branches \(z_q,z_r\) (of opposite answers). On branch
+\(z_r\), subtracting the final states for \(y_i=\pm1\) produces \((I-V)r\),
+supported strictly on address \(i\). It must be orthogonal to the address-\(i\)
+components of both \(y_i=\pm1\) states on branch \(z_q\), namely \(q\) and
+\(Vq\) (up to sign). Since \(r=\lambda Vq\), this gives
+\(\langle r,(I-V)r\rangle=0\), hence \(\|(I-V)r\|^2=2\operatorname{Re}\langle r,(I-V)r\rangle=0\),
+so \(Vr=r\) and \(C_ip(z_r)=\frac12(I-V)r=0\), contradicting
+Eq.~\eqref{eq:g-half}. This proves the half-size bound for every \(V\).
+
+\subsection{Three relative bits and explicit minority-triple algorithms}
+\label{sec:three-rel}
+
+When only the four signs in \(H=\{a,b,c,d\}\) matter, relabeling addresses
+turns \(\F\) into a three-bit function of \(s_as_d,s_bs_d,s_cs_d\) (with
+\(s_d\) a global sign). Let \(m\le4\) be the size of the smaller answer class
+on the eight relative inputs:
+\begin{itemize}
+\item \(m=0\) is constant, and \(m=1\) is excluded by the degree-3 single-point
+amplitude bound.
+\item \(m=2\) is an affine line in \(\mathbb{F}_2^3\); among the three nonzero
+normals orthogonal to its direction, at most one has weight \(3\), so two
+independent weight-\(\le2\) parity checks specify it.
+\item \(m=4\) is balanced. Every Fourier coefficient is an integer multiple of
+\(1/2\), so by Parseval at most four are nonzero. Thus some weight-1 or
+weight-2 character has zero correlation with \(F\); querying it splits the
+cube into two balanced two-bit functions, each a signed bit or pair parity.
+\item \(m=3\) cannot be a depth-2 pair tree (whose leaves have probability
+multiples of \(1/4\)), but is two-query XOR solvable~\cite{MontanaroJozsaMitchison2015}.
+\end{itemize}
+For a self-contained proof of \(m=3\), up to permuting and negating the four
+signs modulo global sign flip, the three minority pairs have pairwise Hamming
+distances \((1,1,2)\) (normalize to all-plus and flips of signs 1 and 2) or
+\((2,2,2)\) (the six strings with two minus signs). Call 1 on a uniform
+superposition prepares \(s/2\in\mathbb{R}^4\). An isometry splits this into
+address-\(i\) blocks with Gram matrices \(M_i/16\), where \([v]=vv^\top\):
+\begin{align}
+ M_1=M_2 &= 2[(1,1,-1,-1)^\top]+2[(0,0,1,-1)^\top],\nonumber\\
+ M_3=M_4 &= 2[(1,1,1,1)^\top]+4[(1,-1,0,0)^\top]\nonumber\\
+ &\quad +2[(0,0,1,-1)^\top]
+\end{align}
+for \((1,1,2)\), and
+\(M_i=[(1,1,1,1)^\top]+2\sum_{j<k,\,j,k\ne i}[e_j-e_k]\) for \((2,2,2)\). In
+both cases \(M_i\succeq0\) and \(\sum_{i=1}^4 M_i=16I_4\), and the post-call-2
+overlap \(\sum_i s_is'_i\,s^\top M_is'/64\) vanishes across opposite answers
+(\texttt{verify\_triples.py}). This completes the proof of
+Theorem~\ref{thm:two-query}.
+
+\subsection{Direct enumeration of the 27 exact two-query classes}
+
+A depth-2 pair tree uses at most three pair tests, hence at most six essential
+variables (recovering Li's bound~\cite{Li2026}). Writing \(m=N+1\) for the
+augmented sign vertices and representing each pair product as an edge, a
+balanced cost-2 tree has the form
+\(\frac12(\pm\chi_A\pm\chi_{A\triangle R}\pm\chi_B\pm\chi_{B\triangle R})\)
+with negative sign product; all eight sign patterns on a given four-character
+support are equivalent under input and output flips. Classifying the six
+possible support graphs by how many four-sets occur (0, 1, or 2) and counting
+inequivalent positions of vertex \(0\) yields 18 balanced classes
+(Table~\ref{tab:two-query-classes}). Unbalanced depth-2 trees specify their
+minority by two independent edges (a triangle or two disjoint edges plus their
+four-set, giving 4 classes: \(8\binom m3+24\binom m4\) signed functions). The
+minority-triple family gives \(2\binom83\binom m4=112\binom m4\) functions and
+5 classes (two without \(0\), and three with \(0\) having pairwise cube
+distances \((1,1,2)\), \((1,2,3)\), and \((2,2,2)\)). Thus there are exactly
+\(18+4+5=27\) exact two-query classes, matching the independent script
+\texttt{classify.py} (Table~\ref{tab:two-query-classes}), and the number of
+unordered balanced partitions of \(N\) bits of exact XOR cost \(2\) is
+\(29\binom{N+1}{4}+240\binom{N+1}{5}+180\binom{N+1}{6}\). At \(N=4\), this
+gives \(10\) balanced partitions of cost \(1\), \(385\) of cost \(2\), and
+\(6040\) of cost \(3\), matching Ref.~\cite{Svozil2026AnswerPartitions}
+(\texttt{verify43.py}).
+
+\begin{table}[t]
+\caption{Direct classification of all 27 exact two-query classes of total
+Boolean functions for XOR (and by Theorem~\ref{thm:two-query}, for any unitary
+response \(V\)), grouped by essential bit count \(N\) up to input
+permutations, input negations, and output negation. Here \(m=N+1\) counts the
+augmented sign vertices.}
+\label{tab:two-query-classes}
+\begin{ruledtabular}
+\begin{tabular}{lrrrrrr}
+Family / Support & \(N=2\) & \(3\) & \(4\) & \(5\) & \(6\) & Total\\
+\hline
+Balanced: single 4-set & 0 & 1 & 1 & 0 & 0 & 2\\
+Balanced: 4-cycle & 0 & 1 & 1 & 0 & 0 & 2\\
+Balanced: 3-edge star & 0 & 2 & 1 & 0 & 0 & 3\\
+Balanced: path + disjoint edge & 0 & 0 & 3 & 1 & 0 & 4\\
+Balanced: two 4-sets (adj.) & 0 & 0 & 3 & 1 & 0 & 4\\
+Balanced: two 4-sets (disj.) & 0 & 0 & 0 & 2 & 1 & 3\\
+Unbalanced pair trees & 1 & 2 & 1 & 0 & 0 & 4\\
+Minority triples (\(m=3\)) & 0 & 3 & 2 & 0 & 0 & 5\\
+\hline
+Total exact 2-query classes & 1 & 9 & 12 & 4 & 1 & 27\\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\subsection{Why five bits are necessary}
+
+\begin{corollary}[Simultaneous minimality of Theorem~\ref{thm:balanced-sep}]
+\label{cor:minimal}
+No fixed unitary response \(V\) improves on XOR for any total Boolean function
+of \(N\le4\) bits. Thus five bits and three queries in
+Theorem~\ref{thm:balanced-sep} are simultaneously minimal for a strict
+advantage over XOR on a total Boolean function.
+\end{corollary}
+
+\begin{proof}
+Proposition~\ref{prop:one-query-xor} and Theorem~\ref{thm:two-query} exclude
+any advantage at \(T\le2\) calls. Three XOR calls read any \(N\le3\) bits
+directly. For \(N=4\), let \(M\) be the smaller answer class with
+\(w=|M|\le8\). If \(w=0\), \(F\) is constant. If \(w=1\), every response needs
+\(4\) calls because a nonzero single-point amplitude has degree \(4\). For
+\(2\le w\le8\), we exhibit a single bit or two-bit parity test such that on
+both halves neither answer class is a singleton; each half is a three-bit
+problem with \(m\ne1\), solvable in two further XOR calls by
+Subsection~\ref{sec:three-rel}, giving \(Q_E(F;X_2)\le3\).
+
+Write \(M\) as \(w\) distinct rows in \(\mathbb{F}_2^4\):
+\begin{itemize}
+\item \emph{Even \(w\):} by pigeonhole, two columns have the same column-sum
+parity; their XOR splits \(M\) into two even halves, neither of size \(1\) or
+\(7\).
+\item \emph{\(w=3\):} the two differences from row 1 span a subspace of
+dimension \(\le2\) in \(\mathbb{F}_2^4\), so its annihilator has dimension
+\(\ge2\) and contains a nonzero vector of weight \(\le2\) (the sum of two
+independent vectors of weight \(\ge3\) has weight \(\le2\)). That test is
+constant on \(M\), giving split \((0,3)\).
+\item \emph{\(w=5\) or \(7\):} complement columns so each has more zeros than
+ones. If any column has \(2\) or \(3\) ones, it yields an allowed split.
+Otherwise every column has at most one \(1\); distinctness of the \(w\) rows
+forces two columns to have their ones in distinct rows, and their XOR gives
+split \((2,w-2)\).
+\end{itemize}
+The script \texttt{verify\_minimal.py} independently verifies all 65\,536
+four-bit truth tables (32 singletons and 65\,504 with a valid first test).
+\end{proof}
+
+\section{Odd Cyclic Shifts: Two-Query Classes, Four-Bit Census, Maximal Cost, and General One-Query Deutsch}
+\label{sec:odd-shifts}
+
+We now turn to unitary responses without the eigenvalue \(-1\), exemplified by
+odd cyclic shifts \(X_d\) (\(d\ge3\)). Throughout this section, set
+\begin{equation}
+ v=\tfrac12\|I-V\|,\qquad c=\sqrt{1-v^2}.
+ \label{eq:v-def}
+\end{equation}
+For an odd cyclic shift \(X_d\), the eigenvalues closest to \(-1\) are
+\(e^{\pm i(\pi-\pi/d)}\), giving \(v=\cos(\pi/(2d))\) and
+\(c=\sin(\pi/(2d))\) (for \(X_3\), \(v=\sqrt3/2\) and \(c=1/2\)).
+
+\subsection{Exact two-query total functions when \texorpdfstring{\(-1\notin\operatorname{spec}V\)}{-1 not in spec(V)}}
+
+Define two balanced four-bit functions:
+\begin{align}
+ \su(s) &= \tfrac12(1+s_1s_2)s_3+\tfrac12(1-s_1s_2)s_4,\\
+ \pa(s) &= \tfrac12(1+s_3)s_1s_2+\tfrac12(1-s_3)s_4.
+\end{align}
+Here \(\su\) uses the parity \(s_1s_2\) to select between \(s_3\) and \(s_4\),
+while \(\pa\) uses the bit \(s_3\) to select between \(s_1s_2\) and \(s_4\).
+
+\begin{theorem}[Two-query class without eigenvalue \(-1\)]
+\label{thm:odd-two}
+Suppose \(-1\notin\operatorname{spec}V\) (so \(v<1\)). If a total Boolean
+function \(F\) with at least four essential bits satisfies \(Q_E(F;V)\le2\),
+then \(v^2\ge3/4\) and \(F\) is equivalent to \(\su\) or \(\pa\) up to input
+permutations and input/output negations.
+
+Conversely, if \(v^2\ge3/4\) and \(1,e^{\pm2i\arcsin v}\in\operatorname{spec}V\),
+then \(\su\), \(\pa\), and all their equivalents have exact cost \(2\), and
+every function on at most three bits of XOR cost at most \(2\) also has exact
+cost at most \(2\) for \(V\).
+\end{theorem}
+
+\begin{proof}
+\emph{Reduction of the candidate list.} Because \(-1\notin\operatorname{spec}V\),
+the principal square root \(V^{1/2}\) has eigenvalues \(e^{i\theta/2}\) with
+\(\theta\in(-\pi,\pi)\). Applying \(V^{-1/2}\) after each call turns the query
+into \(C+\sum_i s_iB_i\), where \(C=(V^{-1/2}+V^{1/2})/2\),
+\(B=(V^{-1/2}-V^{1/2})/2\), and \(B_i=P_iB\) (with \(C=I,B=0\) on any idle
+sector). Then \(C\ge cI>0\) is positive definite and invertible, \(B\) is
+skew-adjoint, \(C^2-B^2=I\), and \(\|B\|=v<1\). Input negations simply flip
+individual signs of \(B_i\).
+
+Write \(p(s)=q+\sum_i s_ir_i\) before call 2, \(\psi(s)=(C+\sum_i s_iB_i)p(s)\)
+after it, and \(R\psi=F\psi\). Since \(\|q\|^2\ge c^2>0\) from call 1, the
+reference index \(0\) belongs to the quartic intersection \(H\) of
+Theorem~\ref{thm:two-query} whenever \(\F\) has a quartic; hence \(F\) has no
+ordinary degree-4 term. Checking the 27 classes of Theorem~\ref{thm:two-query}
+(\texttt{classify.py}) rules out every unbalanced class on \(\ge4\) essential
+bits (each has a degree-4 term) and leaves precisely six balanced classes,
+identified by their smallest integer truth-table ID (bit \(k\) recording input
+\(k\)) and Fourier polynomial \(2F\) (writing \(123=s_1s_2s_3\)):
+\begin{center}
+\small
+\begin{tabular}{rll}
+\toprule
+ID & \(2F\) & Status\\
+\midrule
+1695 & \(-3+123-4-124\) & \(\su\) up to signs\\
+1782 & \(12+123-4+34\) & \(\pa\) up to signs\\
+6030 & \(-3+123+14+24\) & excluded below\\
+7128 & \(-12+13+24+34\) & excluded below\\
+7140 & \(24+124+34-134\) & excluded below\\
+116848134 & \(12+123+45-345\) & excluded below\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\emph{Excluding four candidates.} On any branch obtained by fixing the physical
+signs in \(H\), a pair type in two outside signs requires their squared
+coefficients to sum to \(1\), impossible since
+\(\sum_i\|B_ip\|^2\le v^2<1\). This immediately eliminates ID~116848134, where
+\(H=\{0,3\}\) and fixing \(s_3\) selects one of two outside pairs.
+
+For any \(H=\{0,1,2,3\}\), write \(p=q+s_1r_1+s_2r_2+s_3r_3\),
+\(\psi=u+s_4w\) with \(w=B_4p\), and \(P_4u=CP_4p\). When the answer on fixed
+\((s_1,s_2,s_3)\) is \(F=\tau s_4\) (\(\tau=\pm1\)), comparing \(s_4\)
+coefficients in \(R\psi=F\psi\) gives \(u=\tau Rw\) and hence
+\begin{equation}
+ CP_4p=\tau P_4RB_4p ;
+ \label{eq:repair-key}
+\end{equation}
+when \(F\) is independent of \(s_4\), comparison instead gives \(Rw=Fw\).
+
+\begin{itemize}
+\item \emph{ID~6030:} Here \(H=\{0,1,2,3\}\); on \(s_1=s_2=\tau\) the answer is
+\(\tau s_4\), while on \(s_1=-s_2\) it is \(-s_3\). Comparing \(s_3\)
+coefficients in Eq.~\eqref{eq:repair-key} gives \(CP_4r_3=\tau P_4RB_4r_3\) for
+both \(\tau=+1\) and \(\tau=-1\). Adding gives \(CP_4r_3=0\), hence
+\(P_4r_3=0\) by invertibility of \(C\), so \(w=B_4p\) is independent of
+\(s_3\). On \(s_1=-s_2\), \(Rw=-s_3w\) then holds for both signs of \(s_3\)
+with the same \(w\), forcing \(w=0\). Affine dependence on \((s_1,s_2)\)
+therefore makes \(w=\tau v_0\) on \(s_1=s_2=\tau\) for fixed \(v_0\ne0\) (since
+\(u=\tau Rw=Rv_0\) has norm \(1/\sqrt2\)). Then \(CP_4p=P_4Rv_0\) is
+independent of \(\tau\), so \(P_4p\) and \(w=B_4P_4p\) are independent of
+\(\tau\), a contradiction.
+\item \emph{ID~7140:} Here \(H=\{0,1,4\}\); \(s_1=+1\) gives singleton \(s_2s_4\)
+and \(s_1=-1\) gives singleton \(s_3s_4\). By Sec.~\ref{sec:two-query}\,B,
+\(B_2p=0\) on \(s_1=-1\), so on \(s_1=+1\) we have \(B_2p=w\ne0\) independent
+of \(s_4\), and \(u=s_4Rw\). Projecting onto address 2 gives
+\(CP_2p=s_4P_2Rw\). Here \(P_2Rw\ne0\) (else invertibility of \(C\) gives
+\(P_2p=0\) and \(w=0\)), so \(P_2p\) and hence \(B_2p\) change sign with
+\(s_4\), contradicting \(B_2p=w\).
+\item \emph{ID~7128:} \(F\) is even under \(s\mapsto-s\). The odd part
+\(\psi_{\rm odd}=\sum_{i=1}^4 s_it_i\) satisfies \(R\psi_{\rm odd}=F\psi_{\rm odd}\).
+Vanishing of the four cubic coefficients on the right gives
+\(-t_3+t_2=0\), \(t_3+t_2=0\), \(-t_4+t_1=0\), \(t_4+t_1=0\), so
+\(0=t_i=Cr_i+B_iq\). Invertibility of \(C\) forces each \(r_i\) to be supported
+on address \(i\), killing all quadratic terms \(B_ir_j+B_jr_i\) as well and
+leaving a constant state.
+\end{itemize}
+
+\emph{Necessary angle \(v^2\ge3/4\) for \(\su\).} Here \(H=\{0,1,2\}\), so
+\(p=q+s_1r_1+s_2r_2\). The singleton branches on \(s_1=\pm s_2\) force
+\(B_3p=0\) on \(s_1=-s_2\) and \(B_4p=0\) on \(s_1=s_2\); on each active cell
+the nonzero vector is \(s_1\) times a fixed vector of norm \(1/\sqrt2\). The
+\((s_3,s_4)\)-free term \(u(s_1,s_2)\) equals \(R\) times the active vector, so
+its average over \((s_1,s_2)\) vanishes:
+\[
+ Cq+B_1r_1+B_2r_2=0.
+\]
+Hence \(q\) is supported on addresses 1 and 2. Writing
+\(L=\|P_1r_1\|^2+\|P_2r_2\|^2\), we get \(c^2\|q\|^2\le\|Cq\|^2\le v^2L\).
+Averaging \(\|p\|^2=1\) over \((s_1,s_2)\) and noting that the active address
+among 3 and 4 always carries squared norm at least \(1/(2v^2)\) yields
+\(\|q\|^2+L\le 1-1/(2v^2)\). Combining with \(\|q\|^2\ge c^2=1-v^2\) from call
+1 gives \(1-v^2\le\|q\|^2\le v^2-1/2\), i.e., \(v^2\ge3/4\).
+
+\emph{Necessary angle \(v^2\ge3/4\) for \(\pa\).} Here \(H=\{0,1,2,3\}\). On
+\(s_3=1\), \(F=s_1s_2\). Write \(w=B_4p=a+s_1v_1+s_2v_2\) on \(s_3=1\), with
+\(a=B_4(q+r_3)\) and \(v_i=B_4r_i\). Comparing coefficients in \(Rw=s_1s_2w\)
+gives \(a=0\), \(Rv_1=v_2\), and \(Rv_2=v_1\). On \(s_3=-1\), \(F=s_4\);
+comparing \(s_1\) and \(s_2\) coefficients in Eq.~\eqref{eq:repair-key} gives
+\(CP_4r_1=P_4Rv_1=v_2=B_4P_4r_2\) and \(CP_4r_2=v_1=B_4P_4r_1\). Adding and
+subtracting yields
+\[
+ (C-B_4)P_4(r_1+r_2)=0,\qquad (C+B_4)P_4(r_1-r_2)=0.
+\]
+On address 4, both \(C+B_4=V^{-1/2}\) and \(C-B_4=V^{1/2}\) are unitary, so
+\(P_4r_1=P_4r_2=0\) and \(v_1=v_2=0\). Hence \(w=0\) on \(s_3=1\), while on
+\(s_3=-1\) we have \(w=B_4(q-r_3)\) and \(u=Rw\), independent of \(s_1,s_2\).
+
+Since \(\psi|_{s_3=-1}\) is independent of \(s_1,s_2\) and the second call is
+invertible at every address, each \(r_i\) (\(i=1,2\)) must be supported at
+address \(i\). On \(s_3=1\), \(\psi\) is therefore affine in \(s_1,s_2\) and
+independent of \(s_4\); exact parity forces zero constant term and linear
+coefficients \(t_1,t_2\) of squared norm \(1/2\) each (supported on addresses 1
+and 2). At address \(i\in\{1,2\}\), set \(\alpha_i=P_i(q+r_3)\),
+\(\beta_i=P_i(q-r_3)\), and \(T_i=C^{-1}B_i\) (with \(\|T_i\|\le v/c\)).
+Vanishing of the \(s_i\) term on \(s_3=-1\) and of the constant term on
+\(s_3=1\) gives \(r_i=-T_i\beta_i\) and \(\alpha_i=-T_ir_i\). The constant
+component \(d_i=C\beta_i+B_ir_i\) on \(s_3=-1\) and \(t_i=Cr_i+B_i\alpha_i\) on
+\(s_3=1\) then satisfy \(t_i=-T_id_i\), forcing
+\(\|d_1\|^2+\|d_2\|^2\ge (c^2/v^2)(\tfrac12+\tfrac12)=c^2/v^2\). Address 4 on
+\(s_3=-1\) has \(\|B_4p\|^2=1/2\), contributing at least \(c^2/(2v^2)\) more to
+\(\|u\|^2=1/2\). Hence \(1/2\ge 3c^2/(2v^2)=3(1-v^2)/(2v^2)\), proving
+\(v^2\ge3/4\).
+
+\emph{Explicit algorithms for \(v^2\ge3/4\).} When
+\(1,e^{\pm2i\arcsin v}\in\operatorname{spec}V\), the adjusted call acts as
+\(cI+vs_iJ\) on a real plane (with \(J^2=-I\)) at each address \(i\), and as
+\(I\) on an idle unit vector \(u_*\). Pick unit vectors \(u_i\) in the active
+planes at addresses \(i\), and set
+\begin{align*}
+ a&=\frac{1}{\sqrt2\,v}, & h&=\sqrt{\frac{1-a^2}{2}},\\
+ d&=\sqrt{2-\frac{3}{2v^2}}, & \delta_\pm&=\frac{1\pm s_3}{2}.
+\end{align*}
+Prepare the following pre-call-2 states (both have mutually orthogonal
+coefficients, squared norm \(1\), and constant squared weight \(v^2-1/2\), so
+call 1 with address weights \(w_i/v^2\) and idle remainder
+\(1-(3/2-v^2)/v^2\ge0\) prepares them up to a fixed isometry):
+\begin{align}
+ p_{\su} &= h\sum_{i=1,2}(cs_iu_i-vJu_i)\nonumber\\
+ &\quad +\tfrac a2\bigl((s_1+s_2)u_3+(s_1-s_2)u_4\bigr),\\
+ p_{\pa} &= a\sum_{i=1,2}\bigl((c^2\delta_--v^2\delta_+)u_i-vcs_iJu_i\bigr)\nonumber\\
+ &\quad +\delta_-(au_4+du_*).
+\end{align}
+After call 2, \(p_{\su}\) becomes (up to a common sign)
+\(h(u_1+s_1s_2u_2)+acu_k+avs_kJu_k\) where \(k=3\) if \(s_1s_2=1\) and \(k=4\)
+otherwise; \(p_{\pa}\) becomes \(-av(s_1Ju_1+s_2Ju_2)\) on \(s_3=1\) and
+\(ac(u_1+u_2+u_4)+du_*+avs_4Ju_4\) on \(s_3=-1\). In both cases the two answer
+subspaces are mutually orthogonal (verified symbolically across all 16 inputs).
+
+\emph{Two and three bits.} Since \(v^2\ge3/4\), the convex combination of
+\(1\) and \(e^{\pm2i\arcsin v}\) contains \(0\), so one call reads any single
+bit exactly~\cite{Svozil2026AnswerPartitions}. For \(v<1\), two-bit parity
+requires two calls (classical tree). Of the nine three-bit classes of XOR cost
+2 (Table~\ref{tab:two-query-classes}), ID~27 (selector) has a classical depth-2
+tree; for the other eight (IDs 6, 7, 22, 23, 24, 25, 30, 105),
+\texttt{check\_three.py} supplies exact integer Gram matrices \(D,A_i,L_i,W_i\)
+parameterized by \(t=c^2/v^2\in[0,1/3]\) with \(Q_i=A_i+tL_i\),
+\(E=D-\sum_i Q_i\succeq0\), and \(K_i=Q_i+i\sqrt t\,W_i\succeq0\), verifying
+all 60 principal minors over \(t\in[0,1/3]\) via the substitution
+\(t=u/(3+3u)\) and checking all 64 ordered input pairs exactly.
+\end{proof}
+
+Combining the two 2-bit classes (AND, parity), nine 3-bit classes, and two
+4-bit classes (\(\su,\pa\)) shows that every odd cyclic shift \(X_d\)
+(\(d\ge3\)) admits \emph{exactly 13 classes} of total Boolean functions of exact
+cost 2, all depending on at most four bits. Including dummy bits, the number of
+unordered balanced \(N\)-bit partitions of exact cost 2 for any odd \(X_d\)
+(\(d\ge3\)) is
+\begin{equation}
+ \binom N2+29\binom N3+72\binom N4,
+\end{equation}
+which equals \(194\) at \(N=4\) (compared with \(385\) for XOR).
+
+\subsection{Complete four-bit census for all cyclic shifts}
+
+\begin{theorem}[Four-bit census for every cyclic shift]
+\label{thm:four-bit-census}
+For every cyclic response \(X_d\) with \(d\ge2\), every total four-bit Boolean
+function without a singleton answer class satisfies \(Q_E(f;X_d)\le3\);
+singleton functions satisfy \(Q_E(f;X_d)=4\). In particular, for every odd
+\(d\ge3\), the 6435 balanced four-bit answer partitions split into 4 of cost 1,
+194 of cost 2, and 6237 of cost 3 (giving 4733 partitions with a strict quantum
+advantage, versus 4847 for XOR).
+\end{theorem}
+
+\begin{proof}
+Singleton classes require 4 calls by the degree-4 amplitude bound. By
+Theorem~\ref{thm:odd-two}, every three-bit function without a singleton class
+(\(240=256-16\) truth tables) costs at most \(2\) calls for every \(X_d\). Thus
+reading a single bit suffices whenever neither face of that bit contains a
+singleton answer class.
+
+Suppose no bit gives such a split, and let the smaller class \(M\) have
+\(2\le m\le8\) rows in \(\mathbb{F}_2^4\). Complementing columns so each has at
+most one \(1\) forces \(m-1\le4\) (at most one all-zero row), immediately
+covering all balanced functions (\(m=8\)). For \(2\le m\le5\), every column has
+exactly one \(1\), so nonempty row supports partition \(\{1,2,3,4\}\). This
+leaves precisely seven orbits (688 truth tables total):
+IDs~384 (\(m=2\), \(\{0,15\}\)), 280 (\(m=3\), \(\{3,4,8\}\)), 385 (\(m=3\),
+\(\{0,1,15\}\)), 386 (\(m=3\), \(\{0,3,15\}\)), 278 (\(m=4\),
+\(\{1,2,4,8\}\)), 281 (\(m=4\), \(\{0,3,4,8\}\)), and 279 (\(m=5\),
+\(\{0,1,2,4,8\}\)). For all seven orbits, \texttt{four-certificates.json} and
+\texttt{verify\_four.py} provide exact three-call integer Gram certificates
+valid uniformly on \(t=c^2/v^2\in[0,1/3]\) (covering every odd \(d\ge3\) and,
+at \(t=0\), even \(d\)), checking positivity of every idle block
+\(E_0+tE_1+t^2E_2\) and active block \(A+tB+i\sqrt t\,W\) via exact
+characteristic-polynomial interpolation and nonnegative coefficients in
+\(t=u/(3+3u)\), along with first-call preparation, stage matching, norms, and
+zero cross-answer overlaps.
+\end{proof}
+
+Table~\ref{tab:four-bit-census} summarizes the complete exact classification of
+all 65\,536 total and 12\,870 signed balanced four-bit functions for even and
+odd cyclic shifts.
+
+\begin{table}[t]
+\caption{Exact query complexity counts for all four-bit total Boolean functions
+(with output labels distinguished; divide balanced counts by \(2\) for
+unordered answer partitions) under even versus odd cyclic shifts \(X_d\)
+(\(d\ge2\)).}
+\label{tab:four-bit-census}
+\begin{ruledtabular}
+\begin{tabular}{llrrrrrr}
+Family & Order \(d\) & \(Q=0\) & \(1\) & \(2\) & \(3\) & \(4\) & Total\\
+\hline
+All & even & 2 & 20 & 1530 & 63\,952 & 32 & 65\,536\\
+    & odd  & 2 &  8 & 1012 & 64\,482 & 32 & 65\,536\\
+\hline
+Balanced & even & 0 & 20 & 770 & 12\,080 & 0 & 12\,870\\
+         & odd  & 0 &  8 & 388 & 12\,474 & 0 & 12\,870\\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\subsection{Which \texorpdfstring{\(N\)}{N}-bit functions require all \texorpdfstring{\(N\)}{N} queries?}
+
+Ambainis, Gruska, and Zheng~\cite{AmbainisGruskaZheng2015} proved that for XOR,
+an \(N\)-bit total Boolean function requires all \(N\) exact queries if and
+only if one answer class is a singleton. This extends to every cyclic shift:
+
+\begin{theorem}[Maximal-cost criterion for all cyclic shifts]
+\label{thm:maximal-cost}
+For every \(N\ge3\) and every cyclic order \(d\ge2\), a total Boolean function
+\(f:\{0,1\}^N\to\{0,1\}\) satisfies \(Q_E(f;X_d)=N\) if and only if one of its
+answer classes has size \(1\).
+\end{theorem}
+
+\begin{proof}
+A singleton class requires \(N\) queries because any nonzero amplitude
+supported on a single vertex has multilinear degree \(N\). Conversely, suppose
+both classes have size at least \(2\).
+
+\emph{Local pair-identification lemma.} Let \(S\subset\{0,1\}^r\) have
+\(|S|=3\), or let \(r=3\) and \(S=\{000,100,010,001\}\). If membership in \(S\)
+is decidable in \(r-1\) calls to \(X_d\), then in \(r-1\) calls we can either
+reject (\(b\notin S\)) or output a two-element subset of \(S\) containing
+\(b\). Indeed, since \(X_d\) is real, store real and imaginary parts separately
+to obtain real final states \(\psi(a)\); for \(|S|=4\), first symmetrize over
+all \(6\) bit permutations coherently with orthogonal labels. Define
+\(q_a=(-1)^{|a|}\psi(a)\) for \(a\in S\). Because \(\psi\) has degree at most
+\(r-1\), its top Walsh coefficient vanishes; projecting onto the accepting span
+yields \(\sum_{a\in S}q_a=0\). For \(|S|=3\), unit length forces all pairwise
+inner products to equal \(-1/2\); for \(|S|=4\), permutation symmetry makes all
+inner products with \(q_{000}\) equal and all others equal, and
+\(\sum_{a\in S}q_a=0\) forces all six pairwise inner products to equal
+\(-1/3\). Fixing an order on \(S\), the vectors
+\[
+ w_a=\frac{1}{\sqrt{|S|-1}}
+ \Bigl(\sum_{b>a}\ket{a,b}-\sum_{b<a}\ket{b,a}\Bigr)
+\]
+have the exact same Gram matrix, so a fixed isometry maps \(q_a\mapsto w_a\)
+(ignoring the sign \((-1)^{|a|}\)), and measuring the unordered pair label
+\(\{a,b\}\) proves the lemma.
+
+\emph{Induction on \(N\).} Base cases \(N=3,4\) hold by
+Theorems~\ref{thm:odd-two} and~\ref{thm:four-bit-census}. For \(N\ge5\), let
+\(M\) be the smaller class with \(2\le m\le2^{N-1}\). If some bit leaves no
+singleton on either face, read it (1 call) and apply induction (\(N-2\) calls).
+Otherwise, every column has a face with \(1\) or \(2^{N-1}-1\) rows of \(M\);
+since \(m\le2^{N-1}\), complementing columns gives at most one \(1\) per column,
+hence \(m\le N+1<2^{N-1}-1\). Thus every column has \emph{exact} weight \(1\),
+and the nonempty row supports of \(M\) are pairwise disjoint and partition
+\([N]\).
+
+If some support has size at least \(3\), then \(m\le(N-2)+1=N-1\). Test
+equality of three bits in that support in \(2\) calls (3-bit base case). If
+unequal, reject; if equal, retain one representative bit, leaving \(N-2\ge3\)
+free bits on which \(M\) has \(m\) distinct rows with
+\(2^{N-2}-m\ge2^{N-2}-(N-1)\ge4\ge2\), and apply induction in \(N-3\) calls
+(\(N-1\) total).
+
+Otherwise all supports have size \(1\) or \(2\). Choose complete supports
+totaling \(r=3\) bits (one singleton and one pair, or three singletons) if a
+singleton exists, or \(r=4\) bits (two pairs, when \(N\ge6\) is even)
+otherwise. Because \(N-r\ge1\), unchosen supports contribute \(0^r\), so the
+local patterns of \(M\) on those \(r\) bits form a set \(S\) of size \(3\) or
+\(4\) decidable in \(r-1\) calls by the base cases. Apply the local pair test
+in \(r-1\) calls. If it outputs two nonzero patterns, accept \(M\) iff all
+\(N-r\) remaining bits are zero (\(N-1\) calls total). If it outputs
+\(\{0^r,u\}\), collapse \(u\)'s support to one representative bit, leaving
+\(k=N-r+1\ge3\) free bits on which the surviving class has between \(2\) and
+\(k+1\le 2^k-4\) members; induction uses at most \(k-1=N-r\) further calls,
+for \(N-1\) calls total.
+\end{proof}
+
+\subsection{One-query Deutsch optima for an arbitrary unitary response}
+
+Extending Proposition~5 of Ref.~\cite{Svozil2026AnswerPartitions} from odd
+cyclic shifts to an arbitrary fixed unitary \(V\) (with two addresses and no
+added null address) clarifies what spectral geometry governs bounded-error
+one-query discrimination. Let \(K=\operatorname{conv}(\operatorname{spec}V)\),
+and for \(z=x+iy\in K\) with \(-1<x<1\), put
+\[
+ A=\frac{1+x}{2},\qquad B=\frac{1-x}{2},\qquad \eta=\frac{y^2}{1-x^2}\in[0,1].
+\]
+
+\begin{proposition}[General one-query Deutsch optima]
+\label{prop:gen-deutsch}
+With one call to \(U_b^{(V)}\) on two bits (allowing arbitrary entanglement
+with a reference), the optimal worst-case unambiguous (zero-error conclusive)
+probability and forced-answer success probability for Deutsch's problem are
+\(\max_{z\in K}U(z)\) and \(\max_{z\in K}P(z)\), where
+\begin{equation}
+ U(z)=B(1-\eta)=\frac{1-|z|^2}{2(1+x)},\qquad P(z)=1-At_*,
+ \label{eq:gen-deutsch}
+\end{equation}
+with \(t_*=1/2\) if \(\eta\le1/2\), and otherwise \(t_*\) the unique root in
+\((1/2,\eta)\) of
+\begin{equation}
+ 2At_*+B\bigl(\sqrt{\eta t_*}+\sqrt{(1-\eta)(1-t_*)}\bigr)^2=1 .
+ \label{eq:tstar}
+\end{equation}
+(At \(z=-1\), \(U=P=1\); at \(z=1\), \(U=0,P=1/2\).) Equivalently, worst-case
+unambiguous success \(\ge p\) holds iff \(K\) meets the closed disk
+\(|z+p|\le1-p\), and forced-answer success \(\ge p\) holds iff there exist
+\(z\in K\) and \(w\in\mathbb{C}\) with \(|w|\le p\),
+\(\operatorname{Re}w\le2-3p\), and \(|z-w|\le1-p\).
+\end{proposition}
+
+\begin{proof}
+Symmetrizing any probe \(\ket0 u_0+\ket1 u_1\) coherently over the two
+address permutations yields the same output Gram matrix as \(\ket+ u\) with
+\(u=u_0\oplus u_1\) and \(z=\langle u,(V\otimes I)u\rangle\in K\); conversely
+every \(z\in K\) is achieved by spectral weights. Setting
+\(s=(u+Wu)/2\) and \(r=(u-Wu)/2\) (where \(W=V\otimes I\)), the constant and
+balanced output states are \(\ket+(s\pm r)\) and \(\ket+s\pm\ket-r\), with
+\(\|s\|^2=A\), \(\|r\|^2=B\), and \(\langle s,r\rangle=-iy/2\) (squared
+normalized overlap \(\eta\)).
+
+For unambiguous discrimination, any constant-declaring effect must annihilate
+\(\ket+s\), bounding success on constant inputs by \(\|(I-P_s)r\|^2=B(1-\eta)\le B\),
+which is attained by projecting onto \(s^\perp\) in the \(\ket+\) sector and
+declaring balanced on \(\ket-\). Rearranging \((1-|z|^2)/(2(1+x))\ge p\) gives
+\(|z+p|\le1-p\).
+
+For forced answers, averaging within each class produces block-diagonal states
+in \(\{\ket+,\ket-\}\); declaring balanced on \(\ket-\) and using effect \(E\)
+for constant on \(\ket+\) gives class averages \(At+Bh\) (constant) and
+\(1-At\) (balanced), where \(t=\langle s,Es\rangle/A\) and
+\(h=\langle r,Er\rangle/B\). Applying Cauchy--Schwarz to \(E\) and \(I-E\) in
+\(\langle s,r\rangle\) yields \(\sqrt\eta\le\sqrt{th}+\sqrt{(1-t)(1-h)}\), so
+\(h\le(\sqrt{\eta t}+\sqrt{(1-\eta)(1-t)})^2\) for \(t\le\eta\) (attained by
+a real rank-1 projector in coordinates where \(s=\sqrt A\,e_0\) and
+\(r=\pm i\sqrt B(\sqrt\eta e_0+\sqrt{1-\eta}e_1)\), making
+\(\operatorname{Re}\langle s,Er\rangle=0\) so individual inputs match class
+averages), while \(h=1\) is attainable for \(t\ge\eta\). Equating the strictly
+increasing \(At+Bh(t)\) and strictly decreasing \(1-At\) gives \(t_*=1/2\) for
+\(\eta\le1/2\) and Eq.~\eqref{eq:tstar} otherwise. Writing the Gram matrix of
+\((\sqrt E\,s,\sqrt E\,r)\) as \(0\preceq M\preceq G_1(z)\) and scaling \(M\)
+to trace \(p\) yields the complex-plane disk inequalities.
+\end{proof}
+
+In particular, the uniform-prior bound \(\frac12+\|I-V\|^2/8\) of
+Ref.~\cite{Svozil2026AnswerPartitions} is attained in the worst case if and
+only if the leftmost face of \(K\) contains a point \(x+iy\) with
+\(2y^2\le1-x^2\). For odd cyclic shifts \(X_d\), the midpoint of the two
+leftmost eigenvalues gives \(z=-\cos(\pi/d)\) (\(\eta=0\)), recovering
+\(U=(1+\cos(\pi/d))/2\) and \(P=(3+\cos(\pi/d))/4\). By contrast, the scalar
+response \(V=e^{2\pi i/3}I\) has the exact same operator distance
+\(\|I-V\|=\sqrt3\) as \(X_3\), yet its sole point \(z=-1/2+i\sqrt3/2\) has
+\(A=1/4,\eta=1\), giving \(U=0\) and \(P=4/5<7/8\).
+
+\section{Exact Parity with Odd Cyclic Shifts}
+\label{sec:parity}
+
+We now resolve the second open problem of Ref.~\cite{Svozil2026AnswerPartitions}:
+determining the exact quantum query complexity \(Q_E(\Par_N;X_d)\) of \(N\)-bit
+parity \(\Par_N(b)=\bigoplus_{i=1}^N b_i\) for odd cyclic shifts \(X_d\).
+
+\begin{theorem}[Asymptotic cost of parity for odd cyclic shifts]
+\label{thm:parity-main}
+For the qutrit cyclic shift \(X_3\), write \(Q_N=Q_E(\Par_N;X_3)\). For all
+sufficiently large \(N\),
+\begin{equation}
+ \frac{N}{\sqrt3}+\frac{3}{25}N^{1/3}\;\le\;Q_N\;\le\;
+ \frac{N}{\sqrt3}+N^{1/3}.
+ \label{eq:parity-qutrit}
+\end{equation}
+More generally, for every fixed odd \(d\ge3\),
+\begin{equation}
+ Q_E(\Par_N;X_d)=\frac{N}{2\cos(\pi/(2d))}+\Theta_d(N^{1/3}),
+ \label{eq:parity-odd-d}
+\end{equation}
+whereas for every even \(d\ge2\), \(Q_E(\Par_N;X_d)=\lceil N/2\rceil\).
+\end{theorem}
+
+The lower bound holds for every fixed unitary \(V\) with
+\(0<v=\|I-V\|/2<1\); the upper bound uses \(v\ge\sqrt3/2\) and the presence of
+eigenvalues \(1,e^{\pm2i\arcsin v}\), which hold for every odd cyclic shift
+\(X_d\) (\(d\ge3\)).
+
+\subsection{Fourier levels and the hyperbolic-weight lower bound}
+
+Purify a \(T\)-call algorithm (padding shorter branches with an idle sector if
+needed) and expand its state after \(t\) queries in Walsh characters:
+\[
+ \psi_t(s)=\sum_{S\subseteq[N]}a_{t,S}\chi_S(s),\qquad
+ p_{t,k}=\sum_{|S|=k}\|a_{t,S}\|^2,
+\]
+with \(\sum_k p_{t,k}=1\) by Parseval, \(p_{0,0}=1\), and each \(p_{t,k}\)
+preserved by input-independent unitaries. At time \(T\), exactness gives an
+involution \(R\) acting as \(+1\) on even parity and \(-1\) on odd parity, so
+\(R\psi_T(s)=\chi_{[N]}(s)\psi_T(s)\), whence
+\(\|a_{T,S}\|=\|a_{T,S^c}\|\) and
+\begin{equation}
+ p_{T,k}=p_{T,N-k}\qquad(0\le k\le N).
+ \label{eq:parity-sym}
+\end{equation}
+
+Within a single query, at address \(i\) and target eigenvalue \(\lambda\), the
+oracle couples the pair of coefficients \((a_{t,S},a_{t,S\cup\{i\}})\)
+(\(i\notin S\)) by the \(2\times2\) unitary
+\begin{equation}
+ U=\tfrac12\begin{pmatrix}1+\lambda&1-\lambda\\1-\lambda&1+\lambda\end{pmatrix}.
+ \label{eq:pair-U}
+\end{equation}
+As in Ref.~\cite{Svozil2026AnswerPartitions}, tracking the mean level
+\(L_t=\sum_k k\,p_{t,k}\) immediately gives \(L_1\le v^2\) and
+\(L_{t+1}-L_t\le v\), hence
+\(T\ge\lceil1+(N/2-v^2)/v\rceil\) (matching Belovs's general adversary rate
+\(N/(2v)\)~\cite{Belovs2015}).
+
+To capture the \(\Omega(N^{1/3})\) boundary cost, assign a real weight
+\(f(k)\) to level \(k\) after a call and \(g(k)\) before it. If on every
+adjacent pair \((k,k+1)\) and every eigenvalue \(\lambda\) with
+\(\gamma=|1-\lambda|/2\le v\),
+\begin{equation}
+ \diag(g(k),g(k+1))-U^\dagger\diag(f(k),f(k+1))U\succeq0,
+ \label{eq:weight-psd}
+\end{equation}
+then the expected weight \(\sum_k p_{t,k}f(k)\) cannot exceed
+\(\sum_k p_{t-1,k}g(k)\) (and an idle block \(U=I\) satisfies
+Eq.~\eqref{eq:weight-psd} whenever \(g\ge f\)).
+
+Fix \(a>0\) and set
+\begin{gather*}
+ b=\operatorname{arsinh}(v\sinh a),\qquad p=\frac{b}{a},\qquad
+ q=\frac{v\cosh b}{\cosh a},\\
+ f(x)=x+\frac{\sinh(2ax)}{\sinh(2a)}.
+\end{gather*}
+Take \(f(k+r)\) after a call and \(g(k+r)=f(k+r+p)-(p-q)\) before it (for any
+real shift \(r\)). Abbreviating \(f_j=f(x+j)\) and \(g_j=g(x+j)\) at
+\(x=k+r\), direct expansion of Eq.~\eqref{eq:weight-psd} gives lower-right
+entry \(g_1-f_1+\gamma^2(f_1-f_0)\) and determinant
+\[
+ (g_0-f_0)(g_1-f_1)-\gamma^2(f_1-f_0)(g_1-g_0).
+\]
+Setting \(y=2ax+a+b\) and using \(\sinh b=v\sinh a\) yields
+\begin{align}
+ g_j-f_j &= \frac{v}{\cosh a}\bigl(\cosh b+\cosh(y+(2j-1)a)\bigr)>0,\\
+ f_1-f_0 &= 1+\frac{\cosh(y-b)}{\cosh a}>0,\\
+ g_1-g_0 &= 1+\frac{\cosh(y+b)}{\cosh a}>0.
+\end{align}
+Because
+\((\cosh b+\cosh(y-a))(\cosh b+\cosh(y+a))=(\cosh a+\cosh(y-b))(\cosh a+\cosh(y+b))\),
+the determinant vanishes identically at \(\gamma=v\) and is nonnegative for all
+\(\gamma\le v\), while the lower-right entry is strictly positive. Thus
+Eq.~\eqref{eq:weight-psd} holds everywhere. At time \(T\), taking \(r=-N/2\)
+gives expected weight \(\sum_k p_{T,k}f(k-N/2)=0\) by oddness of \(f\) and
+Eq.~\eqref{eq:parity-sym}. Iterating backward \(T\) steps to \(p_{0,0}=1\)
+forces \(f(Tp-N/2)-T(p-q)\ge0\), i.e., for every \(a>0\),
+\begin{equation}
+ 0\;\le\;Tq-\frac N2+\frac{\sinh\bigl(2a(Tp-N/2)\bigr)}{\sinh(2a)}.
+ \label{eq:sinh-bound}
+\end{equation}
+
+Two consequences follow immediately:
+\begin{enumerate}
+\item \emph{Eight and ten bits.} Putting \(N=2T-2\) and letting \(a\to\infty\)
+(so \(b=a+\ln v+o(1)\) and \(q\to v^2\)) reduces Eq.~\eqref{eq:sinh-bound} to
+\(0\le Tv^2-(T-1)+v^{2T}\). For \(X_3\) (\(v^2=3/4\)), the right side equals
+\(-13/1024<0\) at \(T=5\) (\(N=8\)) and \(-1319/4096<0\) at \(T=6\)
+(\(N=10\)), recovering \(Q_8=6\) and \(Q_{10}=7\) independently of the
+return-amplitude proof in Ref.~\cite{Svozil2026AnswerPartitions}.
+\item \emph{The \(\Omega(N^{1/3})\) lower bound.} Set \(\kappa=2a\to0\) and
+\(\beta=v(1-v^2)/12\). Taylor expansion gives
+\(p=v+\frac12\beta\kappa^2+O_v(\kappa^4)\) and
+\(q=v-\frac32\beta\kappa^2+O_v(\kappa^4)\). Along any subsequence with
+\((vT-N/2)/(\beta T)^{1/3}\to\rho<\infty\), putting \(\kappa=u/(\beta T)^{1/3}\)
+and multiplying Eq.~\eqref{eq:sinh-bound} by \(\kappa\) gives, for all \(u>0\),
+\[
+ 0\;\le\;u\rho-\tfrac32u^3+\sinh\bigl(u\rho+\tfrac12u^3\bigr).
+\]
+The right side increases strictly with \(\rho\); at \(u=1.2,\rho=0.48\) it
+equals \(\sinh(1.44)-2.016\approx-0.0241<0\). Hence
+\[
+ \liminf_{N\to\infty}\frac{Q_E(\Par_N;V)-N/(2v)}{N^{1/3}}
+ \;\ge\;\frac{0.48}{v}\left(\frac{1-v^2}{24}\right)^{1/3}.
+\]
+For \(X_3\), the right side is \(0.1210\ldots>3/25\), proving the lower bound
+in Theorem~\ref{thm:parity-main}.
+\end{enumerate}
+
+\subsection{Exact coherent transfer rule and two-branch readout}
+
+Let \(\theta=\arcsin v\) (so \(\theta=\pi/3\) for \(X_3\)). On the real plane
+spanned by the eigenvectors of \(V\) with eigenvalues \(e^{\pm2i\theta}\), a
+fixed basis choice makes \(V\) a rotation by \(-2\theta\); following each
+oracle call by a fixed rotation by \(+\theta\) acts as a rotation by
+\(s_i\theta\) at address \(i\), while the \(+1\) eigenspace stays idle.
+
+Maintain orthogonal level states \(\ket{k}\) (\(k=0,\ldots,N\)) carrying
+amplitudes \(\sqrt{m_k}\,\chi_{[k]}(s)\), where \([k]=\{1,\ldots,k\}\) and
+\(\sum_k m_k=1\). On edge \(k\to k+1\), query address \(k+1\); since
+\(\chi_{[k+1]}(s)=s_{k+1}\chi_{[k]}(s)\), factoring out the endpoint
+characters transforms input amplitudes \((\sqrt A,\sqrt B)\) on the rotating
+plane into
+\[
+ \begin{pmatrix}\sqrt{1-v^2}&-v\\v&\sqrt{1-v^2}\end{pmatrix}
+ \begin{pmatrix}\sqrt A\\\sqrt B\end{pmatrix}.
+\]
+Assigning each edge an orthogonal workspace label lets all edges operate in
+parallel during one call, with any unrotated amplitude kept in the idle \(+1\)
+eigenspace. After the call, all components carrying the same character
+\(\chi_{[k]}(s)\) have known, input-independent coefficients and are recombined
+into \(\sqrt{m'_k}\,\chi_{[k]}(s)\ket k\) by a fixed unitary.
+
+\emph{Transfer capacity.} Suppose edge \(k\to k+1\) is allocated mass
+\(j+\ell\) from level \(k\) and \(y\) from level \(k+1\), and we wish to leave
+\(\ell\) at \(k\) and \(j+y\) at \(k+1\). This is realizable exactly whenever
+\begin{equation}
+ 0\le j\le F(\ell,y):=\frac{v^2(\ell+y)+2v\sqrt{\ell y}}{1-v^2}.
+ \label{eq:transfer-cap}
+\end{equation}
+Indeed, \(\sqrt{1-v^2}\sqrt{F(\ell,y)+\ell}-v\sqrt y=\sqrt\ell\). For \(j>0\),
+set \(\eta=j/F(\ell,y)\in(0,1]\); rotating the shares \(j+\eta\ell\) and
+\(\eta y\) yields \(\eta\ell\) and \(j+\eta y\), while leaving
+\((1-\eta)\ell\) and \((1-\eta)y\) idle yields total masses \(\ell\) and
+\(j+y\). For \(X_3\) (\(v=\sqrt3/2\)), Eq.~\eqref{eq:transfer-cap} becomes
+\(j\le3(\ell+y)+4\sqrt{3\ell y}\), i.e., for integer masses,
+\begin{equation}
+ j-3(\ell+y)\le0\quad\text{or}\quad\bigl[j-3(\ell+y)\bigr]^2\le48\ell y .
+ \label{eq:qutrit-cap}
+\end{equation}
+
+\emph{Two-branch readout.} Starting from \(m_0=1\), suppose a \(T\)-call
+transfer schedule reaches a symmetric distribution \(m_k=m_{N-k}\). Run it
+coherently in two equally weighted branches: branch \(\ket0\) queries prefixes
+\([k]\), while branch \(\ket1\) queries addresses in reverse order to build
+suffixes \([N]\setminus[N-k]\). The final state is
+\[
+ \frac{1}{\sqrt2}\sum_{k=0}^N\sqrt{m_k}
+ \Bigl(\chi_{[k]}(s)\ket{0,k}+\chi_{[N]\setminus[N-k]}(s)\ket{1,k}\Bigr).
+\]
+The fixed involution \(W\) exchanging \(\ket{0,k}\leftrightarrow\ket{1,N-k}\)
+has this state as an eigenstate with eigenvalue \(\chi_{[N]}(s)=(-1)^{\Par_N(b)}\).
+Measuring \(W\) outputs \(\Par_N(b)\) with certainty using no further queries.
+
+\subsection{First improvement over triples at \texorpdfstring{\(N=11\)}{N = 11} and an explicit repeating wave}
+
+\begin{proposition}[Eleven bits in seven calls and a repeating wave]
+\label{prop:eleven-bit}
+For the qutrit shift \(X_3\), \(Q_E(\Par_N;X_3)=\lceil 2N/3\rceil\) for all
+\(1\le N\le10\), while \(Q_E(\Par_{11};X_3)=7<\lceil 22/3\rceil=8\). More
+generally, for every integer \(r\ge0\),
+\begin{equation}
+ Q_E(\Par_{3+8r};X_3)\le 2+5r .
+ \label{eq:repeating-wave}
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Optimal costs through \(N=10\) follow from Sec.~\ref{sec:parity}\,A (and
+Ref.~\cite{Svozil2026AnswerPartitions}); at \(N=11\), the mean-level bound
+\(\lceil1+(11-3/2)/\sqrt3\rceil=7\) excludes six calls. For the upper bound,
+Table~\ref{tab:eleven-schedule} gives an exact seven-call transfer schedule
+using \(36\) units of mass. Each pair \((y,j)\) reserves \(y\) from the upper
+endpoint and moves \(j\) up from the remaining lower mass \(a\), leaving
+\(\ell=a-j\). On twelve of the fifteen edge operations we have
+\(j-3(\ell+y)=0\); on the three moves of \(j=24\) (calls 4, 5, and 6),
+\(j-3(\ell+y)=12\) while \(48\ell y\) equals \(144\), \(192\), and \(144\)
+respectively, satisfying Eq.~\eqref{eq:qutrit-cap}. After call 7, the masses
+are \((18,18)\) on levels \((5,6)\), symmetric around \(11/2\), giving
+\(Q_E(\Par_{11};X_3)=7\).
+
+Furthermore, calls 1--2 move \(36\) units from level \(0\) to \((18,18)\) on
+levels \((1,2)\) (reproducing the referee's two-call three-bit protocol), and
+calls 3--7 transport \((18,18)\) from \((1,2)\) to \((5,6)\), shifting all
+level indices up by \(4\) in five calls. Repeating calls 3--7 \(r\) times with
+level indices shifted by \(4\) each period moves \((18,18)\) to
+\((1+4r,2+4r)\), symmetric around \((3+8r)/2\), proving
+Eq.~\eqref{eq:repeating-wave} (slope \(5/8=0.625<2/3\)). An independent literal
+unitary simulation of the seven-call forward-only \(X_3\) circuit for
+Table~\ref{tab:eleven-schedule} across all \(2^{11}=2048\) inputs confirms
+\(\|W\ket{\Psi(b)}-(-1)^{\Par_{11}(b)}\ket{\Psi(b)}\|\le7.5\times10^{-16}\)
+with zero subspace leakage. (A 100-unit alternative for \(N=11\) is checked by
+\texttt{check\_small.py}.)
+\end{proof}
+
+\begin{table}[t]
+\caption{Exact 36-unit repeating transfer schedule for \(X_3\) parity. Each row
+processes consecutive edges in parallel starting from the smallest occupied
+level \(k\); \((y,j)\) reserves \(y\) at the upper endpoint and transfers \(j\)
+upward. Calls 1--7 solve \(N=11\) in \(7\) calls; repeating calls 3--7 with all
+levels shifted by \(+4\) proves \(Q_E(\Par_{3+8r};X_3)\le 2+5r\).}
+\label{tab:eleven-schedule}
+\begin{ruledtabular}
+\begin{tabular}{crll}
+Call & \(k\) & \((y,j)\) in increasing edge order & Masses after call\\
+\hline
+1 & 0 & \((0,27)\) & \(9,27\)\\
+2 & 0 & \((3,9),(0,18)\) & \(18,18\)\\
+3 & 1 & \((6,18),(0,9)\) & \(27,9\)\\
+4 & 2 & \((1,24),(0,6)\) & \(3,27,6\)\\
+5 & 2 & \((1,3),(2,24),(0,3)\) & \(6,27,3\)\\
+6 & 3 & \((2,6),(3,24)\) & \(9,27\)\\
+7 & 4 & \((3,9),(0,18)\) & \(18,18\)\\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\subsection{Compact \texorpdfstring{\(\cos^4\)}{fourth-power cosine} wave and the \texorpdfstring{\(O(N^{1/3})\)}{cube-root} upper bound}
+
+To prove the upper bound in Theorem~\ref{thm:parity-main}, assume
+\(\sqrt3/2\le v<1\) and set \(\beta=3N^{-1/3}\), \(R=\pi/(2\beta)\),
+\(\alpha=v-\beta^2/16\), and \(\delta=1-\alpha\). For sufficiently large \(N\),
+\(R>2\), \(\alpha>0\), and \(2R<N+1\). Define the normalized even profile
+\[
+ f(z)=C\cos^4(\beta z)\,\mathbf{1}[|z|\le R],\qquad
+ \int_{-\infty}^\infty f(z)\,dz=1.
+\]
+Translate its center by \(\alpha\) per step, \(c_t=c_0+t\alpha\), with
+\begin{equation}
+ T=\left\lceil\frac{(N-1)/2+R}{\alpha}\right\rceil,\qquad
+ c_0=\frac{N+1}{2}-T\alpha .
+ \label{eq:wave-T}
+\end{equation}
+At time \(t\), assign the mass of \(f(z-c_t)\) on \([k,k+1)\) to level \(k\),
+lumping all mass in \((-\infty,0)\) into level \(0\) as well. Because
+\(c_0+R\le1\), all mass starts at level \(0\); because \(c_T=(N+1)/2\) and
+\(2R<N+1\), no mass ever exceeds \(N+1\) and the final distribution at time
+\(T\) is symmetric (\(m_{T,k}=m_{T,N-k}\)).
+
+\emph{Verification of a single step.} Set \(a=\alpha/2\) and \(b=1-a\). For
+edge \(k\to k+1\), let \(q=k+1-c_t-a\) and define the crossing mass \(J\) and
+adjacent staying shares \(U,W\):
+\begin{gather*}
+ U=\int_{-b}^{-a}f(q+z)\,dz,\qquad J=\int_{-a}^{a}f(q+z)\,dz,\\
+ W=\int_{a}^{b}f(q+z)\,dz .
+\end{gather*}
+Splitting each staying share equally between its two incident edges (at level
+\(0\), extra mass below \(0\) remains at level \(0\) since \(\alpha<1\),
+leaving at least \(U\ge U/2\) available to edge \(0\to1\)), Eq.~\eqref{eq:transfer-cap}
+reduces to verifying
+\begin{equation}
+ J\le F(U/2,W/2)=\frac{v}{1-v^2}\Bigl(\frac v2(U+W)+\sqrt{UW}\Bigr)
+ \label{eq:wave-goal}
+\end{equation}
+for all \(q\in\mathbb{R}\). By symmetry \(q\mapsto-q\) (which swaps \(U\) and
+\(W\) while leaving \(F\) invariant), take \(q\ge0\).
+
+\emph{Interior region \(0\le q\le R-1/2\).} Put
+\(x=\tan(\beta q)\tan(\beta/2)\in[0,1]\) and
+\(A=\delta^{-1}\int_a^b\cos(\beta z)\,dz\). On \([-a,a]\), concavity of
+\(\cos(\beta(q+z))\ge0\) gives
+\(\cos(\beta(q+z))/\cos(\beta q)\le1-\beta z\tan(\beta q)\). Raising to the
+fourth power, integrating over \([-a,a]\), and using
+\(\frac12\beta\tan(\beta q)\le x\) and \(\alpha\le v\) yields
+\begin{equation}
+ J\le\alpha f(q)\Bigl(1+2v^2x^2+\frac{v^4x^4}{5}\Bigr).
+ \label{eq:wave-J}
+\end{equation}
+Because \([a,b]\) is centered at \(1/2\), the mean of \(\sin(\beta z)\) on
+\([a,b]\) is \(A\tan(\beta/2)\), so the mean of
+\(\cos(\beta(q+z))/\cos(\beta q)\) is \(A(1-x)\ge0\) on \([a,b]\) and
+\(A(1+x)\) on \([-b,-a]\). Since \(q+b\le R+1/2<3R\), applying Jensen's
+inequality to the convex function \(u\mapsto(\max\{u,0\})^4\) yields
+\begin{equation}
+ U\ge\delta f(q)A^4(1+x)^4,\qquad W\ge\delta f(q)A^4(1-x)^4.
+ \label{eq:wave-UW}
+\end{equation}
+On \([a,b]\), the mean of \(z^2\) is \(1/4+\delta^2/12\), so
+\(\cos(\beta z)\ge1-\beta^2z^2/2\) and Bernoulli's inequality give
+\(A^4\ge1-(1/2+\delta^2/6)\beta^2\). Using \(v\delta-\alpha(1-v)=\beta^2/16\),
+we have \(v\delta A^4\ge\alpha(1-v)\) for sufficiently small \(\beta\) because
+at \(\beta=0\) the product \(v(1-v)[1/2+(1-v)^2/6]\) attains its maximum on
+\([\sqrt3/2,1]\) at \(v=\sqrt3/2\), where it equals \(0.0584<1/16\). Inserting
+Eq.~\eqref{eq:wave-UW} and \(v\delta A^4/(1-v)\ge\alpha\) into
+Eq.~\eqref{eq:wave-goal} and dividing by \(\alpha f(q)\) produces
+\[
+ \frac{v[(1+x)^4+(1-x)^4]/2+(1-x^2)^2}{1+v}
+ =1+\frac{6v-2}{1+v}x^2+x^4,
+\]
+which dominates Eq.~\eqref{eq:wave-J} on \(v\in[\sqrt3/2,1]\) since
+\((6v-2)/(1+v)-2v^2=2(1-v)(v^2+2v-1)/(1+v)\ge0\).
+
+\emph{Support tails \(q>R-1/2\).} At \(q_*=R-1/2\), \(x=1\), so the proof above
+used only \(U\) (bounding \(W\) by \(0\)) to give
+\(J(q_*)\le F(U(q_*)/2,0)=\frac{v^2}{2(1-v^2)}U(q_*)\), with \(U(q_*)>0\).
+Because \(f\) is log-concave on \(\mathbb{R}\), for any \(h\ge0\) and
+\(s\ge t\) we have \(f(q_*+h+s)f(q_*+t)\le f(q_*+s)f(q_*+h+t)\). Integrating
+over \(s\in[-a,a]\) and \(t\in[-b,-a]\) gives
+\(J(q_*+h)U(q_*)\le J(q_*)U(q_*+h)\), so \(U\) alone continues to suffice for
+all \(q>q_*\).
+
+Expanding Eq.~\eqref{eq:wave-T} gives
+\[
+ T=\frac{N}{2v}+\left(\frac{\pi}{6v}+\frac{9}{32v^2}\right)N^{1/3}+O_v(1).
+\]
+For \(X_3\), the coefficient of \(N^{1/3}\) is
+\(\pi/(3\sqrt3)+3/8\approx0.9796<1\), completing the proof of
+Theorem~\ref{thm:parity-main}.
+
+\subsection{Exact finite feasibility criterion and certified costs through \texorpdfstring{\(N=1000\)}{N = 1000}}
+
+The adjacent-level transfer rule is not merely sufficient; it characterizes
+exact parity query complexity at every finite \(N\).
+
+\begin{proposition}[Exact finite transfer criterion]
+\label{prop:finite-test}
+Let \(V\) have \(v=\|I-V\|/2\in(0,1)\) and eigenvalues
+\(1,e^{\pm2i\arcsin v}\). For \(1\le T\le N\), \(Q_E(\Par_N;V)\le T\) if and
+only if there exist distributions \(p_t=(p_{t,k})\) (\(0\le t\le T\),
+\(\max\{0,N-2T+t\}\le k\le t\)) with \(p_{0,0}=1\) and \(p_{T,k}=p_{T,N-k}\),
+such that each transition \(p_t\to p_{t+1}\) is realized by partitioning each
+level's mass among its incident edges and an idle share with oriented edge
+transfers \((j+\ell,y)\mapsto(\ell,j+y)\) satisfying Eq.~\eqref{eq:transfer-cap}.
+\end{proposition}
+
+\begin{proof}
+Sufficiency is Sec.~\ref{sec:parity}\,B (reversing edge orientation via a
+fixed reflection of the rotating plane). For necessity, group the orthogonal
+query pairs of Eq.~\eqref{eq:pair-U} linking levels \(k\) and \(k+1\) into
+block vectors \(x\) (at \(k\)) and \(y_{\rm vec}\) (at \(k+1\)), oriented in
+the direction of the net transfer \(j\ge0\) so \(\|x\|^2=j+\ell\),
+\(\|y_{\rm vec}\|^2=y\), and post-query lower vector \(x'=Dx+Oy_{\rm vec}\) has
+\(\|x'\|^2=\ell\). Because every diagonal entry of \(U\) satisfies
+\(|1+\lambda|/2\ge\sqrt{1-v^2}\) and every off-diagonal entry satisfies
+\(|1-\lambda|/2\le v\), the triangle inequality gives
+\[
+ \sqrt{1-v^2}\sqrt{j+\ell}\le\|Dx\|=\|x'-Oy_{\rm vec}\|
+ \le\sqrt\ell+v\sqrt y,
+\]
+whose square is precisely Eq.~\eqref{eq:transfer-cap}. Since every address
+projector at level \(k\) routes \(a_{t,S}\) to either edge \((k-1,k)\) (when
+\(i\in S\)) or \((k,k+1)\) (when \(i\notin S\)), the incident allocations sum
+to \(p_{t,k}\).
+\end{proof}
+
+Introducing an auxiliary variable \(h\ge0\) with \(h^2\le\ell y\) writes
+Eq.~\eqref{eq:transfer-cap} as a second-order cone program of size
+\(O(T(2T-N+1))\). For \(X_3\) and every \(1\le N\le1000\), the companion
+archive certifies exact values \(Q_N\) by two independent integer checkers
+requiring no numerical assumptions:
+\begin{itemize}
+\item \emph{Lower bounds:} Using the forward-only uncomputing identity
+\(JX_3J=X_3^\dagger\) (where \(J\ket y=\ket{-y\bmod3}\)) from
+Ref.~\cite{Svozil2026AnswerPartitions} to construct the \(2T\)-call parity-sign
+circuit \(A_s(\varphi)\), the averaged return amplitude
+\(g(y)=(1-y^2)^{N/2}P(y)\) (\(y=\cos\varphi\), \(\deg P\le m=2T-N\),
+\(|g|\le1\), \(g(1/2)=1\)) obeys Lagrange interpolation at any \(m+1\) distinct
+nodes \(z_0,\ldots,z_m\in(-1/2,1/2)\):
+\begin{multline}
+ 1=\left(\frac34\right)^{N/2}|P(1/2)|\\
+ \le\sum_{j=0}^m\left(\frac{3/4}{1-z_j^2}\right)^{N/2}
+ \prod_{i\ne j}\left|\frac{1/2-z_i}{z_j-z_i}\right|.
+ \label{eq:lagrange}
+\end{multline}
+The script \texttt{check\_interpolation.py} (with \texttt{nodes.json}) bounds
+the right side strictly below \(1\) in exact integer arithmetic, excluding
+\(T\) calls for that \(N\) and all larger \(N\) of the same parity.
+\item \emph{Upper bounds:} The script \texttt{verify\_flows.py} (with
+\texttt{seeds.json}) expands 263 primitive schedules into exact integer rows,
+verifies Eq.~\eqref{eq:qutrit-cap}, disjoint reservations, and terminal
+symmetry at every step, and certifies all \(1\le N\le1000\) in
+\texttt{costs.csv} by disjoint-block composition.
+\end{itemize}
+Table~\ref{tab:parity-costs} lists selected certified costs for \(X_3\). At
+\(N=1000\), exact parity takes \(580\) calls (saving \(87\) calls over triples,
+and only \(2\) calls above \(\lceil1000/\sqrt3\rceil=578\)).
+
+\begin{table}[t]
+\caption{Selected certified exact parity costs \(Q_N=Q_E(\Par_N;X_3)\) for the
+qutrit shift, compared with XOR (\(\lceil N/2\rceil\)) and the referee's
+three-bit grouping bound (\(\lceil 2N/3\rceil\)). All entries through
+\(N=1000\) are certified by matching exact integer lower and upper witnesses.}
+\label{tab:parity-costs}
+\begin{ruledtabular}
+\begin{tabular}{rrrrr}
+\(N\) & XOR \(\lceil N/2\rceil\) & \(X_3\) exact \(Q_N\) & Triples \(\lceil 2N/3\rceil\) & Saved\\
+\hline
+1 & 1 & 1 & 1 & 0\\
+2 & 1 & 2 & 2 & 0\\
+3 & 2 & 2 & 2 & 0\\
+4 & 2 & 3 & 3 & 0\\
+5 & 3 & 4 & 4 & 0\\
+6 & 3 & 4 & 4 & 0\\
+7 & 4 & 5 & 5 & 0\\
+8 & 4 & 6 & 6 & 0\\
+9 & 5 & 6 & 6 & 0\\
+10 & 5 & 7 & 7 & 0\\
+11 & 6 & 7 & 8 & 1\\
+12 & 6 & 8 & 8 & 0\\
+\hline
+16 & 8 & 10 & 11 & 1\\
+24 & 12 & 15 & 16 & 1\\
+32 & 16 & 20 & 22 & 2\\
+50 & 25 & 30 & 34 & 4\\
+100 & 50 & 59 & 67 & 8\\
+256 & 128 & 150 & 171 & 21\\
+500 & 250 & 291 & 334 & 43\\
+750 & 375 & 435 & 500 & 65\\
+1000 & 500 & 580 & 667 & 87\\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\section{Discussion}
+\label{sec:discussion}
+
+The results of this paper show that the relationship between oracle response
+spectra and exact quantum query complexity is richer than the one-query picture
+of Ref.~\cite{Svozil2026AnswerPartitions} suggests.
+
+On the one hand, the standard XOR response \(X_2\) is universal at one query
+(Proposition~\ref{prop:one-query-xor}) and remains optimal for every total
+Boolean function at two queries (Theorem~\ref{thm:two-query}) and on up to four
+bits (Corollary~\ref{cor:minimal}). Yet as soon as three queries and five bits
+are available---or two queries with a promise (Theorem~\ref{thm:promise})---the
+four-level shift \(X_4\) and every higher even shift \(X_d\) strictly beat XOR
+(Theorem~\ref{thm:balanced-sep} and Proposition~\ref{prop:even-d}). The
+structural reason is visible directly in the certificates: an XOR call
+partitions the Hilbert space into mutually orthogonal \(\pm1\) address sectors,
+forcing certain cross-degree inner products (such as
+\(\langle p_{\{0\}},p_A\rangle\) in Proposition~\ref{prop:even-d}) to vanish
+after call 2. A quarter-turn plane or three-state shift orbit permits
+skew-symmetric cross terms that keep every input state normalized while
+unlocking new cancellations at call 3. At the same time, the odd cyclic shifts
+\(X_d\) (\(d\ge3\)) still achieve a strict exact quantum advantage on 4733 of
+the 6435 balanced four-bit partitions (Theorem~\ref{thm:four-bit-census}) and
+obey the exact same singleton maximal-cost theorem as XOR for all \(N\ge3\)
+(Theorem~\ref{thm:maximal-cost}).
+
+On the other hand, exact \(N\)-bit parity under odd cyclic shifts exhibits a
+clean multiscale structure: the asymptotic query rate drops all the way from
+the triple-grouping rate \(2/3\) to the Fourier lower bound
+\(1/[2\cos(\pi/(2d))]\), separated from it by a \(\Theta_d(N^{1/3})\)
+transition layer (Theorem~\ref{thm:parity-main}). Remarkably, this layer is
+already visible in exact small-\(N\) combinatorics: the triple bound holds
+tightly through \(N=10\), breaks at \(N=11\) (Proposition~\ref{prop:eleven-bit}),
+and thereafter tracks \(N/\sqrt3+\Theta(N^{1/3})\) closely through \(N=1000\)
+(Table~\ref{tab:parity-costs}).
+
+Three natural open directions remain. First, while
+Theorem~\ref{thm:parity-main} pins down the order \(\Theta_d(N^{1/3})\) of the
+second parity term and Proposition~\ref{prop:finite-test} gives an exact finite
+criterion, determining the sharp asymptotic coefficient of \(N^{1/3}\) and an
+equivalent analytic polynomial threshold belongs to weighted approximation
+theory and is left for separate treatment. Second, our \(X_4\)-versus-XOR
+separation gives a constant-factor saving of \(3\) against \(4\) queries; it
+remains open whether a fixed classically equivalent response unitary \(V\) can
+achieve a larger constant-factor or even superlinear exact advantage over XOR
+on a family of total Boolean functions as \(N\to\infty\). Third, extending the
+multi-query analysis from cyclic shifts to non-abelian permutation
+responses~\cite{MeyerPommersheim2010} or general non-diagonal unitary families
+remains largely unexplored.
+
+\begin{acknowledgments}
+Two AI assistants were used in preparing this work. OpenAI Codex with Astra~6.3
+proposed the theorems, proof outlines, exact integer certificates, and
+standard-library Python verification scripts in the companion archive, as well
+as two proof repairs for the constant-branch cases in Theorem~\ref{thm:odd-two}.
+Google Gemini~4 Neon, used in the Antigravity platform, independently audited
+the proofs line by line (independently identifying the same two constant-branch
+gaps), constructed end-to-end literal forward-only unitary circuit simulations
+for the five-bit \(X_4\) and \(X_6\) protocols and the eleven-bit \(X_3\)
+parity protocol, checked the literature overlap, and drafted the unified
+manuscript. The author directed both tools, reviewed the mathematical arguments
+and verifications, and accepts full responsibility for the content and code.
+This research was funded in whole or in part by the Austrian Science Fund
+(FWF), grant \href{https://doi.org/10.55776/PIN5424624}{PIN5424624}. The author
+acknowledges TU Wien Bibliothek for support through its Open Access Funding
+Programme.
+\end{acknowledgments}
+
+\noindent\textit{Data and code availability.---}All exact integer and rational
+certificates, Python verification scripts, and independent unitary circuit
+simulators are provided in the companion verification archive.
+
+\bibliography{svozil,2026-qc-cyclic}
+
+\end{document}
