@@ -1,0 +1,537 @@
+% Chaitin's Omega and the convergent power series of the n-body problem
+% C. S. Calude and K. Svozil, December 2026.  pdfLaTeX and BibTeX (svozil.bib).  The figures are TikZ code inside this file.
+% Continues svozil-2007-cestial and uses calude-svozil-2026-long (2026-three-bodies-long.tex).
+% Open places are printed in bold brackets (see \todo below).
+\documentclass[aps,pre,twocolumn,superscriptaddress,floatfix,nofootinbib,longbibliography]{revtex4-2}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx,enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{orcidlink}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+
+% ----- Figures: TikZ code inside this file, same style as in 2026-three-bodies-long.tex -----
+\definecolor{first}{HTML}{1F5FA8}
+\definecolor{second}{HTML}{C05A00}
+\definecolor{special}{HTML}{A83232}
+\tikzset{paper/.style={font=\small,line join=round,every node/.append style={inner sep=0pt}}}
+% \axes{x min}{x max}{y min}{y max}{ticks on the x axis: place/label, ...}{ticks on the y axis}
+\newcommand{\axes}[6]{%
+  \draw[line width=0.5pt] (#1,#4) -- (#1,#3) -- (#2,#3);
+  \foreach \place/\lab in {#5} \draw[line width=0.5pt] (\place,#3) -- +(0,-2pt) node[anchor=base,yshift=-9pt] {\lab};
+  \foreach \place/\lab in {#6} \draw[line width=0.5pt] (#1,\place) -- +(-2pt,0) node[anchor=east,xshift=-2pt] {\lab};}
+% ---------------------------------------------------------------------------------------------
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Mach}{\mathcal M}
+\newcommand{\Uni}{\mathcal U}         % universal machine with random programs
+\newcommand{\Ver}{\mathcal V}         % another machine of this kind
+\newcommand{\Prob}{\mathsf P}         % probability of a sequence of bits
+\newcommand{\todo}[1]{\textbf{[#1]}}
+\renewcommand{\labelitemi}{$\bullet$}
+\setcounter{secnumdepth}{2}
+
+\begin{document}
+
+\title{Chaitin's Omega and the convergent power series of the $n$-body problem}
+
+\author{Cristian S. Calude\,\orcidlink{0000-0002-8711-6799}}
+\email{cristian@cs.auckland.ac.nz}
+\affiliation{School of Computer Science, University of Auckland, Private Bag 92019, Auckland, New Zealand}
+
+\author{Karl Svozil\,\orcidlink{0000-0001-6554-2802}}
+\email{karl.svozil@tuwien.ac.at}
+\homepage{http://tph.tuwien.ac.at/~svozil}
+\affiliation{Institute for Theoretical Physics, TU Wien, Wiedner Hauptstrasse 8-10/136, 1040 Vienna, Austria}
+
+\date{\today}
+
+\begin{abstract}
+The motion of $n$ gravitating bodies is given by power series that converge as long as the motion lasts. Sundman found them for three bodies. He mapped a strip around the axis of real time to the unit disc. We ask what can be computed from such series. At every finite time everything can be computed, and the number of terms is known in advance. The first $N$ terms show the motion up to a time proportional to $\log N$ and then stand still. So the number of terms grows exponentially with the duration of the motion. What cannot be computed concerns all times: the number of terms until an event, the width of the largest strip, and the growth of the series at the boundary of the disc. For one computable initial state of three bodies on a line the series for the time diverges there like $(K_0+K_1\Omega)\log N$, where $K_0$ and $K_1$ are computable and $\Omega$ is Chaitin's halting probability. Then we separate two things that are easily confused. Unstable motion unfolds the digits of the initial state, as Poincar\'e knew in other words. This is not a computation, and nothing undecidable follows from it. For this one needs bodies that compute, or digits in which the answers are already hidden. Chaitin's $\Omega$, as a probability, needs both the digits and the computation: the digits are the program, and the bodies run it. We prove that this happens for three bodies that get arbitrarily weak kicks by a fixed rule. It cannot happen for isolated bodies in a bounded region of phase space if no run comes back to the start region, because then the mean computing time is finite.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{intro}
+
+The $n$-body problem is solved by convergent power series. For three bodies whose angular momentum is not zero Sundman \cite{Sundman12} found series that converge for all times. Babadzanjanz \cite{Babadzanjanz-1979,Babadzanjanz-1993} and Wang \cite{Wang91} found series for $n$ bodies. They converge up to the first singularity of the motion, for example a collision, and for all times if there is none. The idea is older. In 1882 Poincar\'e proposed to introduce a new time in which the motion is analytic in a strip around the real axis, and to map this strip to the unit disc \cite{poincare-1882,Babadzanjanz-1993}. The whole motion is then a single power series that converges in the disc. It is well known that such series are useless in practice, because one would have to add far too many terms. Belorizky estimated more than $10^{8\cdot10^6}$ terms for a single correct decimal in a simple motion of three bodies after two months \cite[p.~27]{belorizky-1933}. It is also said that they teach us nothing about the behavior after long times \cite{Diacu96,henkel-2001}.
+
+In 2007 one of us compared these series with Chaitin's halting probability \cite{svozil-2007-cestial}. (Where that paper says ``radius of convergence,'' read ``rate of convergence.'') It says two things. At any finite time the series converge at a computable rate, although excessively many terms are needed. But quantities that refer to all times may be uncomputable, like Chaitin's number. Here we prove both. This is possible now, because there is a proof that three bodies can carry out universal computations \cite{calude-svozil-2026-letter,calude-svozil-2026-long}.
+
+A second question leads to the same number. In an unstable motion every digit of the initial state becomes visible at some time. Poincar\'e knew that small differences between initial states become large later, and he explained chance in this way \cite[Book~I, Chapter~IV]{poincare1908science}. Has this unfolding of digits anything to do with Turing's undecidable problems and with Chaitin's number? The short answer: with undecidability, nothing. With Chaitin's number, it is one half of the story. The digits are the program. The other half is a machine that runs it. Table~\ref{table} at the end lists the results.
+
+\paragraph{Words.} A real number is \emph{computable} if a program prints, for every rational number $\varepsilon>0$ that it is given, a rational number that differs from it by at most $\varepsilon$. A family of numbers is computable if one program does this for all of them. The program may contain finitely many constants. It is enough that they exist; we need not know them. A number is \emph{computably enumerable} (c.e.)\ if a program prints an increasing sequence of rational numbers that converges to it. Such a program gives better and better lower bounds, but it need not tell how good they are \cite{specker49}.
+
+Let $\Uni$ be a universal machine whose programs are finite sequences of bits. No program is the beginning of another one, so $\Uni$ knows where its program ends. For every other machine $\Ver$ of this kind there is a sequence $\sigma_\Ver$, which can be computed from a description of $\Ver$, such that $\Uni$ does with the program $\sigma_\Ver q$ what $\Ver$ does with $q$. Chaitin's number \cite{ch:75} is
+\begin{equation}\label{chaitin}
+ \Omega=\sum_{q\,:\,\Uni\text{ halts on }q}2^{-|q|} ,
+\end{equation}
+where $|q|$ is the length of $q$. It is the probability that $\Uni$ halts if its program is chosen bit by bit by tossing a coin. It is c.e., but not computable. It is also random: there is a number $c$ such that, for every $n$, no program with fewer than $n-c$ bits prints its first $n$ binary digits. Different universal machines have in general different halting probabilities. We call all of them \emph{$\Omega$-numbers}. They are exactly the c.e.\ random numbers between $0$ and $1$ \cite{calude-2001,kucera-slaman-2001}.
+
+\section{Finite times}\label{finite}
+
+\subsection{Strip and disc}
+
+\begin{theorem}\label{strip}
+Let $n\ge2$ bodies with masses not smaller than a rational number $m>0$ start at different places. Let $h$ be their energy, let $G=1$, let $U$ be the sum of $m_im_j/|r_i-r_j|$ over all pairs, and let the new time $s$ be given by $ds=(1+U)^{3/2}dt$, with $s=0$ at the start.
+\begin{enumerate}[label=(\alph*),nosep]
+\item The motion exists for all real $s$. For $s\to\infty$ the time $t$ tends to the end $t_+\le\infty$ of the motion.
+\item Let $a=1+\sqrt{2(1+|h|)/m}$ and $\beta=\min\{m^2/(22a),\,m^3/3\}$. The positions $r_i$ and $t$ are analytic functions of $s$ in the strip $|\mathrm{Im}\,s|<\beta$. Their derivatives with respect to $s$ are not larger than $2a$ there.
+\item So $r_i$ and $t$ are power series in $w=\tanh(\pi s/4\beta)$ that converge for $|w|<1$. If the masses and the initial state are computable, so are the coefficients.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Take a real value $s_0$ of the new time, and let $u$ be the value of $1+U$ there. By the conservation of energy the speeds are not larger than $(a-1)\sqrt u$, and all distances are at least $m^2/u$. For complex $s$ near $s_0$ we write $r_i=r_i(s_0)+\xi_i/u$ and $v_i=v_i(s_0)+\sqrt u\,\eta_i$. As long as $|\xi_i|\le m^2/16$ and $|\eta_i|\le1$, the differences $r_i-r_j$ change by at most $\frac18$ of their length. Their squares, continued analytically, are multiplied by numbers $1+z$ with $|z|\le\frac14+\frac1{64}$. Then $1/|r_i-r_j|$ changes by at most $17$ percent, and so does $U$. Hence $|1+U|\ge0.83\,u$ and $|1+U|^{-3/2}\le1.33\,u^{-3/2}$, and Newton's equations give
+\[
+ \Bigl|\frac{d\xi_i}{ds}\Bigr|\le1.33\,a,\quad \Bigl|\frac{d\eta_i}{ds}\Bigr|\le\frac{1.33\cdot1.8}{u^2}\sum_j\frac{m_j}{|r_i-r_j|^2}\le\frac{2.4}{m^3},
+\]
+with the distances at $s_0$, because there the sum of the numbers $m_im_j/|r_i-r_j|$ is at most $u$. So for $|s-s_0|<\beta$, also for complex $s$, Picard's iteration does not leave the region $|\xi_i|\le m^2/16$, $|\eta_i|\le1$. By the usual existence theorem for analytic differential equations the solution exists and is analytic in this disc, with bounds that do not depend on $s_0$. These discs cover the strip, and $|dr_i/ds|\le1.33\,a$, $|dt/ds|\le1.33$ there. This proves (b) and the first sentence of (a). If the motion went on beyond the limit $t_*$ of $t$ for $s\to\infty$, then $U$ would be bounded up to $t_*$ and $s$ would remain finite. So $t_*=t_+$. The map $w=\tanh(\pi s/4\beta)$ leads from the strip to the unit disc. The equations of motion give the coefficients one after the other from the initial state.
+\end{proof}
+
+Theorems of this kind are known \cite{Babadzanjanz-1979,Wang91,antonana-2020}. We gave a proof because it is short and has explicit constants.
+
+There are two kinds of new time. With the time $s$ of Theorem~\ref{strip} the motion ends at its first singularity, which is reached for $s\to\infty$, i.e., at the point $w=1$ on the boundary of the disc. For three bodies this is a collision. Sundman's new time runs on through collisions of two of the three bodies, which are continued as elastic bounces. They lie inside the disc, and $w=1$ stands for $t=\infty$. Sundman gives a formula for the half-width of a strip in which the motion is certainly analytic \cite[Eq.~(184)]{Sundman12}. The next theorem holds for both kinds. In it $\tau$ is any new time, and $\beta$ is the half-width of any strip in which the motion is analytic (not always the same one).
+
+\subsection{What the first $N$ terms show}
+
+\begin{theorem}\label{still}
+Let $F(\tau)$ be analytic for $|\mathrm{Im}\,\tau|<\beta$, with $|dF/d\tau|\le M$ there. Let $w=\tanh(\pi\tau/4\beta)$, let $F=\sum c_kw^k$, and let $F_N=c_0+c_1w+\dots+c_Nw^N$, where $N\ge2$. (We call these the first $N$ terms and do not count the constant $c_0$.) For $\tau\ge0$ let
+\begin{equation}\label{Y}
+ Y=\frac{e^{\pi\tau/2\beta}+1}{2N} .
+\end{equation}
+Then
+\begin{align}
+ |F-F_N|&\le1.9\,\beta M\,Y e^{-1/(2Y)},\label{before}\\
+ |F_N-(c_0+\dots+c_N)|&\le2.2\,\beta M/Y.\label{after}
+\end{align}
+\end{theorem}
+
+The number $Y$ is $1$ at the time
+\begin{equation}\label{horizon}
+ \tau_N=\frac{2\beta}\pi\log(2N-1) .
+\end{equation}
+A little earlier $Y$ is small, and the first $N$ terms are very accurate. A little later $Y$ is large, and they stand still at the value $c_0+\dots+c_N$, which they have at $w=1$. They are like a film that shows the motion up to the time $\tau_N$ and then stops at the last picture. At $\tau_N$ both estimates hold, and so
+\begin{equation}\label{last}
+ |c_0+\dots+c_N-F(\tau_N)|\le3.4\,\beta M .
+\end{equation}
+
+\begin{proof}
+We have $d\tau/dw=(4\beta/\pi)/(1-w^2)$. So $dF/dw=\sum kc_kw^{k-1}$ is bounded by $A/|1-w^2|$ with $A=4\beta M/\pi$. By Parseval's formula on the circle $|w|=\theta<1$,
+\begin{equation}\label{parseval}
+ \sum_{k\ge1}k^2|c_k|^2\theta^{2k-2}\le\frac{A^2}{2\pi}\int_0^{2\pi}\frac{d\phi}{|1-\theta^2e^{2\mathrm i\phi}|^2}=\frac{A^2}{1-\theta^4} .
+\end{equation}
+Let $0\le w<1$. Then $1-w=2/(e^{\pi\tau/2\beta}+1)$ and $Y=1/(N(1-w))$. For \eqref{before} we use $1/k\le1/N$ and Cauchy's inequality:
+\begin{align*}
+ \sum_{k>N}|c_k|w^k&\le\frac{w^{N/2}}N\sum_{k\ge1}\bigl(k|c_k|w^{k/4}\bigr)w^{k/4}\\
+ &\le\frac{w^{N/2}}N\Bigl(\frac{A^2}{1-w}\Bigr)^{1/2}\Bigl(\frac2{1-w}\Bigr)^{1/2},
+\end{align*}
+where \eqref{parseval} was used with $\theta=w^{1/4}$. This is $\sqrt2\,A\,Y\,w^{N/2}$, and $w^{N/2}\le e^{-N(1-w)/2}=e^{-1/(2Y)}$. For \eqref{after} we use $1-w^k\le k(1-w)$ and \eqref{parseval} with $\theta^2=1-1/N$. Since $\theta^{2k-2}\ge1/e$ for $k\le N$,
+\begin{align*}
+ \sum_{k\le N}|c_k|(1-w^k)&\le(1-w)\Bigl(N\sum_{k\le N}k^2|c_k|^2\Bigr)^{1/2}\\
+ &\le(1-w)\sqrt{e}\,A\,N .
+\end{align*}
+Now $4\sqrt2/\pi<1.9$ and $4\sqrt e/\pi<2.2$.
+\end{proof}
+
+\begin{corollary}\label{number}
+Let $F$ be as in Theorem~\ref{still}. Suppose that in each of the time intervals $[(j-1)S,jS]$, $j=1,2,\ldots$, it takes two values that differ by more than $4\delta$. Let $N_j\ge2$ be the smallest number of terms for which $|F-F_N|\le\delta$ for $0\le\tau\le jS$. Then
+\begin{equation}\label{kappa}
+ c\,e^{\kappa j}\le N_j\le C\,e^{\kappa j},\qquad \kappa=\frac{\pi S}{2\beta},
+\end{equation}
+with positive constants $c$ and $C$ that depend on $\beta$, $M$, $S$ and $\delta$, but not on $j$.
+\end{corollary}
+\begin{proof}
+The upper bound follows from \eqref{before}: the error is at most $\delta$ if $Y$ is smaller than a certain constant at $\tau=jS$. If $Y\ge2.2\,\beta M/\delta$ at $\tau=(j-1)S$, then by \eqref{after} $F_N$ changes by at most $2\delta$ in the $j$-th interval, and it cannot follow $F$. So $N_j$ is larger than $e^{\kappa(j-1)}\delta/(4.4\,\beta M)$.
+\end{proof}
+
+All constants in Theorems~\ref{strip} and \ref{still} are explicit. So for a computable initial state, a time $t<t_+$ and an accuracy one can compute a sufficient number of terms in advance. (One first looks for an $s$ with $t(s)>t$.) \emph{At every finite time the series converges at a computable rate.} Only the end $t_+$ needs care. It can be approximated from below. For other differential equations it is known that no algorithm can compute it in general \cite{graca-2009}. For four bodies infinitely many close encounters can happen before a finite $t_+$ \cite{xue-2020}, so a finite time can contain an infinite history. In the new time it is infinite, too.
+
+\begin{figure*}[t]
+\begin{tikzpicture}[paper]
+\useasboundingbox (0,-0.2) rectangle (17.8,5.35);
+\node[anchor=north west] at (0,5.3) {(a)};
+\node[anchor=north west] at (6.15,5.3) {(b)};
+\node[anchor=north west] at (12.05,5.3) {(c)};
+% (a) strip in the plane of complex tau; unit of tau: 0.62 cm horizontally, 3.2 cm vertically
+\begin{scope}[shift={(1.35,2.85)},x=0.6cm,y=3.2cm]
+  \fill[first!14] (-0.35,-0.365) rectangle (6.95,0.365);
+  \draw[first,line width=0.6pt,densely dashed] (-0.35,0.365) -- (6.95,0.365) (-0.35,-0.365) -- (6.95,-0.365);
+  \draw[line width=0.8pt] (-0.35,0) -- (6.95,0);
+  \foreach \s in {1,-1} {
+    \foreach \x/\y in {-0.0408/0.3728,0.0408/0.3728,6.2440/0.3728,6.3256/0.3728} \fill[special] (\x,\s*\y) circle [radius=1.5pt];
+    \foreach \x/\y in {1.1756/0.4542,5.1092/0.4542,0/0.4642,6.2848/0.4642} \fill[special] (\x,\s*\y) circle [radius=1.5pt];}
+  \draw[black!75,line width=0.6pt,{Stealth[length=1.6mm]}-{Stealth[length=1.6mm]}] (3.1,-0.365) -- (3.1,0.365);
+  \node[anchor=west,fill=first!14,inner sep=1pt] at (3.22,0.17) {width $2\beta$};
+  \draw[line width=0.5pt] (0,-0.55) -- (6.285,-0.55);
+  \foreach \x/\l in {0/0,2/2,4/4,6/6} \draw[line width=0.5pt] (\x,-0.55) -- +(0,-2pt) node[anchor=base,yshift=-9pt] {\l};
+  \draw[line width=0.5pt] (-0.75,-0.5) -- (-0.75,0.5);
+  \foreach \y/\l in {-0.5/$-0.5$,0/0,0.5/0.5} \draw[line width=0.5pt] (-0.75,\y) -- +(-2pt,0) node[anchor=east,xshift=-2pt] {\l};
+\end{scope}
+\node[anchor=base] at (3.25,0.02) {$\mathrm{Re}\,\tau$};
+\node[rotate=90,anchor=north] at (0,2.85) {$\mathrm{Im}\,\tau$};
+% (b) distance of bodies 2 and 3 and its partial sums
+\begin{scope}[shift={(7.0,1.35)},x=0.62cm,y=0.64286cm]
+  \draw[black!38,line width=2pt] plot[smooth,tension=0.4] coordinates {
+    (0.000,4.587)(0.026,4.580)(0.054,4.556)(0.115,4.456)(0.183,4.290)(0.369,3.756)(0.468,3.508)(0.596,3.248)(0.715,3.078)(0.814,2.999)
+    (0.862,2.985)(0.910,2.985)(0.997,3.021)(1.173,3.153)(1.247,3.173)(1.285,3.164)(1.321,3.139)(1.394,3.037)(1.468,2.869)(1.551,2.615)
+    (1.914,1.277)(2.103,0.664)(2.192,0.425)(2.279,0.237)(2.359,0.107)(2.439,0.027)(2.507,0.001)(2.574,0.013)(2.641,0.065)(2.712,0.157)
+    (2.856,0.444)(3.202,1.334)(3.378,1.716)(3.475,1.874)(3.567,1.986)(3.660,2.054)(3.753,2.080)(3.821,2.074)(3.894,2.049)(4.064,1.936)
+    (4.266,1.742)(4.417,1.537)(4.513,1.354)(4.603,1.131)(4.894,0.207)(4.952,0.080)(5.007,0.013)(5.048,0.000)(5.090,0.022)(5.135,0.084)
+    (5.180,0.180)(5.273,0.464)(5.475,1.238)(5.564,1.539)(5.657,1.756)(5.699,1.811)(5.741,1.834)(5.785,1.819)(5.827,1.766)(5.869,1.674)
+    (5.914,1.531)(5.991,1.194)(6.148,0.358)(6.225,0.075)(6.285,0.000)};
+  \draw[second,line width=1pt,dash pattern=on 4pt off 1.4pt] plot[smooth,tension=0.4] coordinates {
+    (0.631,3.190)(0.705,3.089)(0.779,3.020)(0.849,2.987)(0.923,2.986)(1.029,3.038)(1.317,3.283)(1.494,3.390)(1.603,3.431)(1.724,3.462)(2.035,3.497)(2.718,3.509)(6.285,3.510)};
+  \draw[first,line width=1pt] plot[smooth,tension=0.4] coordinates {
+    (1.705,2.053)(1.990,1.014)(2.099,0.678)(2.202,0.414)(2.305,0.205)(2.414,0.041)(2.532,-0.082)(2.664,-0.168)(2.782,-0.215)(2.923,-0.248)(3.093,-0.270)(3.317,-0.282)(6.285,-0.289)};
+  \draw[special,line width=1pt,dash pattern=on 1.2pt off 1.2pt] plot[smooth,tension=0.4] coordinates {
+    (2.773,0.264)(2.894,0.537)(3.176,1.262)(3.314,1.555)(3.404,1.703)(3.497,1.821)(3.596,1.913)(3.708,1.984)(3.817,2.028)(3.946,2.061)(4.289,2.097)(4.801,2.106)(6.285,2.107)};
+  \node[second,anchor=south east] at (6.3,3.62) {$N=10^2$};
+  \node[special,anchor=south east] at (6.3,2.22) {$10^6$};
+  \node[first,anchor=south east] at (6.3,-0.88) {$10^4$};
+  \axes{0}{6.45}{-1}{5}{0/0,2/2,4/4,6/6}{0/0,2/2,4/4}
+\end{scope}
+\node[anchor=base] at (9.0,-0.08) {time $\tau$};
+\node[rotate=90,anchor=north] at (6.1,2.65) {distance of bodies 2 and 3};
+% (c) physical time and its partial sums
+\begin{scope}[shift={(13.0,0.70714)},x=0.62cm,y=0.29cm]
+  \draw[black!38,line width=2pt] plot[smooth,tension=0.4] coordinates {
+    (0.000,0.000)(0.077,0.014)(0.138,0.077)(0.196,0.204)(0.253,0.401)(0.359,0.917)(0.596,2.361)(0.712,2.981)(0.840,3.507)(0.904,3.699)
+    (0.968,3.843)(1.032,3.942)(1.099,4.002)(1.359,4.048)(1.481,4.154)(1.603,4.373)(1.936,5.145)(2.042,5.328)(2.148,5.461)(2.324,5.574)
+    (2.670,5.606)(2.830,5.676)(2.991,5.833)(3.330,6.282)(3.494,6.421)(3.632,6.470)(3.942,6.493)(4.106,6.582)(4.221,6.713)(4.337,6.904)
+    (4.683,7.701)(4.805,7.920)(4.930,8.026)(5.176,8.065)(5.282,8.170)(5.353,8.304)(5.420,8.485)(5.558,9.019)(5.683,9.678)(5.936,11.212)
+    (6.055,11.759)(6.116,11.935)(6.177,12.034)(6.285,12.072)};
+  \draw[second,line width=1pt,dash pattern=on 4pt off 1.4pt] plot[smooth,tension=0.4] coordinates {
+    (0.631,2.563)(0.779,3.281)(0.849,3.540)(0.923,3.751)(0.997,3.904)(1.077,4.016)(1.164,4.089)(1.269,4.134)(1.596,4.162)(6.285,4.160)};
+  \draw[first,line width=1pt] plot[smooth,tension=0.4] coordinates {
+    (1.702,4.606)(1.917,5.106)(2.093,5.403)(2.289,5.591)(2.535,5.696)(2.792,5.734)(3.192,5.750)(6.285,5.754)};
+  \draw[special,line width=1pt,dash pattern=on 1.2pt off 1.2pt] plot[smooth,tension=0.4] coordinates {
+    (2.773,5.641)(2.952,5.788)(3.266,6.197)(3.407,6.348)(3.574,6.468)(3.763,6.542)(3.997,6.583)(4.337,6.602)(6.285,6.607)};
+  \node[second,anchor=north east] at (6.3,3.85) {$N=10^2$};
+  \node[first,anchor=north east] at (6.3,5.45) {$10^4$};
+  \node[special,anchor=west] at (6.4,6.6) {$10^6$};
+  \axes{0}{6.45}{0}{13}{0/0,2/2,4/4,6/6}{0/0,4/4,8/8,12/12}
+\end{scope}
+\node[anchor=base] at (15.0,-0.08) {time $\tau$};
+\node[rotate=90,anchor=north] at (12.1,2.65) {physical time $t$};
+\end{tikzpicture}
+\caption{The first round of the resting orbit of three equal masses on a line, and its power series in $w=\tanh(\pi\tau/4\beta)$ with $\beta=0.365$. (a) Complex time. In the blue strip the motion is analytic. Red dots: singularities, repeated in every round. Those at $\mathrm{Im}\,\tau=\pm0.373$ limit the width of the strip. (b) Distance of bodies $2$ and $3$. Gray: the motion. Colored lines: the sum of the first $10^2$, $10^4$ and $10^6$ terms. They follow the motion until $\tau_N=1.23$, $2.30$ and $3.37$ and then stand still. (c) The same for the physical time $t$. The clock stops, too.}\label{film}
+\end{figure*}
+
+\subsection{An example}\label{example}
+
+We take the motion on which Refs.~\cite{calude-svozil-2026-letter,calude-svozil-2026-long} are based. Three bodies of mass $1$ with total energy $-1$ move on a line, and neighbors bounce off each other. Let $r_2-r_1=a^2$, $r_3-r_2=b^2$, and $dt=a^2b^2d\tau$. In the time $\tau$ the equations are analytic as long as bodies $1$ and $3$ do not meet. In the \emph{resting orbit} $O$ the same round is repeated forever. A round lasts $12.0724$ units of $t$ and $S=6.28483$ units of $\tau$. The resting orbit is unstable. Small deviations along the line grow by the factor $|\mu|=6.986$ per round. There is also a \emph{homoclinic} orbit, which is close to $O$ at first, makes one special round, and tends to $O$ again.
+
+Figure~\ref{film} shows the first round of $O$ and its series. We used $\beta=0.365$. This is almost as large as possible: a computation with rigorous error bounds shows that $O$ is analytic for $|\mathrm{Im}\,\tau|\le0.365$, but not for $|\mathrm{Im}\,\tau|\le0.3735$ (Appendix~\ref{verification}). The limit is set by a singularity at which bodies $1$ and $3$ meet at a complex time. By \eqref{kappa}, each further round needs $e^\kappa=5.6\cdot10^{11}$ times as many terms as the one before. A million terms show half a round. The three bodies in Ref.~\cite{calude-svozil-2026-long} carry out a computation that takes $3750$ rounds. So many rounds of $O$ need more than $10^{44\,000}$ terms. (Belorizky's number is so large for the same reason. He used the half-width that Sundman's formula gives. It is safe, but very small.)
+
+This does not mean that the motion is hard to compute. Those $3750$ rounds were computed step by step, with a new power series in every step. In this way the number of terms grows only like the square of the number of rounds, because both the number of steps and the number of digits that one needs are proportional to it. The slowness comes from the use of a single series for all times. (Other motions of three bodies are hard to predict by any method. If masses and initial state are the input, the problem is PSPACE-hard \cite{doron-arad-2026}.)
+
+\section{All times}\label{all}
+
+\subsection{The number of terms until an event}
+
+What Refs.~\cite{calude-svozil-2026-letter,calude-svozil-2026-long} prove is this. For every machine $\Mach$ with two counters and a finite program there is a region $W$ in the phase space of three equal masses, a \emph{corridor}. It is described by finitely many numbers. If a motion starts in the part of $W$ that belongs to the counter values $(k_1,k_2)$ and is in $W$ whenever it passes a certain surface, once in many rounds, it carries out the run of $\Mach$ that starts with $(k_1,k_2)$. For all $(k_1,k_2)$ there is such a motion, even one without collisions \cite[Proposition~9]{calude-svozil-2026-long}. There are universal machines of this kind \cite{minsky-61}. For them no algorithm decides from $(k_1,k_2)$ whether the bodies can come to ``halt'' through the corridor. (Appendix~\ref{used} lists the facts from Ref.~\cite{calude-svozil-2026-long} that we need.)
+
+We use the series of Theorem~\ref{strip}. The three bodies have mass $1$ and total energy $-1$. So $\beta=1/66$, and the derivatives of the positions are not larger than $2a=6$. This holds for every motion, whatever happens before the start or after ``halt.''
+
+\begin{proposition}\label{event}
+Let $\Mach$ be universal and let $0<\delta\le\frac1{10}$. If $\Mach$ halts on $(k_1,k_2)$, we look at all motions through $W$ that start with $(k_1,k_2)$, each of them until it comes to ``halt.'' Let $N(k_1,k_2)$ be the smallest $N\ge2$ such that for at least one of these motions the first $N$ terms of the series give all positions during this time with errors not larger than $\delta$. No computable function $g$ that is defined for all pairs satisfies $N(k_1,k_2)\le g(k_1,k_2)$ for all $(k_1,k_2)$ on which $\Mach$ halts.
+\end{proposition}
+\begin{proof}
+This number is finite, because there is a motion without collisions. In $W$ every round takes longer than some $t_0>0$ (Appendix~\ref{used}). When a round begins, body $2$ passes one of its neighbors, and the other one is more than $3.6$ away. During the round body $2$ passes this other one, too. So some coordinate of a body changes by more than $1$, and this is more than $4\delta$. If $\Mach$ halts after $T$ steps, there are at least $T$ rounds, because each step takes at least one round. The $T$-th round begins at a time $t\ge(T-1)t_0$. Then $s\ge(T-1)t_0$, too, because $ds\ge dt$. As in the proof of Corollary~\ref{number}, it follows from \eqref{after} that the first $N$ terms can follow this round only if $N\ge2.5\,\delta\,e^{33\pi(T-1)t_0}$. If $g$ existed, we would know a bound for $T$ in advance, and we could decide whether $\Mach$ halts.
+\end{proof}
+So finitely many terms are enough, but no algorithm tells from the input how many.
+
+\subsection{The largest strip and the radius of convergence}
+
+Sundman's formula gives a strip that is certainly narrow enough. Can one also compute the largest one? And what happens if one takes a slightly wider strip?
+
+\begin{proposition}\label{radius}
+Let the finite sequences of bits be numbered. There is a computable sequence $x_1,x_2,\ldots$ of initial states of three equal masses on a line with these properties.
+\begin{enumerate}[label=(\alph*),nosep]
+\item If $\Uni$ halts on the $j$-th sequence of bits, then the largest strip in which the motion from $x_j$ is analytic has a half-width smaller than $0.359$. If it does not halt, the half-width is larger than $0.365$. So no algorithm computes the half-width from $j$ with an error below $0.003$.
+\item Let $\beta=0.362$, and let $R_j$ be the radius of convergence of the power series in $w$ for the positions, if the motion starts from $x_j$. No algorithm decides from $j$ whether $R_j=1$ or $R_j<1$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+We start in the middle of a round. Then the bodies are at different places. Let $x_O$ be the state of $O$ at this moment, and for $T\ge1$ let $h_T$ be the state of the homoclinic orbit in the middle of the $T$-th round before the special round. Both can be computed, $h_T$ by following the orbit backwards from the special round with error bounds, and $h_T$ differs from $x_O$ by at most $C|\mu|^{-T}$ with a constant $C$. If $\Uni$ halts on the $j$-th sequence after $T$ steps, let $x_j=h_T$. If it does not halt, let $x_j=x_O$. A program computes $x_j$ up to an error $\varepsilon$ as follows. It takes an $n$ with $C|\mu|^{-n}\le\varepsilon$ and lets $\Uni$ run for $n$ steps. If $\Uni$ has halted by then, it computes $h_T$. Otherwise it computes $x_O$, which is good enough. For $O$ the half-width is larger than $0.365$. The homoclinic orbit has a singularity with $|\mathrm{Im}\,\tau|<0.359$ near its special round (Appendix~\ref{verification}). This proves (a). The number $0.362$ lies between these two. So $R_j\ge1$ if $\Uni$ does not halt, and $R_j<1$ if it does. $R_j$ is never larger than $1$: for $w\to1$ the time $\tau$ goes to infinity, and the positions have no limit, because the bodies go to and fro forever.
+\end{proof}
+So the radius of convergence is $1$ or a little smaller. (If $\Uni$ halts after $T$ steps, the singularity comes after about $T$ rounds, and $1-R_j$ is of the order of $e^{-\kappa T}$.) No algorithm decides which of the two is the case, i.e., whether a strip is a little too wide, because this may depend on the far future.
+
+\subsection{Chaitin's number at the boundary}
+
+In the disc everything can be computed. The point $w=1$ on its boundary stands for the infinite future.
+
+\begin{theorem}\label{boundary}
+Let $\beta$ be a sufficiently small rational number. For every number $\alpha$ between $0$ and $1$ that is the limit of a computable sequence of rational numbers there is an initial state of three equal masses on a line with the following properties. The initial state and the coefficients $t_0,t_1,\ldots$ of the series $t=\sum t_kw^k$ for the physical time are computable, the series converges for $|w|<1$, and
+\begin{equation}\label{limit}
+ \lim_{N\to\infty}\frac{t_0+t_1+\dots+t_N}{\log N}=K_0+K_1\alpha .
+\end{equation}
+Here $K_0$ and $K_1\ne0$ are computable numbers that do not depend on $\alpha$. In particular $\alpha$ can be Chaitin's number $\Omega$. Then no algorithm computes the limit.
+\end{theorem}
+
+So at $w=1$ the series for the time diverges like $\log N$. This must be so, because the time goes on forever. Every term of the series can be computed. For every $w<1$ the sum can be computed, too, with a number of terms that is known in advance. But the factor in front of the logarithm is Chaitin's number, up to a computable shift and a computable factor.
+
+\begin{proof}
+\emph{The mean rate of the clock.} By \eqref{last} with $F=t$, the sum $t_0+\dots+t_N$ differs from $t(\tau_N)$ by a bounded amount. If $t(\tau)/\tau$ tends to a limit $\varrho$, then \eqref{horizon} shows that the limit in \eqref{limit} is $(2\beta/\pi)\varrho$. So we need a motion with the right mean rate of $t$ against $\tau$.
+
+\emph{Waiting times.} Between two special rounds the bodies stay close to $O$ for some rounds, and we call their number the waiting time. The homoclinic orbit is transverse \cite{calude-svozil-2026-long}. So there is a number $N_0$ such that every sequence of waiting times $\ge N_0$, infinite in both directions, occurs in exactly one motion close to $O$ and the homoclinic orbit \cite[Theorem~3.7]{moser-73}. The sequence may also begin with an infinite waiting time. Then the motion comes from $O$. The influence of distant waiting times is exponentially small: if two sequences agree in the $k$ entries before and in the $k$ entries after a special round, then the two states in this round differ by at most $C\theta^k$, with constants $C$ and $\theta<1$. All these motions stay forever, also backwards in time, in a compact neighborhood of $O$ and the homoclinic orbit in which bodies $1$ and $3$ do not meet. So by Picard's theorem there are one $\beta>0$ and one bound $M$ for $dt/d\tau$ that are good for all of them.
+
+\emph{Two rates.} For the resting orbit the rate is $\varrho_O=12.0724/6.28483=1.92087$. A special round takes longer than an ordinary one, but the clock runs more slowly in it: on the whole homoclinic orbit the time $t$ falls behind $\varrho_O\tau$ by $D=2.308145$ units (Appendix~\ref{verification}). Let $Q$ be the periodic orbit with the constant waiting time $n_0\ge N_0$. Its rate is $\varrho_Q=\varrho_O-D'/S_Q$, where $S_Q$ is its period in $\tau$. For $n_0\to\infty$ the number $D'$ tends to $D$: every single round of $Q$ tends to a round of the homoclinic orbit, and a round that is $k$ rounds away from the nearest special round contributes at most $C|\mu|^{-k}$ to $D'$, with the same $C$ for all $n_0$. So we can fix an $n_0$ with $\varrho_Q\ne\varrho_O$. Both rates can be computed: a program contains $n_0$ and rational numbers close to a state of $O$ and to one of $Q$, and Newton's method finds the two orbits from there with error bounds. (It converges, because the orbits are unstable: the derivative of the round map, taken over a period, does not have the eigenvalue $1$.) (Already for $n_0=4$ one gets $\varrho_Q=1.8525$ and $D'=2.3093$. These numbers have error bounds, too, see Appendix~\ref{verification}.)
+
+\emph{The program.} Let $q_1,q_2,\ldots$ be a computable sequence of rational numbers between $0$ and $1$ with the limit $\alpha$. We take a sequence of waiting times that begins with an infinite one and then consists of blocks. The $i$-th block contains $m_i$ times the waiting time $n_0$ and then once the waiting time $N_0+l_i$. Here $m_i$ and $l_i$ are whole numbers that differ by at most $1$ from $q_ii/S_Q$ and from $(1-q_i)i/S$. (Such numbers can be computed.) After $k$ of the $m_i$ equal waits the state differs from that of $Q$ by at most $C(\theta^k+\theta^{m_i-k})$. So the $m_i$ waits together last as long as $m_i$ periods of $Q$, up to an error that is bounded by a constant, in $\tau$ and in $t$. In the same way the long wait lasts as long as $l_i$ rounds of $O$, up to a bounded error. Hence the $i$-th block lasts $i$ units of $\tau$ and $i[\varrho_O+q_i(\varrho_Q-\varrho_O)]$ units of $t$, and the errors are smaller than a constant that does not depend on $i$. After $I$ blocks $\tau$ is $\frac12I^2$ up to an error of the order $I$, and the next block lasts only about $I$. So neither the errors nor the times inside a block matter, and $t/\tau$ tends to $\varrho_O+\alpha(\varrho_Q-\varrho_O)$. This gives $K_0=(2\beta/\pi)\varrho_O$ and $K_1=(2\beta/\pi)(\varrho_Q-\varrho_O)$.
+
+\emph{The initial state.} We start in the middle of a round, when the bodies are at different places, on the curve of the states that come from $O$. On a piece of this curve only one state has the given waiting times. A program computes it up to an error $\varepsilon$ as follows. It computes as many waiting times as determine the state up to this error (Proposition~\ref{read} tells how many). Then it searches the piece, with error bounds, for a state whose motion begins with these waiting times. From the initial state the equations of motion give the Taylor coefficients of $t$ in powers of $\tau$ one after the other. Inserting $\tau=(4\beta/\pi)\,\mathrm{artanh}\,w$ gives $t_0,t_1,\ldots$ If the limit were computable for $\alpha=\Omega$, then $\Omega$ would be computable.
+\end{proof}
+
+If the initial state is computable and the limit in \eqref{limit} exists, the limit is the limit of a computable sequence of rational numbers. So nothing worse than in the theorem can happen. That time averages can converge without a computable rate is known from other computable systems \cite{vyugin-1998}.
+
+One should not misunderstand the theorem. The bodies do not compute $\Omega$. The digits of the initial state contain, one after the other, better and better approximations $q_i$ of $\Omega$, and the bodies read them out. This brings us to the digits.
+
+\section{Unfolding digits is not computing}\label{digits}
+
+\subsection{Poincar\'e}
+
+Poincar\'e explained chance by small causes with large effects \cite[Book~I, Chapter~IV]{poincare1908science}. A cone that stands on its tip falls to one side or the other, and a tenth of a degree more or less at some place decides where a cyclone forms. The small planets have slightly different mean motions. After a very long time their positions are spread evenly over the zodiac, whatever their initial distribution was. On a roulette wheel with many narrow fields red and black come out equally often, whatever the probability distribution of the initial push is, if it is smooth. In all these examples something that is invisible in the initial state becomes visible. If we write the initial state as a decimal number, the visible things are its later digits. For the small planets this can be taken literally. Let the mean motion be written as a decimal number, in revolutions per year. Then the position after $10^k$ years is given by the digits that follow after the $k$-th decimal place. In an unstable motion it goes much faster: there the number of digits that have become visible grows in proportion to the time. Poincar\'e does not speak about digits of the initial state. (In the same chapter he does ask why the decimals of $\pi$ look like the result of chance, and he finds no answer.) His work on the three-body problem \cite{poincare-1890} contains the motions that unfold the digits most clearly, those near a homoclinic orbit. The theorem that every sequence occurs is younger. Hadamard \cite{hadamard-1898} described geodesics on surfaces of negative curvature by sequences. For a special case of the three-body problem the theorem is due to Sitnikov and Alekseev \cite[Chapter~III]{moser-73}. Suppes \cite{suppes-1993} pointed out what it means: every sequence of heads and tails, and also the text of all books of a library, corresponds to a motion of three bodies. The connection with algorithmic information was made by Brudno and Ford. In an ergodic system almost all motions contain the same amount of algorithmic information per unit of time, and this amount is the entropy \cite{brudno2,ford}.
+
+\subsection{Three bodies as a reading device}
+
+For our three bodies on a line this looks as follows. Let $\gamma$ be a short segment of initial states that crosses the curve of the states that tend to $O$. We describe a point of $\gamma$ by a number $\xi$. There is an $N_0$ such that for every sequence $n_1,n_2,\ldots$ of whole numbers $\ge N_0$ exactly one state on $\gamma$ leads to the waiting times $n_1,n_2,\ldots$ between the special rounds \cite{moser-73,calude-svozil-2026-long}.
+
+\begin{proposition}\label{read}
+If the motions that start at $\xi$ and $\xi'$ have the same first $j-1$ waiting times, and if $n_j<n_j'$, then
+\[
+ c^j\,|\mu|^{-(n_1+\dots+n_j)}\le|\xi-\xi'|\le C^j\,|\mu|^{-(n_1+\dots+n_j)}
+\]
+with positive constants $c$ and $C$ that do not depend on the waiting times.
+\end{proposition}
+\begin{proof}
+Let $\chi$ be the coordinate of a state at the moment before a wait, in the direction in which deviations from $O$ grow. A wait of $n$ rounds followed by a special round requires $\chi=\chi_0\mu^{-n}(1+\varepsilon)$, with $\chi_0\ne0$ and $|\varepsilon|<\frac12$. For waits of different length these values differ by an amount of the order $|\mu|^{-n}$, where $n$ is the shorter one. Each of the earlier waits, together with the special round after it, has magnified differences by $|\mu|^{n_i}$, up to a factor between two positive constants \cite[Lemma~5]{calude-svozil-2026-long}.
+\end{proof}
+
+In every round of a wait the bodies use up $\log_{10}|\mu|=0.844$ decimal digits of $\xi$, and a bounded number of digits in every special round. So one can translate the digits of $\xi$ into waiting times, and the waiting times into digits. One knows in advance how many digits one needs. This is what the bodies do: they read a number, digit by digit. It is as if somebody reads a book aloud. Hence $\xi$ is computable if and only if the sequence of the waiting times is. (We take $N_0$ so large that $C|\mu|^{-N_0}<1$. From $\xi$ one gets the waiting times by following the motion with error bounds. From the first $j$ waiting times one gets $\xi$ up to the error $C^j|\mu|^{-(n_1+\dots+n_j)}$ by a search.) If the sequence is random, the randomness was in the digits before. An undecidable question cannot arise in this way, unless it was in the digits before.
+
+\paragraph{Random initial states.} One would like to say: take a random initial state, then the bodies unfold a random sequence. For isolated bodies this is not true for the sequences of Proposition~\ref{read}. The states on $\gamma$ with infinitely many waits form a set of length zero. More than that, a program can cover this set by intervals whose total length is as small as one likes. (Every choice of the first $j$ waiting times needs an interval of the length $C^j|\mu|^{-(n_1+\dots+n_j)}$. The sum over all choices is the $j$-th power of $C|\mu|^{-N_0}/(1-|\mu|^{-1})$, and we take $N_0$ so large that this number is smaller than $1$.) By Martin-L\"of's definition \cite{martin-lof} a random number lies in no set of this kind. So if $\xi$ is algorithmically random, the bodies leave the neighborhood of the homoclinic orbit after finitely many waits. The sequence of the waits \emph{can} be random, for example if each of them is chosen by tossing a coin between two values. But then $\xi$ is not random. It has only one random bit for every $0.844N_0$ decimal digits or more. We do not know of a proof that isolated gravitating bodies unfold digits of the initial state at a constant rate forever, for a set of initial states of positive volume. (At the slow rate of the small planets even two bodies do it.) In Section~\ref{kicks} we shall see that small kicks achieve this.
+
+\paragraph{Averages.} Suppose that every waiting time is chosen at random among finitely many lengths, independently of the others and with computable probabilities. The time from one special round to the next depends on all waiting times, but on the distant ones only exponentially little. So its mean value can be computed, in $t$ and in $\tau$. By the ergodic theorem the mean rate $\varrho$ of the clock is the quotient of the two, with probability one. It is a computable number, although the motion is not computable. In Theorem~\ref{boundary} it is the other way round: the motion is computable, and its mean rate is not.
+
+\subsection{Two kinds of undecidability}
+
+Undecidable questions about computable initial states are easy to find, even for two bodies. Let two bodies move apart, and let their energy be $-2^{-T}$ if the $j$-th program halts after $T$ steps, and $0$ if it runs forever. This energy is a computable number. The bodies come back if and only if the program halts. So no algorithm decides from the program for the digits of the initial state whether two bodies come back. This is a theorem about digits, not about bodies: no algorithm decides whether a computable number is zero \cite{turing-36,pr1}. If the initial state consists of rational numbers, the question is easy. In the literature on uncomputable motions one should therefore always ask in which form the initial state is given. Proposition~\ref{radius} and Theorem~\ref{boundary} are of this first kind. The run of a program is in the digits, and the bodies only read it.
+
+Proposition~\ref{event} is of a different kind. The input consists of two whole numbers, and the run of the machine is produced by the bodies. They store the counters, change them, and test them for zero. This does not follow from the unfolding of digits. It needs the special properties that are proved in Ref.~\cite{calude-svozil-2026-long}. In this case the digits of the initial state are not given. The bodies have a choice at every round, and the corridor admits only the right one.
+
+\section{Chaitin's number as a probability}\label{prob}
+
+$\Omega$ is a probability: the program is random, and the machine runs it. In the language of the last section, $\Omega$ needs both the unfolding of random digits and a machine. We now show that neither of them is enough alone, and what happens if they come together (Fig.~\ref{scheme}).
+
+\begin{figure}[t]
+\begin{tikzpicture}[paper,box/.style={draw,line width=0.6pt,rounded corners=2pt,minimum height=0.62cm,inner sep=3pt,align=center},
+  ar/.style={-{Stealth[length=1.8mm]},line width=0.7pt},res/.style={anchor=west,align=left}]
+\useasboundingbox (0,0.35) rectangle (8.6,5.55);
+\node[anchor=north west] at (0,5.5) {(a) Digits only};
+\node[box,fill=second!14] (d1) at (0.98,4.62) {random digits};
+\node[box,fill=black!7] (u1) at (3.72,4.62) {unstable motion};
+\node[res] (r1) at (5.35,4.62) {random motion,\\nothing undecidable};
+\draw[ar] (d1) -- (u1); \draw[ar] (u1) -- (5.27,4.62);
+\node[anchor=north west] at (0,3.75) {(b) Machine only};
+\node[box] (d2) at (0.98,2.87) {two numbers};
+\node[box,fill=first!14] (u2) at (3.72,2.87) {bodies compute};
+\node[res] (r2) at (5.35,2.87) {undecidable; $V$ is not\\computable, not random};
+\draw[ar] (d2) -- (u2); \draw[ar] (u2) -- (5.27,2.87);
+\node[anchor=north west] at (0,2.0) {(c) Digits and machine, with weak kicks};
+\node[box,fill=second!14] (d3) at (0.98,1.0) {random digits};
+\node[box,fill=black!7] (u3) at (3.17,1.0) {unfolded:\\the program};
+\node[box,fill=first!14] (v3) at (5.02,1.0) {bodies\\run it};
+\node[res] (r3) at (6.05,1.0) {probability\\of halting is\\an $\Omega$-number};
+\draw[ar] (d3) -- (u3); \draw[ar] (u3) -- (v3); \draw[ar] (v3) -- (5.97,1.0);
+\end{tikzpicture}
+\caption{Unfolding digits, computing, and both together. $V$ is the size of the region from which the bodies can come to ``halt'' (Section~\ref{volume}).}\label{scheme}
+\end{figure}
+
+\subsection{A machine without random digits}\label{volume}
+
+Let $\Mach$ be universal. The part of the corridor $W$ that belongs to the first line of the program and to the counter values $(k_1,k_2)$ has a volume $v(k_1,k_2)$. Let $V$ be the sum of these volumes over all $(k_1,k_2)$ from which the bodies can come to ``halt'' through $W$. No algorithm computes $V$ \cite[Proposition~7]{calude-svozil-2026-long}. Is it random like Chaitin's number? This was left open there.
+
+\begin{proposition}\label{notrandom}
+$V$ is not random. For every $n$ there is a program with at most $4\log_2n+C$ bits that prints the first $n$ binary digits of $V$, up to a correction by one unit in the last place.
+\end{proposition}
+\begin{proof}
+All parts of $W$ are images of finitely many boxes under scalings, and $v(k_1,k_2)$ is at most a constant times $\xi^{3k_1}\lambda^{-2k_2}$ with $0<\xi<1<\lambda$. So the pairs with $k_1>C_1n$ or $k_2>C_1n$ contribute less than $2^{-n-2}$ to $V$. Among the other pairs, which are at most $(C_1n+1)^2$, let $z$ be the number of those on which $\Mach$ halts. The program contains $n$ and $z$. It lets $\Mach$ run on all these pairs in parallel until it has halted on $z$ of them, and adds up their volumes. The numbers $n$ and $z$ need $3\log_2n+C$ bits. To mark the end of the first number takes some bits more, which are fewer than $\log_2n$ for large $n$. Two more bits tell the right correction. So $V$ is not random.
+\end{proof}
+So $V$ is uncomputable for a much weaker reason than $\Omega$. Its first $n$ digits contain only of the order of $\log n$ bits of information, whereas those of $\Omega$ contain $n$. The difference is in the weights. In $V$ the weight of an input $k$ decreases exponentially with $k$. In $\Omega$ the weight of a program $q$ is $2^{-|q|}$. If the programs are numbered, this decreases only like the inverse of the number. These are the weights that one gets if the program consists of the digits of a random number.
+
+\subsection{Isolated bodies in a bounded region}\label{isolated}
+
+Can isolated bodies read their program from the digits of a random initial state and then run it? In a bounded region of phase space long computations are rare, unless the bodies come back to the region from which they start.
+
+\begin{proposition}\label{kac}
+Let $\Phi$ be a one-to-one map that preserves volume, and let $\mathcal K$ be a set of finite volume $v$. Let $A\subset\mathcal K$ be the set of start states, with volume $v_A>0$. For $x\in A$ let $T(x)$ be the number of steps after which the motion $x,\Phi x,\Phi^2x,\ldots$ comes to ``halt,'' if until then it stays in $\mathcal K$ and does not come back to $A$. Otherwise let $T(x)=\infty$. Then the integral of $T$ over all $x$ with $T(x)<\infty$ is not larger than $v$. So a start state that is chosen at random in $A$ halts after more than $T_0$ steps with a probability of at most $v/(T_0v_A)$.
+\end{proposition}
+\begin{proof}
+Let $A_i$ be the set of all $x\in A$ with $i<T(x)<\infty$. The sets $\Phi^iA_i$, $i=0,1,2,\ldots$, lie in $\mathcal K$. They are disjoint: if $\Phi^ix=\Phi^jy$ with $x\in A_i$, $y\in A_j$ and $i<j$, then $x=\Phi^{j-i}y$, because $\Phi$ is one-to-one. So $y$ comes back to $A$ after $j-i<T(y)$ steps, which is excluded. Hence the sum of their volumes is at most $v$. The volume of $\Phi^iA_i$ is that of $A_i$, and the sum of these volumes is the integral of $T$.
+\end{proof}
+
+This is Kac's lemma \cite{kac-1947} in other words. By Poincar\'e's recurrence theorem almost every motion in a bounded region comes back to $A$, and by Kac's lemma it does so after a finite time in the mean. For gravitating bodies $\Phi$ is the map from one passage of a surface in phase space to the next, if the time between two passages has a positive lower bound. The volume of the states with energies in a bounded interval and with all distances between two positive bounds is finite, if the center of mass is at rest at a fixed point. (For three bodies the lower bound of the distances is not needed \cite[Proposition~10]{calude-svozil-2026-long}.) The bodies do not come back to $A$ before they halt if one can see from the state that a run has just begun, for example because the first line of the program is never used again.
+
+Suppose that no run comes back to $A$. Let $p$ be the probability that a random start state halts, and suppose that for every $T_0$ one can compute the probability that it halts within $T_0$ steps. (One can, for example, if $\Phi$ is computable and $A$, $\mathcal K$ and ``halt'' are boxes.) By the proposition the latter differs from $p$ by at most $v/(T_0v_A)$. So $p$ can be computed. \emph{Chaitin's number is not the halting probability of isolated bodies in a bounded region of phase space if no run comes back to its start region.} It does not matter how the program is encoded. In particular, it may be in the digits of the initial state. For the corridor $W$ even more is true: the volume that is left after $T$ rounds decreases exponentially with $T$ \cite{calude-svozil-2026-long}. The reason is general. A halting probability can be computed whenever the mean computing time is finite. For a universal machine with a random program it is infinite.
+
+The condition on $A$ cannot be dropped. Here is an example with a wheel instead of bodies. The state consists of a number $x$ and of the angle $\vartheta$ of the wheel, both between $0$ and $1$. In every step $\vartheta$ increases by $g(x)$, modulo $1$, and $x$ stays the same. The numbers whose binary digits begin with a program $q$ form an interval. If $\Uni$ halts on $q$ after $T$ steps, let $g(x)$ be $2^{-T}$ times the distance of $x$ from the nearer end of this interval. For all $x$ that are in no such interval let $g(x)=0$. The function $g$ is continuous and computable: if one lets $\Uni$ run for $n$ steps on all programs with at most $n$ bits, one knows $g$ up to an error of $2^{-n}$. The map is one-to-one and preserves volume. (It is even the motion of a Hamiltonian system. The momentum is $x$, and the energy is the integral of $g$.) Let $A$ be the set with $\vartheta\ge\frac12$, and let ``halt'' be the set with $\vartheta<\frac12$. A state in $A$ halts if and only if $g(x)>0$. So a random state in $A$ halts with the probability $\Omega$, although one can compute the probability that it halts within $T_0$ steps. Before it halts it comes back to $A$ in every step, and the mean computing time is infinite. (The wheel does not compute. Its law of motion contains the answers.)
+
+So there are three ways out. The bodies could use a region of infinite volume: they would have to spread out without limit or come arbitrarily close to each other. Whether they can compute in this way with positive probability is not known for $n\ge4$; for three bodies see Ref.~\cite{calude-svozil-2026-long}. Or their runs could come back to the start region again and again. We do not know whether gravitating bodies can make use of this. Or something else disturbs the conservation of volume.
+
+\subsection{Bodies with weak kicks}\label{kicks}
+
+In Ref.~\cite{calude-svozil-2026-long} the bodies get two weak kicks in every round. A kick changes the momenta of neighbors along the line that connects them. The kicks are chosen by a fixed rule without memory. The rule is a finite table. It gets a reading of the state, rounded to a fixed number of digits. With such kicks, which may be weaker than any given bound $\eta$, three bodies are Turing complete, and they tolerate small errors \cite[Theorem~13]{calude-svozil-2026-long}. In particular, they tolerate the errors made by the rounding. The rule steers the bodies in every round towards a prescribed position. But it cannot correct what it does not see. The remainder that was lost by the rounding is magnified in the next round by the factor $|\mu|=6.99$, and then the leading part of it is visible. So these bodies do two things at once. They compute reliably, and they show one new digit of the initial state after the other, about $0.844$ decimal digits in every round.
+
+\begin{theorem}\label{omegakick}
+Take three equal masses close to a line, with total angular momentum zero, and a universal machine $\Uni$. For every $\eta>0$ there are a kick rule as in Ref.~\cite{calude-svozil-2026-long} with kicks that are never stronger than $\eta$, a box $B$ of initial states, and an open set $\mathcal N$ of states with the following property. Let the initial state be chosen at random in $B$, with a computable probability density that lies between two positive bounds. Let the rounding be the only error. Then the bodies come to $\mathcal N$ with a probability $p$ that is an $\Omega$-number, i.e., the halting probability of some universal machine.
+\end{theorem}
+
+So no algorithm computes $p$. One can start the bodies many times and count how often they halt within a given time. This gives better and better lower bounds, but nobody can say how good they are. And $p$ is random, although nothing in the motion is random but the initial state. The number $p$ depends on the probability density in $B$. That it is an $\Omega$-number does not. This resembles Poincar\'e's remark on the roulette wheel: the details of the initial distribution do not matter.
+
+The proof has two parts. In the first part (Appendix~\ref{tosses}) we let the rule toss coins. When the program needs a random bit, the rule looks in which cell of a fine grid the state lies, and takes ``even'' or ``odd'' as the result. These bits come from later and later digits of the initial state. They need not be fair and independent. But whatever the earlier results are, each toss gives each result with a probability of at least $\frac14$. The program that the bodies carry out is this. Again and again it tosses a coin and stores the result. After the $k$-th toss it lets $\Uni$ run for $k$ steps on every beginning of the stored sequence. If $\Uni$ halts on one of them, the bodies come to $\mathcal N$. Let $\Prob(\sigma)$ be the probability that the results begin with the sequence $\sigma$ if the program goes on tossing all the same when $\Uni$ has halted. This number can be computed, and
+\begin{equation}\label{p}
+ p=\sum_{q\,:\,\Uni\text{ halts on }q}\Prob(q) .
+\end{equation}
+The second part is about numbers only.
+
+\begin{lemma}\label{numbers}
+Let $\Prob$ be a computable probability distribution on the infinite sequences of bits. Suppose that every finite sequence $\sigma$ has a probability $\Prob(\sigma)>0$ to be the beginning, and that no single infinite sequence has a positive probability. Then \eqref{p} is an $\Omega$-number.
+\end{lemma}
+\begin{proof}
+Clearly $p$ is c.e. We construct a machine $\Ver$ that turns the unfair coin into a fair one. By the recursion theorem \cite{rogers1} $\Ver$ may use the sequence $\sigma_\Ver$ with which $\Uni$ imitates $\Ver$. For an infinite sequence $x$ let $f(x)$ be the probability, under the condition that the sequence begins with $\sigma_\Ver$, that the rest of it comes before $x$ in the lexicographic order. If the rest is distributed according to $\Prob$ under this condition, then $f$ is distributed uniformly between $0$ and $1$, because no single sequence has a positive probability. $\Ver$ reads its program $x$ bit by bit. The first $m$ bits determine an interval in which $f(x)$ lies. These intervals can be computed, and they shrink to a point. After the $m$-th bit $\Ver$ lets $\Uni$ run on the first $m$ programs for $m$ steps. If it sees that the interval of $f(x)$ is inside the interval of the numbers whose binary digits begin with a program $q$ on which $\Uni$ has halted, it halts. Otherwise it reads the next bit. So no program on which $\Ver$ halts is the beginning of another one. The intervals of the programs $q$ have the total length $\Omega$, and $f(x)$ is an end point of one of them only with probability zero. So under the condition mentioned $\Ver$ halts with the probability $\Omega$, and
+\[
+ p=\Prob(\sigma_\Ver)\,\Omega+p' .
+\]
+Here $p'$ is the contribution of the programs that do not begin with $\sigma_\Ver$, which is c.e. Suppose that somebody tells us the first $n$ binary digits of $p$. We enumerate programs on which $\Uni$ halts until their contribution to $p$ reaches this value. (It does, because $p$ is not a finite binary fraction. Otherwise $\Omega=(p-p')/\Prob(\sigma_\Ver)$ could be approximated from above as well as from below, and it would be computable.) What is still missing in $p$ is at most $2^{-n}$. Let $\Omega_n$ be the probability, under the condition mentioned, that $\Ver$ halts on one of its programs that have been found so far. This number can be computed, and $\Omega-\Omega_n\le2^{-n}/\Prob(\sigma_\Ver)$. So there is only a bounded number of candidates for the first $n$ digits of $\Omega$. Hence every program that prints the first $n$ digits of $p$ can be turned into one that prints the first $n$ digits of $\Omega$ and is longer by at most a constant number of bits. Since $\Omega$ is random, $p$ is random, too. Every c.e.\ random number between $0$ and $1$ is an $\Omega$-number \cite{calude-2001,kucera-slaman-2001}.
+\end{proof}
+
+The mean computing time of these bodies is infinite, because otherwise $p$ could be computed. This does not contradict Proposition~\ref{kac}. The kicks depend on a rounded reading, and motions from different states are steered to the same place. So kicks do not preserve volume.
+
+Small random errors of the kind that Ref.~\cite{calude-svozil-2026-long} allows could take the place of the digits of the initial state. Then the program would come from noise.
+
+\section{Summary and open points}\label{summary}
+
+\begin{table}[t]
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.47\columnwidth}p{0.47\columnwidth}@{}}
+\hline\hline
+\raggedright state at a finite time & \raggedright computable, number of terms known in advance (Theorems \ref{strip}, \ref{still})\tabularnewline
+\raggedright number of terms for $j$ rounds & \raggedright grows like $e^{\kappa j}$ (Corollary~\ref{number})\tabularnewline
+\raggedright number of terms until an event & \raggedright no computable bound (Prop.~\ref{event})\tabularnewline
+\raggedright width of the largest strip & \raggedright not computable (Prop.~\ref{radius})\tabularnewline
+\raggedright radius of convergence & \raggedright ``is it $1$?'' is undecidable (Prop.~\ref{radius})\tabularnewline
+\raggedright growth of the series at the boundary & \raggedright can be $K_0+K_1\Omega$ (Theorem~\ref{boundary})\tabularnewline[2pt]
+\hline
+\raggedright digits of the initial state & \raggedright are unfolded; nothing undecidable (Prop.~\ref{read})\tabularnewline
+\raggedright size $V$ of the region from which bodies can come to ``halt'' & \raggedright not computable, not random (Prop.~\ref{notrandom})\tabularnewline
+\raggedright probability that isolated bodies in a bounded region halt, if no run comes back to its start region & \raggedright computable (Prop.~\ref{kac})\tabularnewline
+\raggedright probability that kicked bodies halt, program in the digits & \raggedright an $\Omega$-number (Theorem~\ref{omegakick})\tabularnewline
+\hline\hline
+\end{tabular}
+\caption{What can be computed.}\label{table}
+\end{table}
+
+Table~\ref{table} lists the results. In the disc, i.e., at finite times, everything can be computed, although the number of terms is absurdly large. The analogy with Chaitin's number \cite{svozil-2007-cestial} concerns the boundary of the disc. There all of the future is contained in one point, and there Chaitin's number can appear in the simplest possible place, as the factor with which a computable series diverges.
+
+The answer to the question about Poincar\'e is this. The unfolding of the digits of the initial state is the physical content of instability. By itself it has nothing to do with Turing's undecidability. But it supplies what Chaitin's number needs in addition to a computer, namely a random program.
+
+Some points are open.
+\begin{itemize}[itemsep=2pt,topsep=3pt,parsep=0pt]
+\item We do not know whether anything undecidable happens for isolated bodies if the initial state consists of rational numbers and there is no corridor.
+\item We do not know whether isolated bodies can have an $\Omega$-number as their halting probability. By Proposition~\ref{kac} they would have to use a region of infinite volume, or their runs would have to come back to the start region.
+\item Reference~\cite{svozil-2007-cestial} mentions the stability of the solar system as an example of a question about all times that might be undecidable. Our results do not settle this. They concern motions that are chosen for the purpose.
+\item In Theorem~\ref{boundary} the bodies move on a line and collide again and again. We expect that the same can be achieved without collisions, by a small asymmetry as in Ref.~\cite{calude-svozil-2026-long}, but we have not proved it.
+\end{itemize}
+
+\section*{Use of AI}
+The theorems, proofs, programs and figures and the first draft of the text were made by the AI model Claude (Anthropic). K.S. asked the questions of Section~\ref{intro}. C.S.C. pointed out that at every finite time the series converge at a computable rate. K.S. passed on five reports by AI models, the first of them by Gemini (Google). They led to corrections in the proofs of Theorem~\ref{boundary}, Propositions~\ref{event} and \ref{radius}, and Lemma~\ref{numbers}, in Appendix~\ref{tosses}, and in Section~\ref{isolated}, where the condition that no run comes back to its start region was missing. \todo{Authors: please correct and complete. Say who did what, and describe what you did to check the results.} The numbers in Appendix~\ref{verification} are proved by computations with error bounds. All other proofs are proofs on paper. They have not been checked by a proof assistant.
+
+\begin{acknowledgments}
+This research was funded in part by the Austrian Science Fund (FWF), Grant DOI \href{https://doi.org/10.55776/PIN5424624}{10.55776/PIN5424624}. The authors acknowledge FWF and TU Wien Bibliothek for financial support through its Open Access Funding Programme.
+\end{acknowledgments}
+
+\section*{Data availability}
+The supplement contains the programs, the numbers and the logs. It is available at \todo{GitHub URL}.
+
+\appendix
+
+\section{Coin tosses from the digits of the initial state}\label{tosses}
+
+This appendix completes the proof of Theorem~\ref{omegakick}. We use the notation of Ref.~\cite[Section~IX]{calude-svozil-2026-long}. The state at the beginning of a round is given by the position $p\in\R^2$ of the motion along the line, by the small asymmetry $\zeta\in\R^2$, and by the size $R$ of the system. The program is carried out by \emph{waiting} (rounds in which $p$ is steered from a point near $O$ to a point near $O$) and by \emph{excursions} ($2J$ rounds along the homoclinic orbit). The numbers $|\zeta|$ and $R$ store the counters. The place to which $p$ is steered shows the line of the program.
+
+\paragraph{The rule.} Let $e_u$ and $e_s$ be the eigenvectors of the derivative $L$ of the round map at $O$, with the eigenvalues $\mu\approx-6.99$ and $1/\mu$. Near $O$ we write $p=O+xe_u+ye_s$. Near the other points of the homoclinic orbit we use two coordinates $x$ and $y$, too. There the $x$-axis is tangent to the curve of the states that come from $O$, and the $y$-axis is tangent to the curve of the states that tend to $O$. (The two directions are different, because the homoclinic orbit is transverse.) The rule reads $x$, $y$, the direction $\alpha$ of $\zeta$, and two numbers $u_1$ and $u_2$ modulo $1$, which show how far $\log|\zeta|$ and $\log R$ are from the values of the counters. It also sees whether the second counter is zero. (This will cut no curve, because $u_2$ is always close to a whole number.) It sees $x$ in cells of the width $d$, and the four sums
+\begin{equation}\label{sums}
+ y+\nu x,\quad \alpha+\nu x,\quad u_1+\nu x,\quad u_2+\nu x
+\end{equation}
+in cells of a width $d'$. Here $\nu$ is a large number. (The reason for the sums will be given below.) We choose $d'$ small, and then $d$ so small that $\nu d$ is much smaller than $d'$. Then the errors of all readings are small. The rule acts as in Ref.~\cite{calude-svozil-2026-long}. It behaves as if the state were at the center of its cell. The error of this reading is one of the allowed errors, so the rule carries out every program. We add two things. After every instruction the rule waits for $r$ more rounds. This does not change what the program does. And there is a new instruction.
+
+\smallskip\noindent\emph{Toss:} Look in which of the narrow cells of width $d_1=d/15$ the coordinate $x$ lies. Go to one line of the program if the number of this cell is even, and to another line if it is odd.
+
+\smallskip\noindent The constants are chosen in this order: those of Ref.~\cite{calude-svozil-2026-long} up to $J$ (which may have to be larger), then $r$, then the others of Ref.~\cite{calude-svozil-2026-long} ($c$, $\lambda_2$, $\rho$, $\varepsilon$), and then $\nu$, $d'$ and $d$.
+
+\paragraph{Curves.} First let the density in $B$ be constant. We fix all initial coordinates except $x$. So the initial state lies on a segment in the direction $e_u$, and it is distributed uniformly on it. We follow such a segment. As long as all its points are in the same cells, they get the same kicks, and the segment is mapped to a curve. Otherwise it is cut into pieces, which are then followed separately. We measure the length $\ell$ of a curve by $x$, and we regard $y$, $\alpha$, $\log|\zeta|$, $\log R$ and the logarithm of the density as functions of $x$ on the curve.
+
+\begin{lemma}\label{slopes}
+Let $J$ be large enough, and then let $c$, $\lambda_2-1$ and $\rho$ be small enough. In a round of waiting $x$-differences on a curve grow by a factor between $6.9$ and $7.1$. In every other round they change by a factor between two positive numbers. The first two derivatives of $y$, $\alpha$, $\log|\zeta|$ and $\log R$ and the first derivative of the logarithm of the density are bounded. The two numbers and the bounds depend only on $O$ and on the homoclinic orbit, not on the other constants, the counters and the number of rounds.
+\end{lemma}
+\begin{proof}
+With fixed kicks a round is the map \eqref{roundmap} of Appendix~\ref{used}. Since $f$, $g$ and $A$ are even in $\zeta$, they contain $\log|\zeta|$ only in the form $|\zeta|^2$. The new values of $\alpha$ and $\log|\zeta|$ are given by the angle and the length of the vector $A\,e(\alpha)$, where $e(\alpha)$ is the unit vector in the direction $\alpha$. So in the variables $p$, $\alpha$, $\log|\zeta|$ and $\log R$ all derivatives of the round map are bounded, however small $\zeta$ is.
+
+First consider rounds that start exactly at $O$ or at a point of the homoclinic orbit, without kicks and in the limit of small $\zeta$. The curves of the states that come from $O$ and of those that tend to $O$ are mapped into themselves, and the two axes are tangent to them. So in $m$ rounds $x$-differences are multiplied by $|\mu|^m$ and $y$-differences by $|\mu|^{-m}$, up to constant factors. The products of the matrices $A$ are bounded, because $A(O)$ is conjugate to a rotation and the homoclinic orbit approaches $O$ exponentially fast. So the differences of $\alpha$, $\log|\zeta|$ and $\log R$ are multiplied by bounded factors, and the differences of $p$ in these $m$ rounds add at most a constant times the largest one of them (they form geometric series). Let $s$ be the largest absolute value of the first derivatives of $y$, $\alpha$, $\log|\zeta|$ and $\log R$ with respect to $x$. We divide by the $x$-difference after the $m$ rounds and find that $s$ is then at most $C_1(|\mu|^{-m}s_0+1)$, where $s_0$ is its value before. We fix an $m$ with $C_1|\mu|^{-m}\le\frac14$.
+
+Any $m$ successive rounds of the real motion are as close as we like to $m$ rounds of one of the two orbits, if $J$ is large and $c$, $\lambda_2-1$ and $\rho$ are small. (Then the kicks are weak, too.) So if $s_0\le4C_1$, then $s\le\frac12s_0+2C_1\le4C_1$ after $m$ rounds, and in between $s$ is bounded, too. At the start $s=0$. This proves the statements about the first derivatives and about the $x$-differences. The second derivatives and the derivative of the logarithm of the density obey inequalities of the same kind, because every further derivative with respect to $x$ gives one more factor $|\mu|^{-m}$.
+\end{proof}
+
+The numbers $u_1$ and $u_2$ are linear functions of $\log|\zeta|$ and $\log R$. So we can take $\nu$ so large that the four sums \eqref{sums} are strictly increasing along every curve. After a cut a curve is not longer than $d$, so after a round it is not longer than a constant times $d$, and each sum changes by less than $d'$ on it. Hence a curve crosses at most one border of each sum, and it crosses it only once. (Without the terms $\nu x$ a curve could go to and fro across a border, and it would be cut into more pieces.) The density along a curve is constant up to a factor $1+O(d)$.
+
+Let $Z$ be the mean value of $1/\ell$, where $\ell$ is the length of the curve on which the state lies. In a round of waiting a curve of length $\ell$ is cut by the borders of the cells for $x$ into at most $\ell/d+2$ pieces, and the borders for the four sums cut it at most four more times. So there are at most $\ell/d+6$ pieces. The state is in a piece of length $\ell_i$ with the probability $(1+O(d))\ell_i/\ell$, and after the round this piece is at least $6.9\,\ell_i$ long. So the new mean value is
+\[
+ Z'\le\bigl(1+O(d)\bigr)\Bigl(\frac6{6.9}Z+\frac1{6.9\,d}\Bigr)\le0.9\,Z+\frac1{6d} .
+\]
+After $r$ rounds of waiting $Z$ is therefore at most $0.9^rZ_0+2/d$, where $Z_0$ is its value before. An instruction takes a bounded number of rounds. In each of them a curve of length $\ell$ is cut into at most $15\,\ell/d+6$ pieces, and each of them becomes shorter by at most a constant factor. So an instruction replaces $Z$ by at most $C(Z+1/d)$, where $C$ depends only on the constants up to $J$, not on $r$ and $d$. (The rule finds some waiting times from the readings, so different pieces can need different numbers of rounds for the same instruction. We compare them after the same number of instructions, not of rounds.)
+
+\paragraph{Each toss.} We show that $Z\le3/d$ before every instruction, also under the condition that the earlier tosses had certain results, and that each toss then gives each result with a probability of at least $\frac14$. At the start $Z\le3/d$, because we choose $B$ such that its width in the direction of $x$ is $2d$. Suppose that this holds before a toss. On a curve of length $\ell$ the cells with even and with odd numbers alternate, so their total lengths differ by at most $d_1$. Hence ``even'' has the probability $\frac12$ up to an error $d_1/\ell+O(d)$. The mean value of this error is at most $3d_1/d+O(d)=\frac15+O(d)$. So for small $d$ both results have a probability of at least $\frac14$. If we restrict everything to one of the results, this multiplies $Z$ by at most $4$. So $Z$ is at most $4\,C(3/d+1/d)=16\,C/d$ after the instruction, and at most $16\,C\,0.9^r/d+2/d$ after the $r$ rounds of waiting that follow. This is at most $3/d$ if $r$ is large enough, and the same argument applies to the next instruction.
+
+It follows that a given sequence $\sigma$ of $n$ results has a probability between $4^{-n}$ and $(3/4)^n$. This is true on every segment, and so it is true for the box $B$. In particular no infinite sequence has a positive probability.
+
+\paragraph{The probabilities can be computed.} We change the program in one point: when $\Uni$ has halted, it goes on tossing coins all the same. $\Prob(\sigma)$ is the probability that the results of this program begin with $\sigma$. Until $\Uni$ halts, both programs do the same. This proves \eqref{p}. For every $n$ the $n$-th toss comes after a bounded number of rounds: between two tosses the program does a finite computation, there are only finitely many sequences of earlier results, and every instruction takes a bounded number of rounds. For a sequence $\sigma$ of $n$ results let $B_\sigma$ be the set of the initial states in $B$ that lead to $\sigma$ and lie in the interior of a cell at every round until then. This is an open set. A program can fill it by small boxes, by integrating the equations of motion with error bounds. The sets $B_\sigma$ for the $2^n$ sequences of length $n$ are disjoint. What is left of $B$ comes to a border of a cell in one of finitely many rounds. The borders have volume zero, and on every cell the map of a round is smooth and has a smooth inverse, because it consists of the motion and of two weak fixed kicks. So what is left has volume zero. Hence all these volumes can be approximated from below, and their sum is known. So each of them can be computed.
+
+\paragraph{Other densities.} If the density lies between $c_1$ and $c_2$ times the constant one, then so do the probabilities $\Prob(\sigma)$. So they are positive, and no infinite sequence has a positive probability. They can be computed in the same way. Lemma~\ref{numbers} applies, and Theorem~\ref{omegakick} is proved. \hfill$\square$
+
+\section{Numbers with error bounds}\label{verification}
+
+A short program integrates the equations of Section~\ref{example} for complex $\tau$ in ball arithmetic \cite{johansson-2017}. (In the supplement it is called \texttt{strip3.c}. The script \texttt{run\_verified.py} runs it in about ten minutes, and \texttt{log\_verified.txt} contains the results.) In every step it looks for a box that contains the solution in a disc around the present time (Picard's method). This proves that the solution is analytic in the disc. Cauchy's estimate then bounds the remainder of a Taylor polynomial of degree $64$. The initial states of $O$ and of the homoclinic orbit are taken from Ref.~\cite{calude-svozil-2026-long}, where they are proved with $25$ digits, and so are the small boxes through which the homoclinic orbit passes in the $30$ rounds after the special one.
+
+\paragraph{The strip of $O$.} The program covers the rectangle with $0\le\mathrm{Re}\,\tau\le S/2$ and $0\le\mathrm{Im}\,\tau\le0.365$ by $54\,424$ such discs with radii above $3.7\cdot10^{-4}$, starting from the real axis. The rest follows from the symmetries of $O$: complex conjugation, reversal of time at $\tau=0$, and reversal of time at $\tau=S/2$ together with an exchange of bodies $1$ and $3$. So $O$ is analytic for $|\mathrm{Im}\,\tau|\le0.365$.
+
+\paragraph{Singularities.} If the distance $r_2-r_1=a^2$ is followed along a closed path in the complex plane and does not come back to its initial value, it has a singularity inside. For $O$ the path is a rectangle with $0.02\le\mathrm{Re}\,\tau\le0.0625$ and $0.3665\le\mathrm{Im}\,\tau\le0.3735$. Here $\tau=0$ is the moment of Fig.~\ref{film} at which the round begins. After the path $a^2$ has changed from $-4.969+5.310\,\mathrm i$ to $-4.832+3.529\,\mathrm i$. For the homoclinic orbit we count $\tau$ from its first such moment after the special round. The path goes around a rectangle with $-0.055\le\mathrm{Re}\,\tau\le-0.02$ and $0.35\le\mathrm{Im}\,\tau\le0.359$. It changes $a^2$ from $-7.237-2.363\,\mathrm i$ to $-8.295-3.983\,\mathrm i$. Computations without error bounds show the singularity of $O$ at $\tau=\pm0.0408\pm0.3728\,\mathrm i$, and that of the homoclinic orbit at $-0.0379\pm0.3568\,\mathrm i$. There $a^2+b^2=r_3-r_1$ is zero, so bodies $1$ and $3$ meet.
+
+\paragraph{The clock.} For $O$ the program gives $S=6.28482531634$, $12.07235737029$ for the duration of a round in $t$, and their ratio $\varrho_O=1.92087397225$, with errors below $10^{-11}$. For the homoclinic orbit let $\Delta=\int(dt-\varrho_O\,d\tau)$, taken from the middle of the special round to the end of the $j$-th ordinary round after it. For $j=30$ the program finds $\Delta=-1.15407238$ with an error below $2\cdot10^{-9}$. The later rounds change this by less than $10^{-8}$. (The contribution of a round is an analytic function of the state at its beginning, and it is zero for $O$. The program shows that it is at most $2.6\cdot10^{-9}$ for all complex states within $10^{-24}$ of $O$. By Schwarz's lemma it is then at most $2.6\cdot10^{-9}$ times the distance from $O$ divided by $10^{-24}$. After the $30$th round this distance is less than $3\cdot10^{-25}$, and it decreases geometrically.) By symmetry in time $D=-2\Delta=2.3081448$.
+
+\paragraph{A periodic orbit $Q$.} We start with a collision of bodies $1$ and $2$ at which body $3$ is at rest, at the distance $b^2$ from body $2$. This is the middle of a special round. After its second half and two ordinary rounds two neighbors collide again. If the third body is at rest there, too, the motion is symmetric in time about both moments. So it is periodic, with four ordinary rounds between two special ones. The program shows that the momentum of the third body changes its sign there between $b=b_Q-10^{-58}$ and $b=b_Q+10^{-58}$, with $b_Q=1.064110131098\ldots$ So there is such an orbit. Its period is $S_Q=33.77261199$ in $\tau$ and $62.56361677$ in $t$, which gives $\varrho_Q=1.85249565$ and $D'=2.3093146$.
+
+\paragraph{Figure~\ref{film}.} The coefficients were computed without error bounds. The motion was continued along the curve in the strip that corresponds to a circle $|w|=\theta$, with $\theta$ slightly smaller than $1$, and the coefficients follow by a Fourier transform with $2^{22}$ points. One unit of $\tau$ before $\tau_N$ the sums agree with the motion to $12$ digits. One unit after $\tau_N$ they differ from their final value by about $0.01$.
+
+\section{What is used from Ref.~\cite{calude-svozil-2026-long}}\label{used}
+
+The three bodies have mass $1$ and total energy $-1$. Their center of mass is at rest, and their total angular momentum is zero. We use the following facts.
+
+\paragraph{Rounds.} A round begins when body $2$ passes one of its neighbors and the other one is close to its greatest distance, which is between $3.6$ and $5.8$. In an ordinary round body $2$ then changes its partner three times, in a special round four times. So it always passes both neighbors.
+
+\paragraph{The two orbits.} For motions on the line the map from the beginning of a round to the beginning of the next one has a fixed point with the eigenvalues $\mu=-6.98611704\ldots$ and $1/\mu$. It belongs to the resting orbit $O$. It also has a transverse homoclinic orbit with one special round. Two different programs prove this with error bounds \cite[Theorem~8]{calude-svozil-2026-long}. All states of the two orbits can be computed, by Newton's method and by integration with error bounds. At a distance of $k$ rounds from the special round the homoclinic orbit differs from $O$ by at most $C|\mu|^{-k}$. The motions with given waiting times exist because the homoclinic orbit is transverse \cite[Theorem~3.7]{moser-73}. Distant waiting times have an exponentially small influence, because the map stretches differences in one direction and shrinks them in the other one.
+
+\paragraph{The corridor.} For every two-counter machine $\Mach$ there is a region $W$ with the properties described in Section~\ref{all} \cite[Theorem~1 and Proposition~9]{calude-svozil-2026-long}. It consists of finitely many boxes and of their images under two scalings, one for each counter. Every state in $W$ shows a line of the program and the values of the counters. The bodies pass the surface in which $W$ lies once in many rounds, and a step of $\Mach$ takes at least one passage. Between two passages the bodies follow one of finitely many homoclinic orbits and then stay close to $O$ for some time. So every round in $W$ is close to one of finitely many rounds, and there is a $t_0>0$ such that every round takes longer than $t_0$. The part of $W$ that belongs to a given line and to the counter values $k_1$ and $k_2$ has a volume that can be computed. It is at most $C\xi^{3k_1}\lambda^{-2k_2}$ with $0<\xi<1<\lambda$: the scalings multiply two coordinates by $\xi^{k_1}$ and two by $\xi^{k_1/2}\lambda^{-k_2}$.
+
+\paragraph{Kicks.} With fixed kicks a round is a map
+\begin{equation}\label{roundmap}
+ (p,\zeta,\log R)\mapsto\bigl(f(p,\zeta),\,A(p,\zeta)\zeta,\,\log R+g(p,\zeta)\bigr),
+\end{equation}
+where $f$, $g$ and the $2\times2$ matrix $A$ are analytic and even in $\zeta$ \cite[Section~IX]{calude-svozil-2026-long}. For every program and every $\eta>0$ there are units for the counters, an error bound $\varepsilon>0$ and a finite table of kicks not stronger than $\eta$, such that the bodies carry out the program from every initial state in an open set. They do so even if the readings, the kicks and the motion have errors up to $\varepsilon$. For the asymmetry these errors are relative to its size \cite[Theorem~13]{calude-svozil-2026-long}. (The kicks change the energy, and so the size $R$ of the system, in which lengths and momenta are measured.) The number of rounds per instruction has a bound that depends only on the constants up to $J$.
+
+\bibliography{svozil}
+
+\end{document}

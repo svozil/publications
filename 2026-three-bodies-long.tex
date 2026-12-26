@@ -1,0 +1,1261 @@
+% Universal computation by three gravitating bodies
+% C. S. Calude and K. Svozil, long paper for Physical Review E; joint submission with 2026-three-bodies-letter.tex (Physical Review Letters)
+% pdfLaTeX and BibTeX (svozil.bib).  The figures are TikZ code inside this file.
+% Open places are printed in bold brackets (see \todo below) and in brackets in the entries calude-svozil-2026-letter and claude-2026-notes of svozil.bib.
+\documentclass[aps,pre,twocolumn,superscriptaddress,floatfix,nofootinbib,longbibliography]{revtex4-2}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx,enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{orcidlink}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,plotmarks}
+
+% ----- Figures: TikZ code inside this file.  The numbers come from the data in the supplement (folder figures). -----
+% The same colors, line widths and type size (\small, as in the captions) in all figures of the two papers.
+\definecolor{first}{HTML}{1F5FA8}    % body 1; first counter
+\definecolor{second}{HTML}{C05A00}   % second counter
+\definecolor{third}{HTML}{A87900}    % body 3
+\definecolor{special}{HTML}{A83232}  % what is special
+\definecolor{turns}{HTML}{A9CBE8}    % masses: unstable along the line, a small asymmetry turns
+\definecolor{grows}{HTML}{E3C9A8}    % masses: a small asymmetry grows
+\definecolor{stable}{HTML}{8A8A8A}   % masses: stable along the line
+\tikzset{paper/.style={font=\small,line join=round,every node/.append style={inner sep=0pt}}}
+% \axes{x min}{x max}{y min}{y max}{ticks on the x axis: place/label, ...}{ticks on the y axis}
+\newcommand{\axes}[6]{%
+  \draw[line width=0.5pt] (#1,#4) -- (#1,#3) -- (#2,#3);
+  \foreach \place/\lab in {#5} \draw[line width=0.5pt] (\place,#3) -- +(0,-2pt) node[anchor=base,yshift=-9pt] {\lab};
+  \foreach \place/\lab in {#6} \draw[line width=0.5pt] (#1,\place) -- +(-2pt,0) node[anchor=east,xshift=-2pt] {\lab};}
+% \key{color}{mark}{node}: line with a mark to the left of a text
+\newcommand{\key}[3]{\draw[#1,line width=0.8pt] ([xshift=-7mm]#3.west) -- ([xshift=-1.2mm]#3.west)
+  plot[only marks,mark=#2,mark size=1.7pt] coordinates {([xshift=-4.1mm]#3.west)};}
+% --------------------------------------------------------------------------------------------------------------------
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Mach}{\mathcal M}
+% Notes to the authors.  Remove them before submission.
+\newcommand{\todo}[1]{\textbf{[#1]}}
+\DeclareMathOperator{\tr}{tr}
+\setcounter{secnumdepth}{2}
+\renewcommand{\labelitemi}{$\bullet$} % no bitmap font for the bullets
+\hyphenation{sym-me-tric asym-me-try asym-me-tries}
+
+\begin{document}
+
+\title{Universal computation by three gravitating bodies}
+
+\author{Cristian S. Calude\,\orcidlink{0000-0002-8711-6799}}
+\email{cristian@cs.auckland.ac.nz}
+\affiliation{School of Computer Science, University of Auckland, Private Bag 92019, Auckland, New Zealand}
+
+\author{Karl Svozil\,\orcidlink{0000-0001-6554-2802}}
+\email{karl.svozil@tuwien.ac.at}
+\homepage{http://tph.tuwien.ac.at/~svozil}
+\affiliation{Institute for Theoretical Physics, TU Wien, Wiedner Hauptstrasse 8-10/136, 1040 Vienna, Austria}
+
+\date{\today}
+
+\begin{abstract}
+We prove that the motion of three equal point masses that attract each other by $1/r$ potentials contains a universal counter machine. The bodies have total angular momentum zero and move almost on a line. There is a fixed region of phase space, a \emph{corridor}, such that the motions that are in it at every step carry out exactly the runs of the machine. Hence no algorithm decides, from two whole numbers that name a starting box, whether the bodies can reach a given exit through the corridor. One counter is the time that the bodies wait close to an unstable periodic motion on the line. The other counter is the logarithm of a small asymmetry, by which the bodies miss the line. We derive this from five properties of the motion. The derivation is checked by the proof assistant Lean, and the properties are verified for three equal masses by a computation with rigorous error bounds. The same holds for all masses close to equal ones. As an example the bodies compute a Collatz sequence. An endless computation of this kind tolerates no error in the initial state. If three bodies compute forever without repetition and tolerate errors, one of them escapes, and any larger number of bodies would have to spread out without limit. This changes if the momenta of the bodies get small kicks, twice in every round and as weak as one likes, by a fixed rule without memory. Then three bodies are Turing complete in the usual sense, and they tolerate small relative errors in every round. The derivation of this result is checked by Lean, too.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{intro}
+
+Can a fixed number of bodies with $1/r$ potentials carry out an arbitrary computation? Computers built from many colliding or deflected bodies have been discussed for a long time, also for the $n$-body problem \cite{svozil-2007-cestial}. In such a computer more memory needs more bodies. Whether the $n$-body problem is Turing complete for some fixed $n>2$ and some masses is Open Problem~1 of Cardona, Miranda, and Peralta-Salas \cite{cardona-2025}. We answer a weaker form of this question for $n=3$ and equal masses. We also show that arbitrarily weak kicks by a fixed rule turn three bodies into a universal computer in the usual sense. A short account is given in the accompanying Letter \cite{calude-svozil-2026-letter}. This paper contains the proofs, the numerical examples, and a discussion of errors.
+
+\section{Results}\label{results}
+
+\paragraph{Counter machines.} A two-counter machine $\Mach$ has two counters, which hold whole numbers $k_1,k_2\ge 0$, and a finite program. Its instructions are: add $1$ to a counter; if a counter is zero go to one line of the program, otherwise subtract $1$ from it and go to another line; halt. Two counters are enough for universal computation \cite[Theorem~Ia]{minsky-61}: there is a fixed program for which no algorithm decides from $(k_1,k_2)$ whether it halts.
+
+\paragraph{Station and corridor.} We look at the bodies when they pass a \emph{station} $S$. It consists of finitely many small boxes $S_s$ in phase space, one for every step $s$ of the program. In each box the state is given by four numbers: $\chi$ and $y$ for the motion along the line, and an asymmetry $z\in\R^2$. A state with $\chi=y=0$ and $z=0$ stays on the line and tends to a certain periodic motion in both directions of time. A \emph{corridor} $W\subset S$ is given by a finite list of smaller boxes and two numbers $0<\xi<1$ and $\lambda>1$. Each box in the list is a product of intervals for $\chi$, $y$, the size $|z|$ and the direction of $z$. The corridor consists of these boxes and of their images under the contractions
+\begin{equation}\label{scale}
+ (\chi,y,z)\mapsto\bigl(\xi^{k_1}\chi,\ \xi^{k_1}y,\ \xi^{k_1/2}\lambda^{-k_2}z\bigr)
+\end{equation}
+with $k_1,k_2=0,1,2,\ldots$ For some boxes only the images with $k_1=0$ are used, for others only those with $k_1\ge1$. So every state in $W$ has a program step $s$ and two counter values $k_1,k_2$. Some steps are the lines of $\Mach$. The others are auxiliary steps between two lines, during which the counters are shifted by known amounts. The corridor has infinitely many pieces. They look the same at every scale, and finitely many numbers describe them all.
+
+\begin{theorem}\label{main}
+Let three equal point masses attract each other by $1/r$ potentials. Let their total angular momentum be zero and their energy negative, and let collisions of two bodies be continued as elastic bounces. For every two-counter machine $\Mach$ they have a station and a corridor $W$ with these properties.
+\begin{enumerate}[label=(\alph*),nosep]
+\item Suppose that a motion starts in $W$ at a line of $\Mach$ and is in $W$ at every passage of the station, until it comes to ``halt'' or forever. Then the lines that it meets one after the other, with the counter values there, are the run of $\Mach$.
+\item For every line of $\Mach$ and all $k_1,k_2\ge0$ there is a motion that starts in $W$ with this line and the counter values $(k_1,k_2)$ and is in $W$ at every passage until $\Mach$ halts, or forever if $\Mach$ does not halt.
+\end{enumerate}
+The same holds for all masses $(m_1,m_2,m_3)$ in an open set that contains $(1,1,1)$.
+\end{theorem}
+
+\begin{corollary}\label{undec}
+Let $\Mach$ be universal. No algorithm decides for given $(k_1,k_2)$ whether the three bodies can start in $W$ at the first line with counter values $(k_1,k_2)$ and reach the line ``halt'' while being in $W$ at every passage. If the boxes of the line ``halt'' are removed from $W$, no algorithm decides whether the bodies can start there and stay in $W$ forever. Both statements hold with a corridor that is described by finitely many numbers which can be computed to any accuracy.
+\end{corollary}
+
+No symmetry is imposed on the motion. Three bodies with total angular momentum zero always move in a plane, and $W$ contains open sets of the phase space of these motions. The motions in (b) can be chosen such that no two bodies collide at any time after the start (Proposition~\ref{nocoll}). From the start on they then solve Newton's equations in the ordinary sense. Fewer than three bodies cannot do this, because the motion of two bodies is too simple.
+
+\paragraph{How the halting problem shows itself.} Let $\Mach$ be universal. Then every program with every input corresponds to a pair $(k_1,k_2)$. By Theorem~\ref{main} the machine halts on $(k_1,k_2)$ if and only if the bodies can come from the box of $(k_1,k_2)$ to ``halt'' through the corridor. Suppose that a method $D$ decides this for every box. Write a program $P$ that takes a number $n$, asks $D$ about the box that belongs to the $n$-th program with the input $n$, and does the opposite: it runs forever if $D$ says that the bodies get through, and it halts if $D$ says that they do not. Let $P$ be the $p$-th program, and ask $D$ about the box that belongs to the $p$-th program with the input $p$. If $D$ says that the bodies get through, then $P$ runs forever, and they do not. If $D$ says that they do not, then $P$ halts, and they do. So $D$ is wrong about this box. This is Turing's argument, with a box in phase space in the place of a program and its input.
+
+In the motion one sees the following. If the bodies can get through, a computer finds such a motion after a finite time, by integrating with error bounds. (The boxes are closed, but the motions that the proof of (b) finds lie inside them. So bounds for the errors are enough to recognize them.) But no computable function of $(k_1,k_2)$ bounds this time. So a search in vain, however long, proves nothing. Nothing uncomputable happens at any moment: the state at every finite time can be computed. It is the word ``ever'' that makes the question undecidable.
+
+\paragraph{Who does what.} The bodies carry both numbers from one passage of the station to the next. The first counter is the time that they wait close to the periodic motion. The second counter is the size of the asymmetry, measured on the scale $\xi^{k_1/2}$. The program is the list of boxes. A box fixes how the next waiting time is related to the last one (equal, one unit longer or one unit shorter), which program step comes next, and in which direction the asymmetry points. The direction determines by which factor the bodies change the asymmetry. The first counter is zero if the last waiting time was the shortest one. The second is tested by the bodies: the asymmetry shifts the motion along the line by an amount that the next box can see. The list is finite and does not depend on the input. The corridor does not contain the answers, because the boxes are the same at every scale, and a motion that takes the wrong branch after a test for zero is not in $W$. In the billiard of Miranda and Ramos \cite{miranda-ramos-2026}, where a single ball simulates a universal Turing machine, the program is in the shape of the table. The force law cannot be shaped. So here the program is in the region in which the motion has to stay.
+
+\paragraph{In which sense this is universal.} The machine is universal. If $\Mach$ is a universal two-counter machine, every program with every input occurs among the motions in $W$. But this is not Turing completeness in the usual sense. In Ref.~\cite{cardona-2025} a dynamical system is called Turing complete if there is a universal Turing machine such that every input $c$ has a computable point $p_c$ and a computable open set $U_c$ with this property: the trajectory through $p_c$ meets $U_c$ if and only if the machine halts on $c$. The coordinates of $p_c$ have to be computed exactly and in finite time. No constraint is put on the trajectory. Theorem~\ref{main} does not give this. It says that a constrained question is undecidable: can the bodies come from one box to another through the corridor? Many motions start in the same box, and the corridor selects those that compute. The starting point of a computing motion contains all its waiting times. It can be found to any accuracy, but only by running $\Mach$ along with it. Miranda and Ramos \cite{miranda-ramos-2026} do not admit such starting points in their definition, because the computation could then be hidden in the encoding of the input.
+
+There is an older definition that asks about sets instead of points. Delvenne, K\r{u}rka and Blondel \cite{delvenne-2006} call a symbolic dynamical system universal if this question is as hard as the halting problem: does some trajectory pass through given sets in an order that a finite automaton prescribes? They use sets because an exact starting point needs infinitely much information. They also ask whether the gravitational $N$-body problem is universal, and leave this open. Our question is of the same kind, with one difference. In Ref.~\cite{delvenne-2006} the observer distinguishes only finitely many sets, each with a finite resolution. Here there are finitely many boxes, but they are repeated at every scale.
+
+\paragraph{Why this is not trivial.} In every chaotic system one can write a whole computation into the digits of the initial state. For a special case of the three-body problem Suppes \cite{suppes-1993} drew this conclusion from the theorem of Sitnikov and Alekseev quoted below: every random sequence of heads and tails corresponds to a motion, and so does the text of all books of a library. This says nothing about the system, which only reads out what was put in. (Delvenne, K\r{u}rka and Blondel \cite[Section~9.1]{delvenne-2006} make the same point about the shift map.) For this reason Theorem~\ref{main} does not speak about single initial states, and Corollary~\ref{undec} asks a question whose input is two whole numbers. The region matters as well, since a region with a complicated shape could do the computation instead of the bodies. Our boxes fix ratios and directions only with a finite accuracy, the same at every scale. In \eqref{scale} the numbers $\chi$ and $y$ are multiplied by the same factor. So the region can only say that the next waiting time equals the last one, or is one unit longer or shorter. It cannot say that the next wait is twice as long as the last one. (For this $\chi$ would need the factor $\xi^{2k_1}$ and $y$ the factor $\xi^{k_1}$. A single number that can be multiplied and divided by $2$ and $3$ is already enough for universal computation \cite[Theorem~IIa and p.~450]{minsky-61}. Then the region would do the arithmetic, and the bodies would only copy numbers.) With a corridor as in \eqref{scale} and without the asymmetry ($z=0$) the bodies are a machine with one counter, and for such machines the question can be decided. (As long as the counter is not zero, the lines of the program follow each other periodically after some time.) The asymmetry is the second counter. But a second number alone is not enough. Suppose that the asymmetry did not act back on the motion along the line. The boxes are repeated for all values of $k_2$, so they cannot see whether $k_2=0$. At every test of $k_2$ the motion would take the branch for $k_2\ge1$, and it would only leave the corridor when $k_2$ became negative. So the lines of the program would not depend on $k_2$. They would be those of a machine with one counter. An algorithm could decide whether this machine halts and, if it does, check along the finite run that $k_2$ does not become negative. The question could be decided even if the boxes allowed several next steps: this is known for all machines with two counters of which only one can be tested for zero \cite{leroux-2020}. So it is the action of the asymmetry on the motion along the line that makes the question undecidable.
+
+\paragraph{Errors.} The computing motions are unstable. The initial states that lead to a given endless computation have measure zero (Proposition~\ref{measure}). If three bodies compute forever without repetition and tolerate errors, one of them escapes. Any larger number of bodies would have to spread out without limit (Section~\ref{errors}).
+
+\paragraph{Kicks.} With a little help the bodies tolerate small relative errors and need no corridor. It is enough to change their momenta a little twice in every round, as weakly as one likes, by a fixed rule without memory. Then they are Turing complete in the usual sense (Theorem~\ref{kick} in Section~\ref{kicks}).
+
+\paragraph{Other work.} That waiting times can be prescribed freely is a classical result of Sitnikov and Alekseev for a special case of the three-body problem. A body without mass moves on a line between two equal masses, which circle each other on slightly eccentric orbits. For every sequence of sufficiently large whole numbers there is a motion in which these are the numbers of revolutions between its returns \cite[Theorem~3.5]{moser-73}. This remains true if the third body has a small mass. Sequences of this kind occur near every transverse homoclinic motion \cite[Theorem~3.7]{moser-73}. Here we need in addition a second number that the motion carries along, changes and tests. The motion of three bodies on a line is an old subject. Schubart \cite{schubart-56} computed a periodic motion of three equal masses. Mikkola and Hietarinta \cite{mikkola-89} surveyed the motions of equal masses with energy $-1$: around Schubart's orbit there is a stable region, and outside of it they find chaotic motion and motion that soon ends with the escape of a body. The periodic motion that we use is a different one, and it is unstable.
+
+Moore \cite{moore} showed that a particle in a suitable three-dimensional potential can be equivalent to a Turing machine; the potential is made for this purpose. He found it plausible that the three-body problem is similarly complex \cite[p.~2357]{moore}. Doron-Arad and Mossel \cite{doron-arad-2026} proved recently, with a check in Lean, that predicting three gravitating bodies is PSPACE-hard. Their motion is not constrained: a logical formula is translated into masses and a rational initial state, and the motion evaluates it. But every formula needs its own masses, and the memory is limited by the length of the input. They leave open whether the problem stays hard if masses, positions and velocities are fixed and only the time varies. Here the masses are fixed and the memory is unlimited, but the motion has to stay in a corridor. Smith \cite{Smith2006154} connected a fixed number of bodies with the halting problem twenty years ago. In his construction the run of the machine is written into the digits of the initial data, and the bodies read it out by infinitely many encounters in one second. That such encounters can be prescribed freely has been proved for four bodies by Xue: for every sequence of two symbols there are initial states with this sequence of encounters, all in a finite time \cite[Theorem~1]{xue-2020}.
+
+\section{Three bodies close to a line}\label{three}
+
+Let the masses be $1$ and $G=1$. The bodies have positions $r_1,r_2,r_3$ and momenta $p_1,p_2,p_3$ in a plane. The center of mass is at rest, the total angular momentum is zero, and the energy is $-1$. (Other negative energies follow by scaling.) Body $2$ is the one in the middle. Its collisions with the other two are continued as elastic bounces, in the usual way (Levi-Civita regularization): put $r_2-r_1=\sigma_1^2$ and $r_3-r_2=\sigma_2^2$ with complex numbers $\sigma_1,\sigma_2$ for the plane, and $dt=|\sigma_1|^2|\sigma_2|^2\,d\tau$. The motion then has the Hamiltonian $|\sigma_1|^2|\sigma_2|^2(H+1)$, which is analytic as long as bodies $1$ and $3$ do not meet. So the motion depends analytically on the initial state, also through collisions of body $2$ with its neighbors.
+
+\begin{figure*}[t]
+\begin{tikzpicture}[paper]
+\useasboundingbox (0,0) rectangle (17.8,6.3);
+\node[anchor=north west] at (0,6.25) {(a)};
+\node[anchor=north west] at (6.45,6.25) {(b)};
+% (a) sketch, not to scale; body 2 is at the origin
+\begin{scope}[shift={(1.75,3.75)},scale=0.98]
+  \draw[black!45,line width=0.6pt,densely dashed] (0,0) -- (4.1,0) (24:-1.75) -- (24:1.75);
+  \draw[first,line width=1pt,rotate=24] (-0.72,0) ellipse [x radius=0.875,y radius=0.18];
+  \draw[special,line width=1pt] (0:1.35) arc [start angle=0,end angle=24,radius=1.35];
+  \fill (0,0) circle [radius=1.35mm];
+  \fill[first] (24:0.15) circle [radius=1.35mm];
+  \fill[third] (4.1,0) circle [radius=1.35mm];
+  \node[special,anchor=west] at (12:1.48) {$\varphi$};
+  \node[first,anchor=south] at (0,0.34) {\textbf{1}};
+  \node[anchor=north] at (0.12,-0.3) {\textbf{2}};
+  \node[third,anchor=south] at (4.1,0.28) {\textbf{3}};
+  \draw[black!65,line width=0.6pt,{Stealth[length=1.6mm]}-{Stealth[length=1.6mm]}] (0.45,-0.32) -- (3.95,-0.32);
+  \node[anchor=north] at (2.2,-0.45) {distance $b^2$};
+\end{scope}
+% (b) the homoclinic motion on the line: (time, position) for positive times, as smooth curves from collision to collision;
+% for negative times it is the mirror image
+\begin{scope}[shift={(12.65,3.02126)},x=0.16667cm,y=0.6092cm]
+  \foreach \T in {-19.157,-7.483,7.483,19.157} \draw[black!30,line width=0.6pt] (\T,-3.4) -- (\T,5.2);
+  \foreach \s in {1,-1} {\begin{scope}[xscale=\s,line width=0.9pt]
+    \draw[first]
+      (0,-0.377)..controls (0,-0.45) and (0.06,-0.546)..(0.1,-0.617)..controls (0.31,-0.959) and (0.78,-1.414)..(1.35,-1.705)
+      ..controls (1.57,-1.813) and (1.92,-1.965)..(2.36,-2.012)..controls (2.63,-2.041) and (2.87,-2.026)..(3.09,-1.976)
+      ..controls (3.54,-1.869) and (3.82,-1.593)..(3.82,-1.432)..controls (3.82,-1.489) and (3.86,-1.562)..(3.9,-1.618)
+      ..controls (4.05,-1.863) and (4.51,-2.295)..(5.32,-2.433)..controls (5.54,-2.47) and (5.78,-2.483)..(6.03,-2.46)
+      ..controls (6.5,-2.417) and (6.82,-2.267)..(7.01,-2.152)..controls (7.24,-2.01) and (7.48,-1.766)..(7.48,-1.608)
+      ..controls (7.48,-1.763) and (7.73,-1.999)..(7.99,-2.134)..controls (8.18,-2.23) and (8.49,-2.343)..(8.92,-2.353)
+      ..controls (10.3,-2.385) and (11.18,-1.402)..(11.18,-1.107)..controls (11.18,-1.211) and (11.33,-1.369)..(11.53,-1.456)
+      ..controls (11.68,-1.519) and (11.89,-1.568)..(12.18,-1.547)..controls (12.39,-1.531) and (12.57,-1.482)..(12.71,-1.437)
+      ..controls (13.26,-1.254) and (13.72,-0.882)..(13.72,-0.66)..controls (13.72,-0.717) and (13.75,-0.79)..(13.79,-0.846)
+      ..controls (13.91,-1.066) and (14.12,-1.29)..(14.38,-1.5)..controls (14.91,-1.932) and (15.82,-2.466)..(17.03,-2.768)
+      ..controls (18.43,-3.12) and (20.08,-3.124)..(21.5,-2.769)..controls (22.33,-2.561) and (22.97,-2.262)..(23.46,-1.981)
+      ..controls (24.02,-1.656) and (24.46,-1.291)..(24.68,-0.938)..controls (24.73,-0.865) and (24.78,-0.768)..(24.78,-0.693)
+      ..controls (24.78,-0.792) and (24.9,-0.934)..(25.01,-1.027)..controls (25.15,-1.155) and (25.65,-1.493)..(26.31,-1.52)
+      ..controls (26.6,-1.532) and (26.81,-1.472)..(26.95,-1.407)..controls (27.13,-1.32) and (27.27,-1.17)..(27.27,-1.068)
+      ..controls (27.27,-1.385) and (28.17,-2.35)..(29.58,-2.363)..controls (30.03,-2.367) and (30.37,-2.267)..(30.6,-2.171);
+    \draw[third]
+      (0,0.755)..controls (0.3,0.755) and (0.41,0.56)..(0.41,0.501)..controls (0.41,0.589) and (0.47,0.704)..(0.52,0.791)
+      ..controls (0.76,1.216) and (1.23,1.665)..(1.88,2.056)..controls (2.44,2.395) and (3.24,2.745)..(4.31,2.987)
+      ..controls (6.3,3.438) and (8.34,3.26)..(9.88,2.762)..controls (10.84,2.451) and (11.61,2.013)..(12.11,1.631)
+      ..controls (12.41,1.393) and (12.66,1.139)..(12.8,0.89)..controls (12.84,0.828) and (12.88,0.749)..(12.88,0.687)
+      ..controls (12.88,0.801) and (13.04,0.967)..(13.19,1.072)..controls (13.32,1.168) and (13.77,1.416)..(14.3,1.401)
+      ..controls (14.52,1.395) and (14.68,1.343)..(14.78,1.293)..controls (14.94,1.212) and (15.06,1.076)..(15.06,0.983)
+      ..controls (15.06,1.307) and (16.03,2.378)..(17.55,2.341)..controls (18.03,2.329) and (18.38,2.202)..(18.59,2.095)
+      ..controls (18.88,1.948) and (19.16,1.686)..(19.16,1.516)..controls (19.16,1.689) and (19.44,1.956)..(19.73,2.106)
+      ..controls (19.94,2.213) and (20.28,2.341)..(20.76,2.359)..controls (22.28,2.419) and (23.24,1.366)..(23.24,1.051)
+      ..controls (23.24,1.151) and (23.37,1.3)..(23.55,1.386)..controls (23.69,1.45) and (23.89,1.51)..(24.19,1.499)
+      ..controls (24.83,1.474) and (25.31,1.148)..(25.45,1.023)..controls (25.56,0.932) and (25.67,0.794)..(25.67,0.697)
+      ..controls (25.67,0.838) and (25.84,1.052)..(25.96,1.187)..controls (26.51,1.802) and (28.12,2.875)..(30.6,3.04);
+    \draw
+      (0,-0.377)..controls (0,-0.307) and (0.05,-0.217)..(0.09,-0.148)..controls (0.17,-0.001) and (0.27,0.144)..(0.34,0.291)
+      ..controls (0.37,0.356) and (0.41,0.435)..(0.41,0.501)..controls (0.41,0.258) and (0.96,0.119)..(1.54,-0.043)
+      ..controls (1.79,-0.114) and (2.03,-0.186)..(2.25,-0.265)..controls (2.83,-0.474) and (3.24,-0.712)..(3.51,-0.963)
+      ..controls (3.65,-1.092) and (3.82,-1.296)..(3.82,-1.432)..controls (3.82,-1.347) and (3.92,-1.229)..(4.01,-1.149)
+      ..controls (4.65,-0.574) and (6.28,-0.604)..(7.1,-1.144)..controls (7.29,-1.268) and (7.48,-1.471)..(7.48,-1.608)
+      ..controls (7.48,-1.467) and (7.68,-1.254)..(7.86,-1.124)..controls (8.05,-0.981) and (8.33,-0.833)..(8.71,-0.72)
+      ..controls (9.46,-0.495) and (10.41,-0.492)..(10.91,-0.783)..controls (11.06,-0.871) and (11.18,-1.008)..(11.18,-1.107)
+      ..controls (11.18,-1.041) and (11.23,-0.957)..(11.27,-0.892)..controls (11.45,-0.583) and (11.81,-0.299)..(12.2,-0.007)
+      ..controls (12.46,0.182) and (12.88,0.482)..(12.88,0.687)..controls (12.88,0.586) and (12.98,0.447)..(13.04,0.349)
+      ..controls (13.2,0.109) and (13.43,-0.127)..(13.58,-0.366)..controls (13.64,-0.453) and (13.72,-0.571)..(13.72,-0.66)
+      ..controls (13.72,-0.509) and (13.96,-0.281)..(14.11,-0.137)..controls (14.44,0.16) and (14.78,0.443)..(14.96,0.75)
+      ..controls (15.01,0.82) and (15.06,0.912)..(15.06,0.983)..controls (15.06,0.884) and (15.19,0.748)..(15.35,0.66)
+      ..controls (15.93,0.34) and (17.08,0.389)..(17.89,0.624)..controls (18.3,0.744) and (18.6,0.9)..(18.8,1.054)
+      ..controls (18.97,1.18) and (19.16,1.381)..(19.16,1.516)..controls (19.16,1.381) and (19.35,1.179)..(19.52,1.053)
+      ..controls (19.72,0.902) and (20.03,0.749)..(20.45,0.633)..controls (21.32,0.394) and (22.43,0.406)..(22.97,0.727)
+      ..controls (23.11,0.815) and (23.24,0.952)..(23.24,1.051)..controls (23.24,0.982) and (23.29,0.894)..(23.33,0.827)
+      ..controls (23.52,0.509) and (23.89,0.22)..(24.26,-0.084)..controls (24.47,-0.25) and (24.78,-0.517)..(24.78,-0.693)
+      ..controls (24.78,-0.604) and (24.86,-0.483)..(24.92,-0.396)..controls (25.08,-0.149) and (25.32,0.094)..(25.49,0.34)
+      ..controls (25.57,0.443) and (25.67,0.592)..(25.67,0.697)..controls (25.67,0.514) and (26.01,0.239)..(26.23,0.068)
+      ..controls (26.61,-0.236) and (26.98,-0.526)..(27.18,-0.845)..controls (27.22,-0.912) and (27.27,-0.999)..(27.27,-1.068)
+      ..controls (27.27,-0.981) and (27.37,-0.862)..(27.48,-0.783)..controls (27.87,-0.511) and (28.73,-0.391)..(29.67,-0.57)
+      ..controls (30.06,-0.645) and (30.37,-0.755)..(30.6,-0.869);
+  \end{scope}}
+  \axes{-30.6}{30.6}{-3.4}{5.3}{-30/$-30$,-20/$-20$,-10/$-10$,0,10,20,30}{-2/$-2$,0,2}
+  \foreach \T in {-24.88,-13.32,13.32,24.88} \node[anchor=north,align=center] at (\T,5.2) {ordinary\\(3)};
+  \node[special,anchor=north,align=center] at (0,5.2) {special\\(4)};
+  \node[third,anchor=south west] at (-29.9,3.2) {\textbf{3}};
+  \node[anchor=south] at (-4.6,-0.24) {\textbf{2}};
+  \node[first,anchor=north west] at (-29.9,-2.58) {\textbf{1}};
+\end{scope}
+\node[rotate=90,anchor=north] at (6.5,3.2) {position on the line};
+\node[anchor=base] at (12.65,0.13) {time ($G=1$, masses $1$, energy $-1$)};
+\end{tikzpicture}
+\caption{(a) The asymmetry (sketch). Body $1$ passes body $2$ on a thin orbit. The long axis of this orbit is turned by the angle $\varphi$ against the line to body $3$. (b) A motion on the line: the homoclinic orbit used here. Vertical lines: passages of $\Sigma$. Numbers in brackets count how often body $2$ changes its partner during the round. Where two curves meet, the bodies bounce off each other.}\label{motion}
+\end{figure*}
+
+\paragraph{Motion on the line.} If the bodies start on a line with velocities along it, they stay on the line in the same order. The body in the middle bounces between its neighbors. We look at the bodies when two neighbors collide and the third body is close to its greatest distance. If bodies $1$ and $2$ collide, let
+\begin{equation}\label{bq}
+ b=\sqrt{|r_3-r_2|},\qquad q=\frac{2\,(r_3-r_2)\cdot p_3}{b} .
+\end{equation}
+These are conjugate variables. Let $\Sigma$ be the set of these states with $1.9<b<2.4$ and $|q|<0.4$. If bodies $2$ and $3$ collide, we exchange the names of bodies $1$ and $3$. The pair $p=(b,q)$ determines the motion on the line. A \emph{round} is the motion from one passage of $\Sigma$ to the next. In an \emph{ordinary} round body $2$ changes its partner three times, in a \emph{special} round four times [Fig.~\ref{motion}(b)]. An endless sequence of equal ordinary rounds is the \emph{resting orbit} $O$. It has $p_O=(2.141742,0)$: the greatest distance is $4.5871$, and a round lasts $12.0724$. The resting orbit is unstable: along the line, deviations grow by the factor $6.986$ per round. There is an orbit with a single special round, preceded and followed by ordinary ones, that tends to $O$ in both directions of time.
+
+\paragraph{Asymmetry.} Now let the bodies be a little off a line. Then neighbors in general miss each other. The set $\Sigma$ now consists of the states with $(r_1-r_2)\cdot p_1=0$ in which bodies $1$ and $2$ are passing each other, with $b$ and $q$ as before. (This is close to the moment of their smallest distance, but in general not exactly that moment. Again we exchange the names if the close pair is $2$, $3$.) The asymmetry is $\zeta=(\varphi,l)$. Here $\varphi$ is the angle between $r_1-r_2$ and $r_3-r_2$ at this moment, and $l=(r_1-r_2)\times p_1$ is the angular momentum of body $1$ about body $2$. (For $l=0$ the two bodies collide, and $\varphi$ is defined by continuity, as the direction of the long axis of the thin orbit. This is an analytic function of the state: with the momentum $\pi_1$ conjugate to $\sigma_1$ one has $\sigma_1=-2\mathrm i\,l\,\pi_1/|\pi_1|^2$ on $\Sigma$, and $|\pi_1|^2=4$ at a collision. So $r_1-r_2=-\sigma_1^2$ has the direction of $\pi_1^2$, for $l>0$, for $l<0$ and in the limit $l\to0$.) Body $3$ then has the angular momentum $-l$ about body $2$. For motions on the line $\varphi=l=0$. The numbers $b,q,\varphi,l$ determine the state up to a rotation.
+
+Let $\Phi:(p,\zeta)\mapsto(p',\zeta')$ be the map from one passage of $\Sigma$ to the next. It is analytic near the orbits used here. A reflection of the plane changes $\zeta$ into $-\zeta$, so $\Phi$ commutes with this change. In particular $\zeta=0$ is preserved. Since $q\,db+l\,d\varphi$ is what remains of $\sum p_i\cdot dr_i$, the map preserves $dq\wedge db+dl\wedge d\varphi$. During an ordinary round close to $O$ a small asymmetry keeps its size and turns by $0.062582$ of a full turn, in suitable linear coordinates. The special round changes its size by a factor between $1/a$ and $a$ with $a=3.1376$, depending on the direction.
+
+\section{How the machine works}
+
+\paragraph{Waiting.} Between two special passages the bodies stay close to $O$ for $n$ ordinary rounds. The number $n$ is the \emph{waiting time}. At the station the motion along the line shows two things: how long the last wait was, and how long the next wait will be. The coordinate $y$ is proportional to $\nu^{\,\text{last}}$ and $\chi$ to $\nu^{\,\text{next}}$, where $\nu=-1/6.986$.
+
+\paragraph{First counter.} We use waiting times $n=L(k_0+k_1)+c$ with $0\le c<L$. The numbers $L$ and $k_0$ are fixed, $L$ is even, $k_1$ is the value of the counter, and the remainder $c$ is free. The corridor allows that $k_1$ stays the same or changes by $\pm1$, depending on the program step.
+
+\paragraph{Second counter.} While the bodies wait, the size of the asymmetry stays constant and its direction turns. A special passage multiplies the size by a factor that depends on the direction. The remainder $c$ is chosen such that the direction is the wanted one. Errors do not add up, because each choice also corrects the error left by the previous step. Small asymmetries obey a linear equation, so all this works in the same way for all sizes.
+
+\paragraph{Test for zero.} The asymmetry acts back on the motion along the line. By the reflection symmetry this effect is quadratic in $|z|$. It shifts $y$ by $|z|^2$ times a factor that depends on the direction. (For some directions this factor is zero. The test uses other directions.) This can only be seen if $|z|^2$ is not much smaller than $|y|\sim|\nu|^n$. If it were larger than $|y|$, it would destroy the first counter. So the asymmetry has to follow the first counter: $|z|=\rho\,|\nu|^{L(k_0+k_1)/2}\lambda^{-k_2}$ with a small $\rho$. Then the relative shift of $y$ is proportional to $\rho^2\lambda^{-2k_2}$, for a given direction and a given remainder $c$. The box in the corridor knows both. The shift is visible for $k_2=0$, and for $k_2\ge1$ it is smaller by a factor of at least $\lambda^2$. If the first counter is raised by $1$, the asymmetry has to be reduced by the factor $|\nu|^{L/2}$. This takes many special passages.
+
+\paragraph{Names.} The state has to show the program step. So every step gets a special passage of its own: two special rounds with $w$ ordinary rounds between them, where $w$ is a number that belongs to the step. These passages start at different points, and the station consists of small boxes around them.
+
+\section{General theorem}
+
+\subsection{Setting}
+Let $\Phi$ be a real-analytic symplectic map on an open subset of $\R^2\times\R^2$ with points $(p,\zeta)$. It commutes with $\zeta\to-\zeta$. Then
+\begin{equation}\label{form}
+ \Phi(p,\zeta)=\bigl(f(p,\zeta),\,A(p,\zeta)\zeta\bigr),
+\end{equation}
+where $f$ and the $2\times2$ matrix $A$ are even in $\zeta$. Write $f_0=f(\cdot,0)$ and $A(p)=A(p,0)$. The map $f_0$ preserves area, and $\det A(p)=1$. We assume:
+\begin{enumerate}[label=(H\arabic*),leftmargin=3em,itemsep=2pt]
+\item $f_0$ has a hyperbolic fixed point $O$ with eigenvalues $\mu$ and $\nu=1/\mu$, $|\mu|>1$, and an orbit $(h_j)_{j\in\mathbb Z}$ of transverse homoclinic points, $h_j\to O$ for $j\to\pm\infty$.
+\item $A(O)$ is conjugate to the rotation by the angle $2\pi\theta$.
+\item In coordinates in which $A(O)$ is a rotation, the \emph{gate} $T$ is not a rotation, where
+\[ T=\lim_{J\to\infty}A(O)^{-J}A(h_{J-1})\cdots A(h_{-J})A(O)^{-J}. \]
+Since $\det T=1$, the largest singular value $a$ of $T$ is then larger than $1$.
+\item The quadratic form $B(v)=\ell\cdot\partial^2_\zeta f(O,0)[v,v]$ is not identically zero. Here $\ell$ is the left eigenvector of $Df_0(O)$ for $\nu$.
+\item Let $\Gamma=\min(1,\log a)$ (all logarithms are natural) and $K=(100a/\Gamma)^5$. The number $\theta$ is not a fraction with a denominator $\le K$.
+\end{enumerate}
+(H1) is chaos. (H2) says that a waiting asymmetry keeps its size and turns. (H3) says that a special passage changes sizes. (H4) says that the asymmetry pushes the motion along the line. (H5) says that waiting brings the asymmetry close to every direction: the numbers $m\theta$, $m=0,1,2,\ldots$, taken modulo $1$, come as close as $1/(2K)$ to every number. Every irrational $\theta$ satisfies (H5). In this form it can be verified with finitely many digits of $\theta$. The proof does not need to know how well $\theta$ is approximated by fractions with larger denominators.
+
+(H4) depends on the coordinates. If one used $y-Q(z)$ with a suitable quadratic form $Q$ in the place of the coordinate $y$ below, the asymmetry would not act back, and the corridor would have to look at the size of the asymmetry itself to see whether $k_2=0$. In this sense the division of labor between bodies and corridor depends on the coordinates. We use coordinates that are linear functions of the physical variables $b,q,\varphi,l$ near the homoclinic points. For these the bodies do the test. For the kicked bodies of Section~\ref{kicks} there is no such freedom, because the rule sees $|\zeta|$ only up to powers of $\lambda_1$.
+
+\begin{theorem}\label{general}
+If $\Phi$ satisfies \emph{(H1)--(H5)}, then for every two-counter machine $\Mach$ there are a station and a corridor $W$ with the properties (a) and (b) of Theorem~\ref{main}.
+\end{theorem}
+
+\subsection{Proof}
+
+$C$ stands for constants that do not depend on waiting times, counter values and sizes of the asymmetry. $R_\alpha$ is the rotation by the angle $\alpha$, and $R=R_{2\pi\theta}$.
+
+\paragraph{Step 0. Coordinates.} In the plane $\zeta=0$ there are analytic coordinates $(x,y)$ near $O$ in which
+\[ f_0(x,y)=\bigl(x\,g(xy),\ y/g(xy)\bigr),\qquad g(0)=\mu , \]
+see Ref.~\cite[Theorem~1]{moser-56}. For the asymmetry we use linear coordinates $z=D(p)\zeta$ with $\det D(p)=1$ in which $A(p)=R$ for all $p$ on the two axes. They exist: first take coordinates with $A(O)=R$. For $p$ on the $x$-axis put $D_1(p)=\lim_m R^m[A(f_0^{-1}p)\cdots A(f_0^{-m}p)]^{-1}$, for $p$ on the $y$-axis $D_2(p)=\lim_m R^{-m}A(f_0^{m-1}p)\cdots A(p)$ (with $m\to\infty$), and $D(x,y)=D_2(0,y)D_1(x,0)$. The function $A-R$ then vanishes on both axes, so
+\begin{equation}\label{axes}
+ |A(x,y)-R|\le C|xy| .
+\end{equation}
+Let $h_{-J}=(x_0,0)$ and $h_J=(0,y_0)$ be points of the homoclinic orbit in this neighborhood. The excursion between them is given by the smooth map $X=f_0^{2J}$ near $(x_0,0)$. The product of the matrices $A$ along the excursion is $R^JTR^J$. It has the same singular values as $T$, and we call it $T$ again.
+
+The asymmetry pushes the motion along the line. For a point $(x,0)$ of the $x$-axis let
+\begin{equation}\label{push}
+ Q_x(z)=\tfrac12\sum_{j\ge1}\nu^{j-1}\,\partial_z^2f^{y}\bigl((\nu^jx,0),0\bigr)\bigl[R^{-j}z,R^{-j}z\bigr],
+\end{equation}
+where $f^y$ is the $y$-coordinate of $f$. This is the sum of all pushes on $y$ that an asymmetry has given which arrives at $(x,0)$ with the value $z$; a push is multiplied by $\nu$ in every later round. $Q_x$ depends continuously on $x$. It is not identically zero for small $x$: up to a factor, $Q_0(z)=\frac12\sum_{j\ge1}\nu^{j-1}B(R^{-j}z)$. Write $B(z)=|z|^2(\beta_0+\mathrm{Re}\,\beta_1e^{2\mathrm i\alpha})$ with $\alpha$ the angle of $z$. Then
+\[ Q_0(z)=\tfrac12|z|^2\Bigl(\frac{\beta_0}{1-\nu}+\mathrm{Re}\,\frac{\beta_1e^{2\mathrm i(\alpha-2\pi\theta)}}{1-\nu e^{-4\pi\mathrm i\theta}}\Bigr), \]
+and this vanishes identically only if $\beta_0=\beta_1=0$, which (H4) excludes. We fix $J$ so large that $Q_x\not\equiv0$ for $x$ near $x_0$.
+
+\paragraph{Step 1. Many special passages.}
+\begin{lemma}\label{names}
+Let $\alpha_0\in\R$ and $\delta>0$. There are infinitely many numbers $w$ for which there is a transverse homoclinic orbit as follows. It leaves the neighborhood of $O$ at a point $(x_w,0)$ with $|x_w/x_0-1|<\delta$, makes the excursion $X$, stays $w$ steps near $O$, makes the excursion $X$ again, and returns to the neighborhood of $O$ at a point $(0,y_w)$ with $|y_w/y_0-1|<\delta$. The numbers $x_w$ are pairwise different. The product $T_w$ of the matrices $A$ from $(x_w,0)$ to $(0,y_w)$ satisfies $|T_w-TR_{\alpha_0}T|\le7a^2/K$.
+\end{lemma}
+\begin{proof}
+Let $X=(X_1,X_2)$. Since the homoclinic point is transverse, $\partial_xX_1(x_0,0)\ne0$. So $(\chi_1,y)$ with $\chi_1=X_1(x,y)$ are coordinates near $(x_0,0)$. The points with $\chi_1=0$ form a curve $x=x_0+O(y)$. We look for an orbit that starts at $y=0$, comes back near $(x_0,0)$ after $w$ steps near $O$, and is then on this curve. These $w$ steps multiply $x$ by $\mu^w(1+O(w|\nu|^w))$ and $y$ by $\nu^w(1+O(w|\nu|^w))$. So the condition is $\chi_1=x_0\nu^w(1+O(w|\nu|^w))$, where the last term depends smoothly on $\chi_1$. For large $w$ it has exactly one solution, and the crossing is transverse. Then $x_w=x_0+c_1\nu^w(1+o(1))$ with $c_1\ne0$, so the $x_w$ are pairwise different for large $w$, and $x_w\to x_0$, $y_w\to y_0$. By \eqref{axes} the product of the matrices is $T_w=TR^wT+O(w|\nu|^w)$. By (H5) there are infinitely many $w$ for which $2\pi w\theta$ differs from $\alpha_0$ modulo $2\pi$ by at most $2\pi/K$. For these $w$ the last statement holds if $w$ is large.
+\end{proof}
+
+We call $w$ the \emph{kind} of the passage. Let $G$ be the diagonal matrix with the entries $a$ and $1/a$. Then $TR_{\alpha}T=U_1GUGU_2$ with fixed rotations $U_1$ and $U_2$ and a rotation $U$, which runs through all rotations as $\alpha$ varies. Its largest singular value takes all values between $1$ and $a^2$. We choose $\alpha_0$ such that it is $a$. Then the largest singular values $a_w$ of the $T_w$ satisfy
+\begin{equation}\label{aw}
+ a_w\le1.01\,a,\qquad \log a_w\ge0.99\,\Gamma .
+\end{equation}
+Below we use finitely many kinds. For each of them let $(\chi,y)$ be the coordinates near $(x_w,0)$ in which $\chi$ is the $x$-coordinate after the whole passage. (This is possible because the homoclinic orbit is transverse.) In these coordinates $(x_w,0)$ is the point $\chi=y=0$. The box of kind $w$ is
+\[ S_w=\{\,|\chi|\le\eta,\ |y|\le\eta,\ |z|\le\eta\,\} . \]
+We take $\eta$ so small that the boxes $S_w$ are disjoint and contain neither $O$ nor any other point of the homoclinic orbits. The station $S$ is the union of the $S_w$.
+
+\paragraph{Step 2. One round.} From now on a round leads from one passage of $S$ to the next: a special passage of some kind $w$ and then a wait of $n$ steps near $O$. Let $m_w$ be the number of steps of the special passage.
+\begin{lemma}\label{round}
+Let a finite set of kinds be given and let $\eta$ be small. There are constants $C$, $N$ and $\varepsilon_0>0$ and smooth functions $\omega_w$ with $\omega_w(0)=0$, $\omega_w'(0)\ne0$ such that the following holds for all $n\ge N$, all kinds $w,w'$, and all $y$, $z$, $\chi'$ with $|y|,|\chi'|\le\eta$ and $|z|^2\le\varepsilon_0|\nu|^n$. There is exactly one $\chi$ with $|\chi/(x_{w'}\nu^n)-1|<\frac12$ such that the motion from the point $(\chi,y,z)$ of $S_w$ is in $S_{w'}$ after $m_w+n$ steps, with $\chi$-coordinate $\chi'$. It is not in $S$ in between. With $(\chi',y',z')$ the point after $m_w+n$ steps,
+\begin{enumerate}[label=(\roman*),nosep]
+\item $\chi=x_{w'}\nu^n\bigl(1+\omega_{w'}(\chi')+\varepsilon\bigr)$ with $|\varepsilon|\le C\bigl(n|\nu|^n+|z|^2|\nu|^{-n}\bigr)$;
+\item $|z'-R^nT_wz|\le C\bigl(|y|+n|\nu|^n\bigr)|z|$;
+\item $|y'-y_w\nu^n-Q_{x_{w'}}(z')|\le C\bigl(|y|+n|\nu|^n\bigr)|\nu|^n+C\bigl(|\chi'|+n|\nu|^n\bigr)|z|^2$;
+\item the derivatives with respect to $\chi'$, $y$ and $z$ are $O(|\nu|^n)$, $O(|\nu|^n)$ and $O(|z|)$ for $\chi$ and for $y'$, and $O(|z|)$, $O(|z|)$ and $O(1)$ for $z'$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Let $z=0$. The passage of kind $w$ leads from $(\chi,y)$ to a point near $(0,y_w)$ with $x$-coordinate $\chi$ and $y$-coordinate $y_w+O(|\chi|+|y|)$. Then the orbit stays near $O$ for $n$ steps. The product $xy$ is constant along it and of size $O(|\nu|^n)$. So $x$ is multiplied by $g(xy)^n=\mu^n(1+O(n|\nu|^n))$ and $y$ by the inverse of this factor. At the end the point is near $(x_{w'},0)$. There $x$ is a smooth function of $\chi'$ and $y'$, and we write its values for $y'=0$ as $x_{w'}(1+\omega_{w'}(\chi'))$. This gives (i) and (iii). In between the orbit is close to the special passage and then to the axes, so it is not in $S$.
+
+Let $z\ne0$. Let $\hat p_k$, $0\le k\le m_w+n$, be the orbit with $z=0$ and the same $y$, $\chi'$ and $n$, and let $p_k=\hat p_k+d_k$ and $\zeta_k$ be the orbit that we look for. By \eqref{form},
+\begin{equation}\label{dk}
+\begin{split}
+ d_{k+1}={}&Df_0(\hat p_k)d_k+\tfrac12\,\partial^2_{\zeta}f(\hat p_k,0)[\zeta_k,\zeta_k]\\
+ &+O(|d_k|^2+|\zeta_k|^2|d_k|+|\zeta_k|^4).
+\end{split}
+\end{equation}
+The $y$-part of $d_0$ and the $\chi$-part of the last $d_k$ are zero. Since the special passages are transverse homoclinic orbits and there are finitely many of them, the linear maps $Df_0(\hat p_k)$ have an exponential dichotomy with constants that do not depend on $n$. Hence, as long as $|\zeta_k|\le C|z|$, equation \eqref{dk} has exactly one small solution, by contraction, and $|d_k|\le C|z|^2$. Conversely, let $|d_k|\le C|z|^2$. The asymmetry obeys the homogeneous linear equation $\zeta_{k+1}=A(p_k,\zeta_k)\zeta_k$. Near $O$ each matrix is $R+O(|\nu|^n+|z|^2)=R+O(|\nu|^n)$ in the coordinates of Step~0, by \eqref{axes}. The product of the $n$ matrices is $R^n(1+O(n|\nu|^n))$, and the product along the special passage is $T_w+O(|\chi|+|y|+|z|^2)$. This proves $|\zeta_k|\le C|z|$ and (ii). So both assumptions hold together. The first part of $d$ gives (i), because $|x_{w'}\nu^n|\ge|\nu|^n/C$.
+
+The $y$-part of the last $d_k$ is the sum of the pushes in \eqref{dk}, each carried forward to the end of the round. The push in the $j$-th step before the end is reduced by the factor $\nu^{j-1}$ up to a relative error $O(n|\nu|^n)$. There the orbit is at the distance $O(|\nu|^j|\chi'|+|\nu|^{n-j})$ from the point $(\nu^jx_{w'},0)$, and $\zeta_k$ is $z'$ turned back by $j$ steps. So the sum is $Q_{x_{w'}}(z')$ up to the error in (iii). Statement (iv) follows by differentiating the equations for $\hat p$, $d$ and $\zeta$.
+\end{proof}
+
+By (i) the following is true for small $\delta_2$, $\varepsilon_1$ and large $n$, because $\omega_{w'}$ takes values beyond $\pm2\delta_2$ between $-\eta$ and $\eta$:
+\begin{equation}\label{back}
+ \parbox{0.85\columnwidth}{if a motion starts in $S_w$ with $|\chi/(x_{w'}\nu^n)-1|\le\delta_2$ and $|z|^2\le\varepsilon_1|\nu|^n$, then its next passage of $S$ is in $S_{w'}$, exactly $m_w+n$ steps later.}
+\end{equation}
+
+\paragraph{Step 3. Directions and tolerances.} Let $e(\alpha)=(\cos\alpha,\sin\alpha)$ and $F_w(\alpha)=\log|T_we(\alpha)|$. If $\alpha$ is measured from the direction of the largest stretch, then $e^{2F_w(\alpha)}=a_w^2\cos^2\alpha+a_w^{-2}\sin^2\alpha$. So for $|g|\le\Gamma/2$ there is exactly one angle $\alpha_w(g)$ between $0$ and $\pi/2$ with $F_w(\alpha_w(g))=g$, and
+\[ \Bigl|\frac{d\alpha_w}{dg}\Bigr|^{-2}=(a_w^2e^{-2g}-1)(1-a_w^{-2}e^{-2g}). \]
+By \eqref{aw} it follows that
+\[ \frac{0.6}a\le\Bigl|\frac{d\alpha_w}{dg}\Bigr|\le\frac2\Gamma ,\qquad |F_w'|\le a^2 . \] If the asymmetry points in the direction $\alpha_w(g)$ or in the opposite one, a passage of kind $w$ changes $\log|z|$ by $g$.
+
+The unit of the second counter is $\Lambda=\Gamma/4$, and $\lambda=e^\Lambda$. For the test of this counter we need a direction in which the asymmetry pushes. Let $Q_{x_w}(e(\alpha))=\beta+\gamma\cos2(\alpha-\alpha^*)$ with $\gamma\ge0$, and $\kappa=(\Gamma/(100a))^2$. Then at least three of the five numbers $g=-\frac{k}{20}\Gamma$, $k=5,\dots,9$, satisfy
+\begin{equation}\label{kappa}
+ |Q_{x_w}(e(\alpha_w(g)))|\ge\kappa(|\beta|+\gamma) .
+\end{equation}
+Suppose that three of them do not. Then $\beta+\gamma\cos(\psi-2\alpha^*)$ is smaller than $\kappa(|\beta|+\gamma)$ in absolute value at three angles $\psi=2\alpha_w(g)$ between $0$ and $\pi$. These angles differ by at least $0.06\,\Gamma/a$, so the three points $e^{\mathrm i\psi}$ have distances of at least $u=0.059\,\Gamma/a$. The function multiplied by $e^{\mathrm i\psi}$ is a polynomial of degree $2$ in $e^{\mathrm i\psi}$ with coefficients of absolute values $\gamma/2$, $|\beta|$, $\gamma/2$. Lagrange's interpolation formula gives $\gamma/2\le3\kappa(|\beta|+\gamma)/u^2$ and $|\beta|\le6\kappa(|\beta|+\gamma)/u^2$. So $1\le12\kappa/u^2$, which is false for our $\kappa$.
+
+Tolerances: let $\tau'=\kappa\Lambda/100$ for directions and $\tau=\Gamma\tau'/4$ for logarithms of sizes. If $|\alpha-\alpha_w(g)|\le\tau'$, then $|F_w(\alpha)-g|\le a^2\tau'<\Lambda/16$, and if \eqref{kappa} holds, $Q_{x_w}(e(\alpha))/Q_{x_w}(e(\alpha_w(g)))$ lies between $e^{-\Lambda/8}$ and $e^{\Lambda/8}$. If $|t|\le\tau$, then $|\alpha_w(g-t)-\alpha_w(g)|\le2\tau/\Gamma=\tau'/2$.
+
+\paragraph{Step 4. Waiting times.} By (H5) and compactness there is an even number $L$ such that every block of $L$ consecutive whole numbers contains an $n$ for which $n\theta$ differs from a given number, modulo $1$, by at most $1/K$. Then $R^n$ brings a given direction as close as $2\pi/K$ to a given other one. The accuracy that we shall need is $\tau/(16a^2)=\frac1{2.56}(\Gamma/(100a))^4$, and this is larger than $2\pi/K$. Let
+\[ \xi=|\nu|^L=\nu^L,\qquad H=\tfrac12|\log\xi|,\qquad M=\Bigl\lceil\frac{H}{0.45\,\Gamma}\Bigr\rceil . \]
+We use waiting times $n=L(k_0+k_1)+c$ with $0\le c<L$; the number $k_0$ is chosen at the end.
+
+\paragraph{Step 5. The program as a list of steps.} One step $s$ is carried out per round. The counters have the values $(k_1,k_2)$ at the beginning of the round and $(k_1+\Delta_1(s),k_2+\Delta_2(s))$ at its end. At a step $s$ with counter values $(k_1,k_2)$ we want
+\begin{equation}\label{size}
+ \log|z|=\Sigma_s(k_1,k_2):=\log\rho-(k_0+k_1)H-k_2\Lambda-e(s),
+\end{equation}
+with a number $e(s)\ge0$ that belongs to the step. So the round has to change $\log|z|$ by $g(s)=e(s)-e(s')-\Delta_1(s)H-\Delta_2(s)\Lambda$, where $s'$ is the next step. The instructions are carried out as follows. Numbers that are not mentioned are zero.
+\begin{itemize}[nosep]
+\item Add $1$ to counter $2$, or subtract $1$ from it: one step with $\Delta_2=1$ or $\Delta_2=-1$.
+\item Add $1$ to counter $1$: $M$ steps with $e=0,\frac1MH,\dots,\frac{M-1}MH$; the last one has $\Delta_1=1$. Each step has $g=-H/M$.
+\item Subtract $1$ from counter $1$: $M$ steps with $e=0,\frac{M-1}MH,\dots,\frac1MH$; the first one has $\Delta_1=-1$. Each step has $g=H/M$.
+\item Test counter $1$: one step with two possible next steps, one for $k_1=0$ and one for $k_1\ge1$.
+\item Test counter $2$: an idle step, then the \emph{test step} $s$ with a number $g(s)=-\frac k{20}\Gamma$ that satisfies \eqref{kappa} for the kind of this step. It has two possible next steps, one for $k_2=0$ and one for $k_2\ge1$. Both have $e=-g(s)$ and $g=-g(s)$; they restore the size.
+\item Halt: one step without a next step.
+\end{itemize}
+In all cases $|g(s)|\le0.45\,\Gamma$. The first step of an instruction stands for its line. A test step of counter $2$ comes only after its idle step. The list of steps is finite. Every step $s$ gets a kind $w_s$ of its own (Lemma~\ref{names}). We write $S_s$, $x_s$, $T_s$, $\alpha_s$, $Q_s$ instead of $S_{w_s}$, $x_{w_s}$, $T_{w_s}$, $\alpha_{w_s}$, $Q_{x_{w_s}}$, and so on.
+
+\paragraph{Step 6. The corridor.} Let $\delta_1<(1-|\nu|)/4$. We take the kinds such that all $x_s$ and $y_s$ satisfy $|x_s/x_0-1|<\delta_1/2$ and $|y_s/y_0-1|<\delta_1/2$. Then we take $\delta_2$ so small that the intervals $|\chi/(x_s\nu^n)-1|\le\delta_2$ are disjoint for different pairs $(s,n)$, and that \eqref{back} holds. The corridor $W$ consists of the points of the boxes $S_s$, $s$ a step, for which there are whole numbers $k_1,k_2\ge0$ with the following properties.
+\begin{enumerate}[label=(W\arabic*),leftmargin=3em,nosep]
+\item $|y/(y_0\nu^n)-1|\le\delta_1$ for some $n=L(k_0+k_1)+c$, $0\le c<L$.
+\item $|\chi/(x_{s'}\nu^{n'})-1|\le\delta_2$ for a possible next step $s'$ of $s$ and some $n'=L(k_0+k_1+\Delta_1(s))+c'$, $0\le c'<L$. If $s$ is the step ``halt'', $|\chi|\le|x_0|\xi^{k_0+k_1}$ instead.
+\item The direction of $z$ or of $-z$ differs from $\alpha_s(g(s))$ by at most $\tau'$.
+\item $\bigl|\log|z|-\Sigma_s(k_1,k_2)\bigr|\le\tau$.
+\item If $s$ is a test of counter $1$, then $k_1=0$ for one possible next step $s'$ in (W2) and $k_1\ge1$ for the other. If $s$ is a test step of counter $2$ and $i$ its idle step, let
+\begin{equation}\label{r}
+ r=\frac{y-y_i\nu^n}{\rho^2\xi^{k_0+k_1}\,Q_s(e(\alpha_s(g(s))))}
+\end{equation}
+with $n$ from (W1). Then $\lambda^{-1}\le r\le\lambda$ for the next step that belongs to $k_2=0$, and $|r|\le\lambda^{-3/2}$ for the one that belongs to $k_2\ge1$.
+\end{enumerate}
+This is a finite list of boxes together with their images under \eqref{scale}. The numbers $s$, $n$, $k_1$, $s'$, $n'$ and $k_2$ are determined by the state. In $W$ we have $|z|^2\le2\rho^2\xi^{k_0+k_1}$ and $|\nu|^{n'}\ge \xi^{k_0+k_1+2}$. We choose $\rho$ so small that $2\rho^2\xi^{-2}$ is smaller than $\varepsilon_0$ and $\varepsilon_1$ and small compared with $\delta_1$. Finally we choose $k_0$ so large that all errors below that tend to zero for $k_0\to\infty$ are small, also compared with $\rho^2$ and $\tau$.
+
+\paragraph{Step 7. Proof of (a).} Let a motion start in $W$ at a line and be in $W$ at all its passages of $S$, until ``halt'' or forever. Suppose it passes $S_s$ with the numbers $k_1,k_2,s',n'$. By \eqref{back} the next passage is in $S_{s'}$ after a wait of $n'$ steps. By assumption the motion is in $W$ there, so $|\chi'|\le C\xi^{k_0+k_1-2}$. By Lemma~\ref{round}(iii) and the choice of $\rho$, $y'/(y_0\nu^{n'})$ differs from $1$ by less than $\delta_1$. These intervals are disjoint for different waiting times. So the first counter now has the value $k_1+\Delta_1(s)$. By Lemma~\ref{round}(ii) and Step~3, $\log|z|$ changes by $g(s)$ up to an error smaller than $\Lambda/8$. By (W4) it is within $\tau<\Lambda/16$ of $\Sigma_s(k_1,k_2)$ before the round, and of $\Sigma_{s'}(k_1+\Delta_1(s),k_2')$ with the new value $k_2'$ after it. So $k_2'=k_2+\Delta_2(s)$.
+
+It remains to look at the tests. The test of counter $1$ is part of (W5). Let $s$ be a test step of counter $2$. The previous step is $i$, with waiting time $n$. By Lemma~\ref{round}(iii), applied to the round that ends at $s$,
+\[ y=y_i\nu^n+Q_s(z) \]
+up to errors that are small compared with $\rho^2\xi^{k_0+k_1}$.
+By (W3), (W4) and Step~3, $r$ is $\lambda^{-2k_2}$ up to a factor between $e^{-\Lambda/4}$ and $e^{\Lambda/4}$ and a small error. For $k_2=0$ it lies between $\lambda^{-1}$ and $\lambda$, for $k_2\ge1$ it is smaller than $\lambda^{-3/2}$. So the motion takes the branch that $\Mach$ takes.
+
+\paragraph{Step 8. Proof of (b).} A \emph{probe} is a curve in a box $S_s$ given by functions $y(\chi)$, $z(\chi)$ for $|\chi|\le2|x_0|\xi^{k_0+k_1-1}$ with $|dy/d\chi|\le C_1|y|$ and $|dz/d\chi|\le C_1|z|$. Along a probe $y$, the direction of $z$ and $\log|z|$ are constant up to relative errors of the order $\xi^{k_0+k_1-1}$. By Lemma~\ref{round}(i) and (iv) there is a constant $C_1$ with the following property. For every possible next step $s'$ and waiting time $n'$ the points of a probe that come to $S_{s'}$ after a wait of $n'$ steps with $|\chi'|\le2|x_0|\xi^{k_0+k_1+\Delta_1(s)-1}$ form an arc, and the image of this arc is again a probe.
+
+Start with the probe $y=y_0\nu^{L(k_0+k_1)}$, $z=\exp(\Sigma_s(k_1,k_2))\,e(\alpha_s(g(s)))$, where $s$ is the first step of the given line. Suppose that after some rounds we have a probe at a step $s$ with the right counter values, and that the conditions (W1), (W3) and (W4) hold on it. The machine determines the next step $s'$. By Lemma~\ref{round}(ii) the size of the next asymmetry will differ from the wanted one by a factor $e^t$ that hardly depends on the waiting time, with $|t|\le\tau$. By Step~4 there is a waiting time $n'=L(k_0+k_1+\Delta_1(s))+c'$ for which the direction of $z'$ or $-z'$ is within $\tau/(8a^2)$ of $\alpha_{s'}(g(s')-t)$. We pass to the arc that belongs to $s'$ and $n'$. On this arc (W2) holds by Lemma~\ref{round}(i), and (W5) by the estimates of Step~7. The image of the arc is the next probe. On it (W1) holds by Step~7. The direction is within $\tau'$ of $\alpha_{s'}(g(s'))$, so (W3) holds. (W4) holds because $|t|\le\tau$: the round before has changed the size by $g(s)-t_{\rm old}$ up to an error smaller than $\tau/2$, where $t_{\rm old}$ is the error before that round. Carried back to the first probe, the arcs form a decreasing sequence of closed intervals. A common point starts a motion that is in $W$ at the ends of all rounds, and by \eqref{back} these are its only passages of $S$. This proves Theorem~\ref{general}. \hfill$\square$
+
+\paragraph{A test of the construction.} A program carries out Steps 3 to 8 for a model in which the formulas of Lemma~\ref{round} hold exactly. The tolerances are larger than in the proof, so that the waiting times have only some thousand rounds. The machine replaces $(k_1,k_2)$ by $(0,\,2(k_1+k_2))$. Its list has $6921$ steps, because $L=1600$ and $M=3456$. A controller chooses the waiting times as in Step~8. A decoder sees only the present state at the station. For the start $(1,1)$ the motion comes to ``halt'' with $(0,4)$ after $10\,382$ rounds. The decoder finds every state in $W$ and reads the step and the counters correctly. At every test the program also tries the wrong branch, and these states are not in $W$. Other starts give the same picture.
+
+\paragraph{What is checked by machine.} The proof assistant Lean~4 \cite{deMouraUllrich2021Lean4} has checked the proof of Theorem~\ref{general}, from (H1)--(H5) to (a) and (b), the undecidability of both questions in Corollary~\ref{undec}, and Proposition~\ref{measure} below. Remarks on the formal statement:
+\begin{itemize}[nosep]
+\item Lean assumes less. The map $\Phi$ need only be eight times continuously differentiable, and $f_0$ need not preserve area; it is enough that the eigenvalues at $O$ are $1/\nu$ and $\nu$. Of ``symplectic'' only $\det A(p)=1$ is used.
+\item ``Transverse'' is expressed without the stable and unstable curves: the only solution of $v_{j+1}=Df_0(h_j)v_j$, $j\in\mathbb Z$, that tends to zero in both directions of time is $v=0$. This means the same, since a vector is tangent to the stable curve exactly if its forward images tend to zero.
+\item Step~0 is proved in another way, with simpler coordinates than Moser's, as in Ref.~\cite{claude-2026-notes}. In (iv) of Lemma~\ref{round} differences take the place of derivatives. In (W3) only the direction of $z$ itself is admitted, so the corridor is a little smaller.
+\end{itemize}
+Lean has also checked that an explicit map satisfies (H1)--(H5), so the hypotheses do not contradict each other; and that (H3) and (H5) hold for three equal masses if the enclosures of $a$ and $\theta$ in Section~\ref{verify} are right. That some two-counter machine has an undecidable halting problem is taken from the library PaperLib \cite{formal-papers-2026}, where it is proved without additional axioms. Not checked by Lean are the last sentence of Corollary~\ref{undec} and the rest of Theorem~\ref{cap}, which is verified with interval arithmetic. A second proof checker, nanoda \cite{bailey-nanoda}, has confirmed the proofs of these results. It is independent of Lean: other people wrote it in another language, and it gets only the definitions, the statements and the elementary proof steps. It checked $38\,993$ definitions and theorems, among them everything that is used from the mathematical library of Lean.
+
+\subsection{Consequences}
+
+\begin{proof}[Proof of Corollary~\ref{undec}]
+By (a) and (b) the bodies can reach ``halt'' through $W$ from the first line and $(k_1,k_2)$ if and only if $\Mach$ halts on $(k_1,k_2)$. If the boxes of ``halt'' are removed, the bodies can stay in $W$ forever if and only if $\Mach$ does not halt.
+
+For a fixed $\Mach$ the construction uses finitely many numbers. The homoclinic points of the kinds $w_s$, their gates and the derivatives of the coordinates there can be computed to any accuracy, by integrating the equations of motion with error bounds. The other numbers have to satisfy finitely many strict inequalities, so they can be taken rational. Near the homoclinic point of $S_s$ the coordinates $\chi$ and $y$ may be replaced by their linear parts, and $D(p)$ by its value at this point. In $W$ this changes them by a relative amount of the order $\xi^{k_0+k_1}$ only, which is small compared with $\rho^2$ and $\tau$ if $k_0$ is large.
+\end{proof}
+
+\begin{proposition}\label{measure}
+Let $\Mach$ run forever from a given line with given $(k_1,k_2)$, without repeating a configuration. The initial states whose motion stays in $W$ and carries out this run have measure zero.
+\end{proposition}
+\begin{proof}
+Let $E$ be the set of these initial states, and let $E_j$ be the set of the states at the $j$-th line that the motions from $E$ meet. A state at a passage of $S$ determines the passage before, by following the motion backwards. Hence the map from one passage to the next is one-to-one. It preserves volume, because $\Phi$ does. So $E_j$ has the same volume as $E$. A state in $W$ also shows the line and the counter values. These are different for different $j$, so the sets $E_j$ are disjoint. All of them lie in $S$, which has finite volume. So $E$ has volume zero.
+\end{proof}
+
+So a computation that does not halt tolerates no error. (Moser \cite[Chapter~IV]{moser-73} notes that the invariant sets of chaotic motions in his examples have measure zero, too.) For a run that halts the set of initial states contains an open set. It shrinks exponentially with the length of the run.
+
+\paragraph{A volume that cannot be computed.} Let $\Mach$ be universal. The part of $W$ that belongs to the first line and to the counter values $(k_1,k_2)$ has a volume $v(k_1,k_2)>0$ (in the variables $b,q,\varphi,l$), which can be computed to any accuracy. Let $V$ be the sum of $v(k_1,k_2)$ over all $(k_1,k_2)$ from which ``halt'' can be reached through $W$.
+\begin{proposition}\label{omega}
+No algorithm computes $V$ to any given accuracy.
+\end{proposition}
+\begin{proof}
+Suppose there is one. For given $(k_1,k_2)$ let $\Mach$ run on all inputs in parallel, and add up the volumes $v$ that belong to the inputs on which it has halted so far. This sum tends to $V$ from below. We stop as soon as it is larger than $V-v(k_1,k_2)$. If $\Mach$ halts on $(k_1,k_2)$, it has done so by then, because otherwise the sum would later become larger than $V$. So we could decide whether $\Mach$ halts on $(k_1,k_2)$.
+\end{proof}
+Let $V_t$ be the part of $V$ that belongs to the runs with exactly $t$ rounds. Then $V=\sum_tV_t$, and every $V_t$ can be computed. But there is no computable bound for the remainder of this series. Such observables of $n$ bodies were suggested in Ref.~\cite{svozil-2007-cestial}, with Chaitin's halting probability as the model. We do not claim that $V$ is random, as Chaitin's number is.
+
+The volume of the initial states whose motion \emph{does} reach ``halt'' through $W$ is a different number, and it can be computed. The reason is that long computations are rare. Consider the points of $W$ on a probe. By Lemma~\ref{round}(iv) those whose next passage is in $W$ again make up only a small fraction of the length, and this fraction tends to zero for $k_0\to\infty$. So for large $k_0$ at most the fraction $2^{-t}$ of the volume of $W$ is left after $t$ rounds, and this bounds the remainder. In short: the probability that a random start leads through $W$ to ``halt'' can be computed. The size of the region from which this is possible cannot.
+
+\paragraph{Finite times.} All this is about unlimited times. The state of the bodies at a given time can be computed from the initial state to any accuracy, as long as there is no triple collision: one integrates the equations with error bounds. One can also use a convergent series. Sundman \cite{Sundman12} found one for three bodies with nonzero angular momentum; collisions of two bodies are allowed. Babadzanjanz \cite{Babadzanjanz-1979,Babadzanjanz-1993} and later Wang \cite{Wang91} found one for $n$ bodies, up to the first collision. The terms of such a series are the Taylor coefficients of a function that is analytic in the unit disc. A bound for this function on a smaller disc can be computed, and by Cauchy's estimates it gives a bound for the remainder. So at every finite time the series converges at a computable rate, as noted in Ref.~\cite{svozil-2007-cestial}. For Sundman's series the necessary constants are given explicitly: the strip of the complex plane in which the motion is analytic has a width that he computes from the masses and the initial state \cite[Eq.~(184)]{Sundman12}. (In practice such series are useless, because one would have to add far too many terms \cite[p.~87]{Wang91}.) Our motions have angular momentum zero, which Sundman excludes, because then all three bodies might collide. But in the corridor they stay away from such collisions, so there is a series for them, too. What cannot be computed is, for example, a bound for the time at which the bodies reach ``halt''.
+
+\section{The hypotheses hold for three bodies}\label{verify}
+
+\begin{theorem}\label{cap}
+The map $\Phi$ of three equal masses satisfies \emph{(H1)--(H5)}. For all masses in an open set that contains $(1,1,1)$, the map from one passage of $\Sigma$ in which bodies $1$ and $2$ are close to the next such passage satisfies \emph{(H1)--(H5)}.
+\end{theorem}
+
+With Theorem~\ref{general} this proves Theorem~\ref{main}. The proof is computer-assisted. The program integrates the regularized equations of Section~\ref{three} with Taylor polynomials of degree $28$ and $60$ in ball arithmetic \cite{johansson-2017}, together with the first derivatives and, where they are needed, the second ones. Every number carries a bound for its error, which includes truncation and rounding. Table~\ref{tab} lists the main results. The program runs for less than two minutes on two processor cores.
+
+\begin{table*}[t]
+\centering\footnotesize\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}lll@{}}
+\hline\hline
+ & quantity & verified value\\
+\hline
+(H1) & resting orbit, $b$ at $\Sigma$ ($q=0$) & $2.14174168847742128507529971\ldots$\\
+ & resting orbit, $|r_2-r_1|^{1/2}=|r_3-r_2|^{1/2}$ in the middle of a round & $1.08860260099195694084242335\ldots$\\
+ & eigenvalue $\mu$ & $-6.98611704173\ldots$\\
+ & homoclinic orbit, $b$ in the middle of the special round & $1.06413600621033838461477687\ldots$\\
+(H2) & $\tr A(O)$ & $1.847362703409614\ldots$\\
+(H3) & largest singular value $a$ of the gate & between $3.13754$ and $3.13766$\\
+(H4) & $\frac12B$, coefficients of $\varphi^2$, $\varphi l$, $l^2$ & $0.6374190\ldots,\ \ 2.0774125\ldots,\ \ 1.0073494\ldots$\\
+(H5) & $\theta$ & $0.0625823703378410714848438884\ldots$\\
+ & $K=(100a)^5$ & $<3.05\cdot10^{12}$\\
+ & denominator of a fraction equal to $\theta$ & $>2\cdot10^{22}$, if there is one\\
+\hline\hline
+\end{tabular}
+\caption{Verified values for three equal masses. All digits shown are proved. The number $a$ refers to coordinates in which $A(O)$ is a rotation. $B$ is normalized by $\ell=(-5.5903454,1)$ in the coordinates $(b,q)$.}\label{tab}
+\end{table*}
+
+\paragraph{(H1).} Time reversal acts on $\Sigma$ as $(q,l)\to(-q,-l)$. We look for motions on the line that are symmetric in time. In the middle of an ordinary round of such a motion body $2$ is at the center: it has the same distance from both neighbors, and time reversal together with the exchange of bodies $1$ and $3$ does not change the state. These states form a curve with the parameter $|r_2-r_1|$. The interval Newton method shows that exactly one of them near the computed one has $q=0$ at the next passage of $\Sigma$. By symmetry it has the same $b$ and $q=0$ at the passage before. So its motion repeats after one round, and it is $O$. The program also checks the order of the collisions in a round, and that no other one belongs to $\Sigma$.
+
+In the middle of the special round of the homoclinic orbit bodies $1$ and $2$ collide while $q=0$. The program follows a short arc of such states, with $b$ within $2\cdot10^{-28}$ of the value in Table~\ref{tab}, through the next $30$ passages of $\Sigma$. Around each of $30$ computed points it uses a small box, and it shows that every round stretches the arc from edge to edge across the next box. The last box lies across a box $D$ around $O$, with half-widths $10^{-28}$ in the unstable direction and $5\cdot10^{-26}$ in the stable one. Bounds for the derivative of $f_0$ on $D$ show that $D$ is stretched across itself, and that the points that stay in $D$ forever form a curve, the local stable manifold of $O$. The arc crosses $D$ from one side to the other, transversally to this curve. So one of its motions tends to $O$. By time reversal it also tends to $O$ backwards. At this orbit the stable manifold is tangent neither to the arc nor to the direction that changes its sign under time reversal. Since time reversal maps the stable to the unstable manifold, the two cross transversally.
+
+\paragraph{(H2).} The trace shows that $A(O)$ is conjugate to a rotation.
+
+\paragraph{(H3).} Let $M$ be the derivative of the asymmetry from the middle of the special round to the thirtieth passage after it, and let $P$ change the sign of $l$. By time reversal the transfer from the thirtieth passage before the middle to the thirtieth after it is $MPM^{-1}P$. The program encloses its largest singular value. The rest of the orbit stays in $D$ and approaches $O$ geometrically. Bounds for the derivatives of $A$ on $D$ show that it changes the singular value by less than one part in $10^{20}$.
+
+\paragraph{(H4).} The form $B$ is a second derivative of $\Phi$ at $O$ and is enclosed directly. It takes both signs, so there are two directions in which it is zero ($l/\varphi=-0.375\ldots$ and $-1.687\ldots$).
+
+\paragraph{(H5).} Since $a>e$, we have $\Gamma=1$ and $K=(100a)^5$. The number $\theta$ follows from $\tr A(O)=2\cos2\pi\theta$ with an error below $10^{-44}$. By continued fractions the program finds the smallest denominator of all fractions in this small interval. It has $23$ digits.
+
+\paragraph{A second verification.} A second program proves (H1)--(H5) again, in a different way. It shares only the library for ball arithmetic with the first one. It uses the symmetric coordinates $a_1,a_2,a_3$ of Waldvogel, as they are described in Ref.~\cite{rose-2013}, with
+\begin{gather*}
+ |r_2-r_3|=a_2^2+a_3^2,\qquad |r_3-r_1|=a_3^2+a_1^2,\\ |r_1-r_2|=a_1^2+a_2^2 ,
+\end{gather*}
+and the time $\tau$ with $dt=|r_2-r_3|\,|r_3-r_1|\,|r_1-r_2|\,d\tau$. The motion then has a Hamiltonian that is a single polynomial, and a computer algebra program derives all equations from it. The bodies move on a line, with body $2$ in the middle, exactly if $a_2$ and its momentum are zero. These two numbers describe the asymmetry, and the state is read at the moment $a_1=0$, when body $1$ is on the line between the other two. The truncation errors are bounded by Cauchy's estimates on polydiscs. The homoclinic orbit is enclosed by $24$ parallelograms. The program needs less than an hour on one core. It gives again the values of Table~\ref{tab} for $b$, $\mu$, $\tr A(O)$, $\theta$, and $a$, with all digits. If $\theta$ is a fraction, its denominator is larger than $10^{17}$ by this program, which is still much larger than $K$.
+
+(H4) has other coefficients in these coordinates. We converted them to $\varphi$ and $l$ (this step has no error bounds) and got back the three numbers of Table~\ref{tab}, with ten equal digits. The same routines enclose the matrix \eqref{kmatrix} and so prove property (H6), which is needed in Section~\ref{kicks}. They also show that in the rounds that start at $O$ or at a point $h_j$ body $2$ has the same distance from both neighbors exactly once during each change of its partner, and never in between. The routines of the first program prove both statements again. The two programs agree in ten digits of the matrix and in fourteen digits of its minors.
+
+\paragraph{Checks with other programs.} Three computations without error bounds, in double precision, agree with these results. The first integrates the motion on the line and the linear equations for the asymmetry, which were derived separately. The second integrates the regularized equations of the plane and forms all derivatives by differences. The third integrates Newton's equations for three point masses without any regularization. Started with asymmetries of the order $0.1$, it gives the same values of $b$, $q$, $\varphi$ and $l$ at ten successive close encounters, with differences between $10^{-10}$ and $7\cdot10^{-8}$.
+
+\paragraph{Other masses.} If the masses are different, the names of bodies $1$ and $3$ cannot be exchanged. We then only count the passages of $\Sigma$ in which bodies $1$ and $2$ are close. The change of partner happens three times in an ordinary round and four times in the special one. So the map between such passages is two ordinary rounds near $O$, and one special round near the special passage. For equal masses (H1)--(H5) follow for this map from what has been verified: the eigenvalues are $\mu^2,\nu^2$, the angle is $2\theta$, the gate has the same singular values, and the form in (H4) is $\nu B(v)+B(A(O)v)$. It is not zero, because $B(A(O)v)=-\nu B(v)$ for all $v$ would imply $B=0$: a rotation does not change the size of a form. For (H5) the denominator of $\theta$ has to be larger than $2K$, which was verified. All conditions are open: (H1)--(H4) are strict inequalities or concern transverse crossings, and in (H5) finitely many fractions are excluded. The orbits, $a$ and $\theta$ depend continuously on the masses. So the hypotheses hold for all masses near $(1,1,1)$. By the same argument the conclusion remains true after small changes of the potentials.
+
+\paragraph{Which masses?} The proof does not say how large this open set is. A search in double precision, without proof, gives a picture (Fig.~\ref{masses}). We followed the resting orbit from equal masses to other masses. In the blue region it is unstable along the line, and a small asymmetry turns. At $70$ mass pairs in this region we looked for a homoclinic orbit. At $68$ of them there is a transverse one, its special round changes the size of the asymmetry by at least $5$ percent, and the push in (H4) is not zero. (H5) excludes only finitely many values of $\theta$. So three bodies can probably compute for most masses in the blue region. The region contains all masses that differ by at most $6$ percent, and it has a large part in which the body in the middle is the heaviest one. There the two outer bodies may be equal, with $\frac1{13}$ to $\frac34$ of its mass, or very different. If the outer bodies are clearly heavier than the one in the middle, a small asymmetry grows, and the method fails.
+
+\begin{figure*}[t]
+\begin{tikzpicture}[paper]
+\useasboundingbox (0,0) rectangle (17.8,8.55);
+\node[anchor=north west] at (0,8.5) {(a)};
+\node[anchor=north west] at (9,8.5) {(b)};
+% (a) unit: one cell of the grid, 1/16 of a factor 2 in the ratio of the masses; equal masses at (112.5,112.5)
+\begin{scope}[shift={(1.36418,1.06418)},x=0.04728cm,y=0.04728cm]
+  \fill[grows,even odd rule] % all masses with a resting orbit; the other two regions lie on top of it
+    (14,0)-|(114,72)-|(113,90)-|(112,104)-|(111,110)-|(138,109)-|(153,116)-|(152,117)-|(147,118)-|(144,119)-|(142,120)-|(140,121)
+    -|(138,122)-|(136,123)-|(135,124)-|(134,125)-|(132,126)-|(131,127)-|(130,128)-|(129,129)-|(128,130)-|(127,131)-|(126,132)
+    -|(125,134)-|(124,135)-|(123,136)-|(122,138)-|(121,140)-|(120,142)-|(119,144)-|(118,147)-|(117,152)-|(116,153)-|(109,138)
+    -|(110,111)-|(104,112)-|(90,113)-|(72,114)-|(0,14)-|cycle;
+  \fill[turns,even odd rule]
+    (14,0)-|(16,1)-|(17,3)-|(18,5)-|(19,7)-|(20,10)-|(21,13)-|(22,19)-|(21,21)-|(19,22)-|(13,21)-|(10,20)-|(7,19)-|(5,18)-|(3,17)
+    -|(1,16)-|(0,14)-|cycle (66,0)-|(107,10)-|(108,21)-|(109,32)-|(110,43)-|(111,58)-|(112,89)-|(113,90)-|(112,94)-|(111,102)
+    -|(112,104)-|(110,110)-|(104,112)-|(102,111)-|(94,112)-|(90,113)-|(89,112)-|(58,111)-|(43,110)-|(32,109)-|(21,108)-|(10,107)
+    -|(0,66)-|(10,65)-|(19,64)-|(24,63)-|(29,62)-|(33,61)-|(36,60)-|(38,59)-|(41,58)-|(43,57)-|(44,56)-|(46,55)-|(47,54)-|(49,53)
+    -|(50,52)-|(51,51)-|(52,50)-|(53,49)-|(54,47)-|(55,46)-|(56,44)-|(57,43)-|(58,41)-|(59,38)-|(60,36)-|(61,33)-|(62,29)-|(63,24)
+    -|(64,19)-|(65,10)-|cycle (113,69)-|(114,71)-|cycle (104,82)-|(103,83)-|(102,84)-|(101,85)-|(100,87)-|(99,88)-|(98,90)-|(97,92)
+    -|(96,94)-|(95,95)-|(94,96)-|(92,97)-|(90,98)-|(88,99)-|(87,100)-|(85,101)-|(84,102)-|(83,103)-|(82,104)-|(81,108)-|(82,109)
+    -|(84,110)-|(88,111)-|(89,110)-|(88,108)-|(89,106)-|(90,104)-|(91,102)-|(92,100)-|(93,98)-|(94,96)-|(95,95)-|(96,94)-|(98,93)
+    -|(100,92)-|(102,91)-|(104,90)-|(106,89)-|(108,88)-|(110,89)-|(111,88)-|(110,84)-|(109,82)-|(108,81)-|cycle (111,110)-|(119,111)
+    -|(118,113)-|(117,117)-|(113,118)-|(111,119)-|(110,111)-|cycle (69,113)-|(71,114)-|cycle (139,114)-|(140,115)-|cycle (130,115)
+    -|(131,116)-|cycle (117,117)-|(121,118)-|(120,119)-|(119,120)-|(118,121)-|cycle (122,116)-|(125,117)-|cycle (116,122)-|(117,125)
+    -|cycle (115,130)-|(116,131)-|cycle (114,139)-|(115,140)-|cycle;
+  \fill[stable]
+    (107,106)-|(109,107)-|(110,109)-|(109,110)-|(107,109)-|(106,107)-|cycle;
+  \begin{scope}[shift={(0.5,0.5)},x=0.37824cm,y=0.37824cm] % unit: a factor sqrt(2); dots: orbit with a gate and a push found, crosses: not found
+    \draw[black!70!first] plot[only marks,mark=*,mark size=1.1pt,mark options={line width=0pt}] coordinates {
+    (0,9)(0,10)(0,11)(0,12)(0,13)(1,9)(1,10)(1,11)(1,12)(1,13)(2,9)(2,10)(2,11)(2,12)(2,13)(3,8)(3,9)(3,10)(3,11)(3,12)(3,13)(4,8)
+    (4,9)(4,10)(4,11)(4,12)(4,13)(5,8)(5,9)(5,10)(5,11)(5,12)(5,13)(6,7)(6,8)(6,9)(6,10)(6,11)(6,12)(6,13)(7,6)(7,7)(7,8)(7,9)(7,10)
+    (7,11)(7,12)(7,13)(8,3)(8,4)(8,5)(8,6)(8,7)(8,8)(8,9)(8,10)(8,11)(8,12)(8,13)(9,0)(9,1)(9,2)(9,3)(9,4)(9,5)(9,6)(9,7)(9,8)(9,9)
+    (9,10)(9,11)(9,12)(9,13)(10,0)(10,1)(10,2)(10,3)(10,4)(10,5)(10,6)(10,7)(10,8)(10,9)(10,10)(10,11)(10,12)(10,13)(11,0)(11,1)
+    (11,2)(11,3)(11,4)(11,5)(11,6)(11,7)(11,8)(11,9)(11,10)(11,11)(11,12)(12,0)(12,1)(12,2)(12,3)(12,4)(12,5)(12,6)(12,7)(12,8)
+    (12,9)(12,10)(12,11)(12,12)(12,13)(13,0)(13,1)(13,2)(13,3)(13,4)(13,5)(13,6)(13,7)(13,8)(13,9)(13,10)(13,12)(13,13)(14,14)};
+    \foreach \p in {{(1,2)},{(2,1)},{(2,2)}} \draw[special,line width=0.9pt] \p +(-2pt,-2pt) -- +(2pt,2pt) \p +(-2pt,2pt) -- +(2pt,-2pt);
+  \end{scope}
+  \draw[line width=0.7pt] (102.58,102.58) rectangle (122.42,122.42);
+  \node[anchor=west,xshift=2pt] at (122.42,104.5) {(b)};
+  \node at (59.7,134.9) {no resting orbit found};
+  \node[align=center] at (30.1,39.7) {asymmetry\\grows};
+  \axes{-0.3}{154.1}{-0.3}{154.1}{16.5/{1/64},48.5/{1/16},80.5/{1/4},112.5/1,144.5/4}{16.5/{1/64},48.5/{1/16},80.5/{1/4},112.5/1,144.5/4}
+\end{scope}
+\node[anchor=base] at (5,0.13) {mass of body 1 / mass of body 2};
+\node[rotate=90,anchor=north] at (0.05,4.7) {mass of body 3 / mass of body 2};
+% (b) unit: one cell of the finer grid, 1/64 of a factor 2; equal masses at (40.5,40.5)
+\begin{scope}[shift={(10.32457,0.97457)},x=0.09199cm,y=0.09199cm]
+  \begin{scope}
+    \clip (0.82,0.82) rectangle (80.18,80.18);
+    \fill[grows,even odd rule]
+      (0,0)-|(38,6)-|(35,30)-|(81,43)-|(79,44)-|(77,45)-|(75,46)-|(73,47)-|(71,48)-|(69,49)-|(68,50)-|(66,51)-|(65,52)-|(64,53)
+      -|(62,54)-|(61,55)-|(60,56)-|(59,57)-|(58,58)-|(57,59)-|(56,60)-|(55,61)-|(54,62)-|(53,64)-|(52,65)-|(51,66)-|(50,68)-|(49,69)
+      -|(48,71)-|(47,73)-|(46,75)-|(45,77)-|(44,79)-|(43,81)-|(30,35)-|(6,38)-|cycle (32,34)-|(34,32)-|cycle;
+    \fill[turns,even odd rule]
+      (0,0)-|(38,6)-|(30,30)-|(6,38)-|cycle (49,30)-|(64,31)-|(74,32)-|(67,33)-|(65,34)-|(63,35)-|(62,37)-|(61,41)-|(60,50)-|(59,57)
+      -|(58,58)-|(57,59)-|(50,60)-|(41,61)-|(37,62)-|(35,63)-|(34,65)-|(33,67)-|(32,74)-|(31,64)-|(30,49)-|(31,38)-|(32,34)-|(34,32)
+      -|(38,31)-|cycle;
+    \fill[stable]
+      (19,14)-|(27,19)-|(30,27)-|(27,30)-|(19,27)-|(14,19)-|cycle;
+  \end{scope}
+  % outline: the masses differ by at most 6 percent
+  \draw[line width=0.9pt] (35.11989,35.11989) -- (40.5,35.11989) -- (45.88011,40.5) -- (45.88011,45.88011) -- (40.5,45.88011) -- (35.11989,40.5) -- cycle;
+  \fill (40.5,40.5) +(-1.7pt,-1.7pt) rectangle +(1.7pt,1.7pt);
+  \draw[line width=0.6pt] (40.5,40.5) -- (46.9,20.66) node[anchor=north west,xshift=-6mm,yshift=-2pt] {equal masses};
+  \draw[line width=0.6pt] (63.54,46.9) -- (68.02,63.54) node[anchor=south,yshift=2pt,align=center] {asymmetry\\grows};
+  \draw[line width=0.6pt] (23.22,24.5) -- (17.46,53.94) node[anchor=south,yshift=2pt,align=center] {stable along\\the line};
+  \axes{0.82}{80.18}{0.82}{80.18}{7.56732/0.7,19.8966/0.8,30.7718/0.9,40.5/1,49.30023/1.1,57.3342/1.2,64.72474/1.3,71.56732/1.4}{7.56732/0.7,19.8966/0.8,30.7718/0.9,40.5/1,49.30023/1.1,57.3342/1.2,64.72474/1.3,71.56732/1.4}
+\end{scope}
+\node[anchor=base] at (14.05,0.13) {mass of body 1 / mass of body 2};
+\node[rotate=90,anchor=north] at (9.05,4.7) {mass of body 3 / mass of body 2};
+\end{tikzpicture}
+\caption{Masses for which the ingredients exist, found in double precision (no proof). Blue: the resting orbit is unstable along the line, and a small asymmetry turns. Brown: a small asymmetry grows. Gray: the resting orbit is stable along the line. White: no resting orbit of this kind was found. Dots: a transverse homoclinic orbit with a gate and a push was found, too (crosses: not found). (b) Enlarged part. Inside the black outline the masses differ by at most $6$ percent; there all conditions hold at every point of a grid with steps of $1.1$ percent.}\label{masses}
+\end{figure*}
+
+\paragraph{Motions without collisions.} The resting orbit is full of collisions. The computing motions need not have any.
+\begin{proposition}\label{nocoll}
+In Theorem~\ref{main}(b) the motion can be chosen such that no two bodies collide at any time after its start.
+\end{proposition}
+\begin{proof}
+At the start we admit all $(y,z)$ in a small open set around the values used in Step~8. First let $\Mach$ halt. For every such $(y,z)$ Step~8 gives a whole interval of values $\chi$ for which the motion computes. So the initial states of computing motions fill a set of positive four-dimensional volume in $S$. We show that almost none of these motions has a collision, before or after the halt. If states that differ only by a rotation are identified, the states with our energy and angular momentum form a space of dimension $5$, and the orbits of our initial states fill a set of positive volume in it. The states in which two given bodies collide form a set of dimension $3$. At such a moment the pair has no angular momentum, so the third body has none either, and its momentum is radial. The state is then determined by three numbers: the distance of the third body, its radial momentum, and the direction of the collision. (The energy of the pair follows from the total energy.) So the states that lead to such a collision at some later time, perhaps after other collisions, form a set of dimension $4$. The motions that end in a collision of all three bodies tend, in suitable coordinates, to one of finitely many fixed points. So they lie in the stable manifolds of these points, which have dimension at most $3$ \cite[Section~2]{moeckel-2015}. All these sets have volume zero in the space of dimension $5$. So almost all computing motions have no collision after the start.
+
+Now let $\Mach$ run forever. Near the orbits used here only body $2$ comes close to other bodies. Between two passages of $S$ this happens finitely many times. At the $j$-th encounter we describe the state by $(b,q,\varphi,l)$ as in Section~\ref{three}, and we call its angular momentum $l_j$. (The start is the encounter with $j=0$.) The two bodies collide if and only if $l_j=0$. The number $l_j$ is an analytic function of the initial state $(\chi,y,z)$. The set of initial states with $l_j=0$ has volume zero, because the motion from the start to the $j$-th encounter preserves the volume $db\,dq\,d\varphi\,dl$. In Step~4 we take $L$ so large that every block of $L$ numbers contains at least two suitable waiting times. A finite sequence of waiting times and a pair $(y,z)$ determine an interval $A$ of values $\chi$ (one of the arcs of Step~8). There are countably many such sequences. So by Fubini's theorem the following holds for almost all $(y,z)$: on no interval $A$ does any of the functions $l_j$, taken up to the end of the sequence, vanish everywhere. We fix such a pair $(y,z)$. Then each $l_j$ has only finitely many zeros on each $A$, so only countably many motions with this $(y,z)$ have a collision. But there are two choices in every round, so there are uncountably many computing motions. One of them has no collision.
+\end{proof}
+
+\section{A program run on the full equations}\label{program}
+
+The waiting times of the proof are far too long for a computer. In practice about $20$ rounds are enough. We ran a program on the full equations of motion of three equal masses. It computes the Collatz sequence of a number $x$: an even $x$ is replaced by $x/2$ and an odd one by $(3x+1)/2$, until $x=1$.
+
+\begin{figure*}[t]
+\begin{tikzpicture}[paper]
+\useasboundingbox (0,0) rectangle (17.8,6.4);
+\node[anchor=north west] at (0,6.35) {(a)};
+\node[anchor=north west] at (10.2,6.35) {(b)};
+% (a) the counters
+\begin{scope}[shift={(1.3621,1.1593)},x=0.34677cm,y=0.4186cm]
+  \draw[second,line width=0.8pt] plot[mark=square*,mark size=1.7pt] coordinates {
+    (0,3)(1,1)(2,2)(3,5)(4,3)(5,1)(6,2)(7,5)(8,8)(9,6)(10,4)(11,2)(12,0)(13,1)(14,2)(15,3)(16,4)(17,2)(18,0)(19,1)(20,2)(21,0)(22,1)
+    (23,1)};
+  \draw[first,line width=0.8pt] plot[mark=*,mark size=1.7pt] coordinates {
+    (0,0)(1,1)(2,1)(3,0)(4,1)(5,2)(6,2)(7,1)(8,0)(9,1)(10,2)(11,3)(12,4)(13,3)(14,2)(15,1)(16,0)(17,1)(18,2)(19,1)(20,0)(21,1)(22,0)
+    (23,0)};
+  % the numbers of the sequence: passage/number
+  \foreach \p/\n in {0/3,3/5,8/8,16/4,20/2,22/1} {
+    \draw[line width=0.7pt] (\p,\n) +(-3.1pt,-3.1pt) rectangle +(3.1pt,3.1pt);
+    \node[anchor=south,yshift=4.6pt,font=\normalsize\bfseries] at (\p,\n) {\n};}
+  \axes{-0.9}{23.9}{-0.5}{12.4}{0,5,10,15,20}{0,2,4,6,8}
+\end{scope}
+\node[anchor=north east] (k2) at (9.65,6.3) {second counter $k_2$ (size of the asymmetry)};
+\node[anchor=north west] (k1) at ([yshift=-1.3mm]k2.south west) {first counter $k_1$ (waiting time)};
+\key{second}{square*}{k2}
+\key{first}{*}{k1}
+\node[rotate=90,anchor=north] at (0.05,3.2) {counter value};
+\node[anchor=base] at (5.35,0.13) {passage of the station};
+% (b) the tests of the second counter: passage, log10(r); dashed: borders between the cases, r = exp(-0.8164) and exp(-3*0.8164)
+\begin{scope}[shift={(11.86956,5.47733)},x=0.24395cm,y=1.56869cm]
+  \draw[special,line width=0.7pt,densely dashed] (-0.9,-0.35458) -- (23.9,-0.35458) (-0.9,-1.06374) -- (23.9,-1.06374);
+  \tikzset{test/.style={only marks,mark=*,mark size=2pt,mark options={draw=black,line width=0.6pt,#1}}}
+  \draw plot[test={fill=black}] coordinates {(12,-0.07)(18,0.119)(21,-0.038)};
+  \draw plot[test={fill=black!45}] coordinates {(1,-0.727)(5,-0.662)(22,-0.727)};
+  \draw plot[test={fill=white}] coordinates {(0,-2.083)(4,-2.059)(11,-1.309)(17,-1.324)(20,-1.538)};
+  \foreach \p in {9,10,16} \filldraw[fill=white,line width=0.6pt] (\p,-2.7) ++(0,-2.6pt) -- +(2.3pt,3.9pt) -- +(-2.3pt,3.9pt) -- cycle; % r < 0.002
+  \foreach \v/\k in {0.51/{=0},-0.42/{=1},-1.13/{\ge2}} \node[anchor=north west] at (-0.3,\v) {$k_2\k$};
+  \axes{-0.9}{23.9}{-2.88606}{0.5563}{0,5,10,15,20}{-2/0.01,-1/0.1,0/1}
+\end{scope}
+\node[rotate=90,anchor=north] at (10.25,3.2) {measured shift $r$ at the tests};
+\node[anchor=base] at (14.675,0.13) {passage of the station};
+\end{tikzpicture}
+\caption{Three equal masses compute the Collatz sequence $3,5,8,4,2,1$. (a) The counters, read from the state of the bodies at every passage of the station. The numbers of the sequence stand in the second counter whenever the first one is zero (frames). (b) The tests of the second counter: $r$ is the measured shift of $y$, divided by the shift that belongs to $k_2=0$. Dashed lines: borders between the cases. Triangles: $r<0.002$.}\label{run}
+\end{figure*}
+
+\paragraph{Program.} The number $x$ is in the second counter, and the first counter is $0$. Table~\ref{steps} shows the four steps of the program. Step $H$ takes $2$ from $k_2$ and adds $1$ to $k_1$ as long as this is possible. If nothing is left, $x$ was even, and $E$ moves $k_1$ back to the second counter. If $1$ is left, $x$ was odd, and $O$ turns every unit of $k_1$ into $3$ units of $k_2$. One passage carries out one line of the table.
+
+\begin{table}[t]
+\centering\footnotesize
+\begin{tabular}{@{}clll@{}}
+\hline\hline
+step & condition & change of the counters & next step\\
+\hline
+$H$ & $k_2\ge2$ & $k_1+1,\ k_2-2$ & $H$\\
+ & $k_2=0$ & $k_1-1,\ k_2+1$ & $E$\\
+ & $k_2=1$, $k_1\ge1$ & $k_2+1$ & $O$\\
+ & $k_2=1$, $k_1=0$ & none & halt\\
+$E$ & $k_1\ge1$ & $k_1-1,\ k_2+1$ & $E$\\
+ & $k_1=0$, $k_2\ge2$ & $k_1+1,\ k_2-2$ & $H$\\
+ & $k_1=0$, $k_2=1$ & none & halt\\
+$O$ & $k_1\ge1$ & $k_1-1,\ k_2+3$ & $O$\\
+ & $k_1=0$ & $k_1+1,\ k_2-2$ & $H$\\
+\hline\hline
+\end{tabular}
+\caption{The program. It starts with step $E$ and the counters $(0,x)$.}\label{steps}
+\end{table}
+
+\paragraph{Corridor of the example.} It differs from Step~6 of the proof in three points. The waiting times are $n=2(8+k_1)+c$ with $c=0$ or $1$, and the wanted size is $|z|=\rho\,|\nu|^{8+k_1}e^{-0.8164\,k_2}$ with $\rho=2\cdot10^{-5}$, up to a factor $e^{\pm0.2}$. With so few waiting times the direction of the asymmetry is controlled in another way: every step has several names, and the best one is chosen. We use $20$ names. Each is a sequence of at most $8$ rounds that begins and ends with a special one, like $SOS$ or $SOOSOSOS$ ($S$ special, $O$ ordinary). Finally the next waiting time is read at the end of the special passage. With these names the numbers $x\le40$ except $27$ and $31$ were tried in the linear model of the asymmetry, and all of them can be computed. (The two exceptions have very long runs and were not tried.)
+
+\paragraph{Result.} For $x=3$ the motion passes the station $24$ times and then halts (Fig.~\ref{run}). It lasts $565$ rounds or $6966$ units of time. The asymmetry $|z|$ is between $10^{-14.9}$ and $10^{-11.8}$. The decoder knows the list of the names with their positions and gates. It sees only the present state. It finds all $24$ states in the corridor and reads the right step and the right counters. The measured shifts at the tests agree with the size of the asymmetry, as in Lemma~\ref{round}(iii): at the six tests with $k_2=0$ or $1$ the relative difference is between $2\cdot10^{-8}$ and $9\cdot10^{-4}$. For three solar masses and a unit of length of one astronomical unit the run would take about $1100$ years. The bodies would have to be points, since neighbors pass each other at distances of about $l^2<10^{-23}$.
+
+The run is one orbit of the regularized equations. As in Step~8 of the proof, its waiting times and names were chosen by running the program along with the bodies. Deviations grow by $0.84$ decimal digits per round, so an integration from the start through all $565$ rounds would need an initial state with about $500$ digits. Instead all states were solved for together with $38$ digits. Every round starts where the previous one ends, up to $1.3\cdot10^{-35}$, while the smallest shift that decides a test is $5\cdot10^{-32}$. For $x=2$ we also did the opposite: we wrote down one initial state with $107$ decimals and integrated forward, without any correction. The bodies then run through the whole computation, $68$ rounds, and halt with $x=1$. The digits are in the file \texttt{initial\_state\_2.txt}.
+
+\begin{figure*}[t]
+\begin{tikzpicture}[paper]
+\useasboundingbox (0,0) rectangle (17.8,8.2);
+\node[anchor=north west] at (0,8.15) {(a)};
+\node[anchor=north west] at (0,3.3) {(b)};
+% (a) the counters
+\begin{scope}[shift={(1.63969,3.83906)},x=0.12646cm,y=0.13906cm]
+  \draw[second,line width=0.7pt] plot[mark=square*,mark size=1.25pt] coordinates {
+    (1,7)(2,5)(3,3)(4,1)(5,2)(6,5)(7,8)(8,11)(9,9)(10,7)(11,5)(12,3)(13,1)(14,2)(15,5)(16,8)(17,11)(18,14)(19,17)(20,15)(21,13)
+    (22,11)(23,9)(24,7)(25,5)(26,3)(27,1)(28,2)(29,5)(30,8)(31,11)(32,14)(33,17)(34,20)(35,23)(36,26)(37,24)(38,22)(39,20)(40,18)
+    (41,16)(42,14)(43,12)(44,10)(45,8)(46,6)(47,4)(48,2)(49,0)(50,1)(51,2)(52,3)(53,4)(54,5)(55,6)(56,7)(57,8)(58,9)(59,10)(60,11)
+    (61,12)(62,13)(63,11)(64,9)(65,7)(66,5)(67,3)(68,1)(69,2)(70,5)(71,8)(72,11)(73,14)(74,17)(75,20)(76,18)(77,16)(78,14)(79,12)
+    (80,10)(81,8)(82,6)(83,4)(84,2)(85,0)(86,1)(87,2)(88,3)(89,4)(90,5)(91,6)(92,7)(93,8)(94,9)(95,10)(96,8)(97,6)(98,4)(99,2)
+    (100,0)(101,1)(102,2)(103,3)(104,4)(105,5)(106,3)(107,1)(108,2)(109,5)(110,8)(111,6)(112,4)(113,2)(114,0)(115,1)(116,2)(117,3)
+    (118,4)(119,2)(120,0)(121,1)(122,2)(123,0)(124,1)(125,1)};
+  \draw[first,line width=0.7pt] plot[mark=*,mark size=1.25pt] coordinates {
+    (1,0)(2,1)(3,2)(4,3)(5,3)(6,2)(7,1)(8,0)(9,1)(10,2)(11,3)(12,4)(13,5)(14,5)(15,4)(16,3)(17,2)(18,1)(19,0)(20,1)(21,2)(22,3)
+    (23,4)(24,5)(25,6)(26,7)(27,8)(28,8)(29,7)(30,6)(31,5)(32,4)(33,3)(34,2)(35,1)(36,0)(37,1)(38,2)(39,3)(40,4)(41,5)(42,6)(43,7)
+    (44,8)(45,9)(46,10)(47,11)(48,12)(49,13)(50,12)(51,11)(52,10)(53,9)(54,8)(55,7)(56,6)(57,5)(58,4)(59,3)(60,2)(61,1)(62,0)(63,1)
+    (64,2)(65,3)(66,4)(67,5)(68,6)(69,6)(70,5)(71,4)(72,3)(73,2)(74,1)(75,0)(76,1)(77,2)(78,3)(79,4)(80,5)(81,6)(82,7)(83,8)(84,9)
+    (85,10)(86,9)(87,8)(88,7)(89,6)(90,5)(91,4)(92,3)(93,2)(94,1)(95,0)(96,1)(97,2)(98,3)(99,4)(100,5)(101,4)(102,3)(103,2)(104,1)
+    (105,0)(106,1)(107,2)(108,2)(109,1)(110,0)(111,1)(112,2)(113,3)(114,4)(115,3)(116,2)(117,1)(118,0)(119,1)(120,2)(121,1)(122,0)
+    (123,1)(124,0)(125,0)};
+  % the numbers of the sequence: passage/number
+  \foreach \p/\n in {1/7,8/11,19/17,36/26,62/13,75/20,95/10,105/5,110/8,118/4,122/2,124/1} {
+    \draw[line width=0.6pt] (\p,\n) +(-2.7pt,-2.7pt) rectangle +(2.7pt,2.7pt);
+    \node[anchor=south,yshift=4.2pt] at (\p,\n) {\textbf{\n}};}
+  \axes{-1.5}{127}{-1}{31}{0/,20/,40/,60/,80/,100/,120/}{0,5,10,15,20,25,30}
+\end{scope}
+\node[anchor=north east] (k2) at (17.7,8.1) {second counter (size of the asymmetry)};
+\node[anchor=north west] (k1) at ([yshift=-1.3mm]k2.south west) {first counter (waiting time)};
+\key{second}{square*}{k2}
+\key{first}{*}{k1}
+\node[rotate=90,anchor=north] at (0.05,5.85) {counter value};
+% (b) the size of the asymmetry
+\begin{scope}[shift={(1.63969,5.38468)},x=0.12646cm,y=0.18952cm]
+  \draw[second,line width=0.7pt] plot[mark=square*,mark size=1.1pt] coordinates {
+    (1,-13.93)(2,-14.02)(3,-14.13)(4,-14.38)(5,-14.77)(6,-14.88)(7,-15.13)(8,-15.4)(9,-15.44)(10,-15.56)(11,-15.76)(12,-15.81)
+    (13,-16)(14,-16.31)(15,-16.67)(16,-16.85)(17,-16.99)(18,-17.2)(19,-17.46)(20,-17.55)(21,-17.76)(22,-17.81)(23,-17.96)(24,-18.21)
+    (25,-18.21)(26,-18.35)(27,-18.61)(28,-18.85)(29,-19.19)(30,-19.39)(31,-19.5)(32,-19.88)(33,-20.06)(34,-20.27)(35,-20.5)
+    (36,-20.71)(37,-20.87)(38,-20.88)(39,-21.02)(40,-21.18)(41,-21.32)(42,-21.47)(43,-21.68)(44,-21.75)(45,-21.88)(46,-22.01)
+    (47,-22.15)(48,-22.34)(49,-22.47)(50,-21.95)(51,-21.51)(52,-21)(53,-20.45)(54,-19.93)(55,-19.49)(56,-19.03)(57,-18.48)
+    (58,-17.96)(59,-17.52)(60,-17.06)(61,-16.52)(62,-16.05)(63,-16.14)(64,-16.27)(65,-16.41)(66,-16.67)(67,-16.68)(68,-16.89)
+    (69,-17.24)(70,-17.48)(71,-17.66)(72,-17.84)(73,-18.03)(74,-18.31)(75,-18.56)(76,-18.64)(77,-18.88)(78,-19.02)(79,-19.08)
+    (80,-19.23)(81,-19.36)(82,-19.56)(83,-19.6)(84,-19.81)(85,-19.85)(86,-19.46)(87,-18.91)(88,-18.48)(89,-18.02)(90,-17.47)
+    (91,-16.95)(92,-16.51)(93,-15.9)(94,-15.5)(95,-15.06)(96,-15.15)(97,-15.26)(98,-15.4)(99,-15.57)(100,-15.66)(101,-15.23)
+    (102,-14.77)(103,-14.25)(104,-13.71)(105,-13.24)(106,-13.33)(107,-13.43)(108,-13.8)(109,-14.06)(110,-14.35)(111,-14.4)
+    (112,-14.55)(113,-14.69)(114,-14.88)(115,-14.37)(116,-13.88)(117,-13.33)(118,-12.87)(119,-12.96)(120,-13.08)(121,-12.71)
+    (122,-12.23)(123,-12.32)(124,-11.82)(125,-11.8)};
+  \axes{-1.5}{127}{-23.4}{-11}{0,20,40,60,80,100,120}{-22/$-22$,-18/$-18$,-14/$-14$}
+\end{scope}
+\node[rotate=90,anchor=north] at (0.05,2) {$\log_{10}|z|$};
+\node[anchor=base] at (9.575,0.13) {passage of the station};
+\end{tikzpicture}
+\caption{The run for $x=7$. (a) The counters, read from the state of the bodies at every passage of the station. Frames: the numbers of the sequence. (b) The size of the asymmetry at the passages.}\label{run7}
+\end{figure*}
+
+\paragraph{A longer run.} For $x=7$ the motion passes the station $125$ times and then halts (Fig.~\ref{run7}). It lasts $3750$ rounds or $46\,075$ units of time. The first counter comes to $13$ and the second one to $26$, and $|z|$ falls to $10^{-22.5}$. So long a run cannot be planned at once in the linear model, because its small errors add up. We made a new plan after every eight passages, from the exact state. At the end the whole orbit was corrected as one orbit, with $60$ digits. Every round starts where the previous one ends, up to $3\cdot10^{-56}$ in $b$ and $q$. In every round this is less than $3\cdot10^{-12}|\zeta|^2$, so these errors cannot imitate the push of the asymmetry. The decoder finds all $125$ states in the corridor and reads the right step and the right counters every time. At the tests of the second counter the measured shift is between $0.78$ and $1.30$ for $k_2=0$, between $0.16$ and $0.27$ for $k_2=1$, and below $0.05$ for $k_2\ge2$, in the units of Fig.~\ref{run}(b).
+
+\section{Errors}\label{errors}
+
+By Proposition~\ref{measure} our endless computations tolerate no error in the initial state. Could another arrangement of bodies do better? There is a necessary condition for any number of bodies.
+
+\begin{proposition}\label{finite}
+Let $n$ bodies move in the plane or in space, with energies in a bounded interval and with their center of mass at rest at the origin. Let $X$ be a (measurable) set of states whose motions all carry out the same endless computation, in which no configuration is repeated. Suppose that the state of the bodies shows the configuration whenever the motion passes a certain surface in phase space (a \emph{stage}), and that $X$ lies in this surface. Suppose also that the stages do not accumulate: every bounded closed time interval in which the motion exists contains only finitely many of them. Then for all $0<\delta<R$ almost every motion from $X$ spends only a finite time in states in which all distances are between $\delta$ and $R$. For $n=3$ this is true also for $\delta=0$, and almost every motion from $X$ ends with the escape of a body.
+\end{proposition}
+\begin{proof}
+The initial states that lead to a collision have measure zero \cite[p.~81]{saari-77}, and we leave them out. Let $x\in X$, $t\ge0$, and let $x_t$ be the state after the time $t$. The state $x_t$ determines $x$ and $t$: follow the motion backwards to the last stage, which exists because the stages do not accumulate; the configuration there shows the number of this stage; so we know how many stages we have to go back to come to $x$. Hence different pairs $(x,t)$ lead to different states. Let $\mathcal K$ be the set of all states with the given energies and with distances between $\delta$ and $R$. We measure $X$ by the volume that flows through it per unit of time. Then the time that the motion from $x$ spends in $\mathcal K$, integrated over $X$, is the volume of the states of $\mathcal K$ that are met. This is at most the volume of $\mathcal K$, which is finite. So the time is finite for almost every $x$.
+
+Let $n=3$ and $\delta=0$. Let $U$ be the sum of the inverse distances. The volume of $\mathcal K$ is at most a constant times the integral over the positions of $(1+U)^2$ in space, and of $1+U$ in the plane. This is finite, too. Three bodies that do not collide move for all times. Let a motion spend only a finite time in $\mathcal K$, and suppose that all distances are below $R/2$ again and again. Then the motion leaves $\mathcal K$ again and again, and the time in which the greatest distance grows from $R/2$ to $R$ becomes arbitrarily short. Such speeds are only possible if two bodies are very close to each other. So the third body leaves them with a speed far above the escape velocity, and it does not come back. This is a contradiction. So the greatest distance tends to infinity.
+\end{proof}
+
+Without the condition on the stages the proposition would be wrong. The surface could consist of infinitely many pieces that all motions from $X$ meet within one second, one after the other. After that nothing would be computed, and the bodies could stay together forever.
+
+The proof works in the same way if the bodies move in a plane and their total angular momentum is fixed, for example to zero as for our bodies. Then the volume is that of the reduced phase space, in which states that differ only by a rotation are identified. For $n=3$ and $\delta=0$ it is at most a constant times the integral of $[(1+U)/I]^{1/2}$ over the positions, with $I=\frac12\sum m_i|r_i|^2$, and this is finite, too. (Close to a collision of two bodies the integral over their distance $r$ behaves like $\int r^{1/2}dr$.) The motions with collisions have measure zero there, too (Urenko, see Ref.~\cite[p.~81]{saari-77}). For three bodies with angular momentum zero this also follows from the count of dimensions in the proof of Proposition~\ref{nocoll}.
+
+So an endless computation that tolerates errors uses up something without limit: space, or the binding energy of pairs that come closer and closer. With three bodies there is little left after the escape: the pair and the third body hardly influence each other. They can still store numbers and serve as a clock. We do not expect that they can still compute, but this is not a theorem. (Proposition~\ref{finite} allows that the reading of the state does the computing, and for that a clock is enough.) For $n\ge4$ and $\delta=0$ the volume of $\mathcal K$ is infinite, because a close pair can give any amount of energy to the other bodies. Then the argument does not exclude such a computation. Motions that use up both resources exist. In the examples of Xia \cite{xia-92} with five bodies in space, of Gerver \cite{gerver-91} with very many bodies in the plane and of Xue \cite{xue-2020} with four bodies in the plane, infinitely many close encounters drive the bodies to infinity in a finite time. For four bodies the initial states of such motions have measure zero \cite{saari-77}. Whether this is true for five or more bodies is an open problem \cite{quaschner-2026}. An endless computation by $n\ge4$ bodies that tolerates errors would be a phenomenon of a similar kind. We do not know whether it exists.
+
+Bodies cannot live on binding energy alone. They have to spread out.
+\begin{proposition}\label{four}
+In Proposition~\ref{finite} almost every motion from $X$ has one of these two properties.
+\begin{enumerate}[label=(\alph*),nosep]
+\item It ends after a finite time, and the greatest distance between the bodies tends to infinity.
+\item It exists for all times, and for every $R$ the fraction of the time interval $[0,t]$ in which all distances are below $R$ tends to zero for $t\to\infty$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+For any number of bodies the initial states that lead to a collision have measure zero (Saari, see Ref.~\cite[p.~81]{saari-77}). If a motion ends without a collision, the greatest distance tends to infinity (von Zeipel, see Ref.~\cite[Theorem~0.4]{xia-92}).
+
+Now let a motion exist for all times. Let $I=\frac12\sum m_i|r_i|^2$, let $U$ be the sum of $m_im_j/|r_i-r_j|$, and let $H$ be the energy. Then $\ddot I=2H+U$. We call a moment \emph{narrow} if all distances are below $R$. Let $A(t)$ be the total duration of the narrow moments in $[0,t]$, and suppose that $A(t)/t$ does not tend to zero. Then there is an $\eta>0$ with $A(t)\ge2\eta t$ for arbitrarily large $t$. Take such a $t$, and let $t_1$ be the time with $A(t_1)=\frac12A(t)$. So $t_1\ge A(t_1)\ge\eta t$. The other half of the narrow moments lies between $t_1$ and $t$. So there is a narrow moment $t_2\le t$ with $t_2-t_1\ge\frac12\eta t$. At $t_2$ we have $I\le C_R$, where $C_R$ depends only on $R$ and the masses. From $\ddot I\ge-2|H|$ and $I\ge0$ follows
+\[
+ C_R\ge I(t_2)\ge(t_2-t_1)\,\dot I(t_1)-|H|(t_2-t_1)^2 .
+\]
+So $\dot I(t_1)/t_1$ is bounded from above by a number that does not depend on $t$. Hence the mean value of $U=\ddot I-2H$ over $[0,t_1]$ is at most a number $c$ that does not depend on $t$. If a distance is below $\delta$, then $U\ge m^2/\delta$, where $m$ is the smallest mass. So this happens at most in the fraction $c\,\delta/m^2$ of the time interval $[0,t_1]$. At all other narrow moments the distances are between $\delta$ and $R$. By Proposition~\ref{finite} these moments have a finite total duration $\tau$, which depends on $\delta$. So $\eta t_1\le A(t_1)\le c\,\delta\,t_1/m^2+\tau$. With $\delta=\eta m^2/(2c)$ this gives $t_1\le2\tau/\eta$. But $t_1\ge\eta t$ can be arbitrarily large. This is a contradiction.
+\end{proof}
+For four bodies the case (a) has probability zero \cite{saari-77}. In space almost every motion of four bodies even has asymptotic velocities: $r_i(t)/t$ tends to a limit \cite{knauf-2018}.
+
+For computations that halt the same idea shows that nobody can say in advance how accurately the bodies have to be placed.
+\begin{proposition}\label{noeps}
+Let $n$ bodies carry out the runs of a universal machine $\Mach$ in a set of states of finite volume $v$, let the state show the configuration at the stages as in Proposition~\ref{finite}, and let the time between two stages have a lower bound $\tau>0$. Then there is no computable function $\varepsilon>0$ with this property: for every input $k$ on which $\Mach$ halts, the initial states whose motions carry out the run fill at least the volume $\varepsilon(k)$, measured as in the proof of Proposition~\ref{finite}.
+\end{proposition}
+\begin{proof}
+Let the run with input $k$ have $T$ stages. The states between the stages fill $T-1$ disjoint sets, and each of them has at least the volume $\tau\varepsilon(k)$. So $T\le1+v/(\tau\varepsilon(k))$. This would be a computable bound for the length of the run, and with it one could decide whether $\Mach$ halts on $k$.
+\end{proof}
+The proof also shows that the volume of the initial states decreases at least like $1/T$. In our construction it decreases exponentially. We do not know how much better one can do.
+
+\section{Kicks}\label{kicks}
+
+\subsection{The theorem}
+
+The motion magnifies errors, and nothing removes them. Something else has to do this. A very simple helper is enough: weak kicks, twice in every round, by a fixed rule that has no memory.
+
+\paragraph{The size of the system.} Newton's equations look the same at every size. If all lengths are multiplied by $r$, all speeds by $r^{-1/2}$ and all times by $r^{3/2}$, every motion becomes a motion again, and its energy is divided by $r$. We write the energy as $-1/R$ and call $R$ the \emph{size} of the system. We measure lengths in units of $R$ and speeds in units of $R^{-1/2}$, also in $p$ and $\zeta$. Then a round changes $p$ and $\zeta$ by the same map $\Phi$ at every size, and $R$ stays the same.
+
+\paragraph{The memory.} The first counter is now stored in the asymmetry and the second one in the size of the system. We fix $\lambda_1,\lambda_2>1$, $\rho>0$ and a length $R_0$, and define $u_1,u_2$ by
+\begin{equation}\label{ladder}
+ |\zeta|=\rho\,\lambda_1^{-u_1},\qquad R=R_0\,\lambda_2^{u_2},
+\end{equation}
+where $|\zeta|$ is measured in coordinates in which $A(O)$ is a rotation. The counter values are the whole numbers next to $u_1$ and $u_2$.
+
+\paragraph{The kicks.} A kick changes only the momenta. It gives two neighbors opposite changes along the line that connects them, so that they are pushed apart or drawn together. This is done for both pairs of neighbors at the same moment, with different amounts. The total momentum and the total angular momentum stay the same. The energy changes, and so does the size $R$. In every round there are two kicks. They come at the first and at the third moment of the round at which body $2$ has the same distance from both neighbors. (In the rounds used here this happens once in every change of its partner, see Section~\ref{verify}.) So four numbers $\delta=(\delta_1,\delta_2,\delta_3,\delta_4)$ describe the kicks of a round: $\delta_1$ and $\delta_2$ are the changes for the pairs $1,2$ and $2,3$ in the first kick, $\delta_3$ and $\delta_4$ those in the second one. They are positive if the pair is pushed apart, and they are measured in units of $R^{-1/2}$, like all momenta, where $R$ is the size just before the kick. The following happens in every round.
+\begin{enumerate}[nosep]
+\item At the beginning of the round a \emph{reading} is taken. It consists of $p$, the direction of $\zeta$, the numbers $u_1$ and $u_2$ \emph{modulo $1$}, and one bit that tells whether $u_2<\frac12$, that is, whether $R$ is below the fixed length $R_0\lambda_2^{1/2}$. The readings are rounded to a fixed number of digits, and they are wrong by at most $\varepsilon$. The bit may be wrong if $u_2$ is between $\frac14$ and $\frac34$.
+\item A \emph{kick rule} assigns four numbers $\delta$ to the reading. The rule is a fixed finite table.
+\item The bodies move until the next round begins, with kicks whose numbers differ from $\delta$ by at most $\varepsilon$.
+\item During all this $p$ and $\log R$ get additional errors of at most $\varepsilon$, and $\zeta$ gets an additional error of at most $\varepsilon|\zeta|$. The total angular momentum stays zero.
+\end{enumerate}
+We call this a \emph{kicked motion with errors $\le\varepsilon$}. The errors can be of any kind; they may even be chosen by an opponent. The \emph{strength} of the kicks is the largest value of $|\delta_i|$.
+
+\begin{theorem}\label{kick}
+Take three equal masses with total angular momentum zero and negative energy, close to a line. For every two-counter machine $\Mach$ and every $\kappa>0$ there are units $\lambda_1$, $\lambda_2$, $\rho$, an error bound $\varepsilon>0$, a kick rule whose kicks are never stronger than $\kappa$, and disjoint open sets $N_i\subset\R^2$, one for each line $i$ of $\Mach$, with the following property. Let a kicked motion with this rule and with errors $\le\varepsilon$ start with $p\in N_i$ and with $u_1,u_2$ that differ by at most $\frac18$ from whole numbers $k_1,k_2\ge0$. Then $p$ comes to the sets $N_{i'}$ in the order in which the run of $\Mach$ from line $i$ with $(k_1,k_2)$ comes to the lines $i'$, until ``halt'' or forever. Whenever this happens, $u_1$ and $u_2$ differ by at most $\frac18$ from the counter values at the line $i'$. The number of rounds per instruction is bounded. The same holds for all masses in an open set that contains $(1,1,1)$.
+\end{theorem}
+
+\paragraph{What this means.} The input is a pair of whole numbers. An initial state for it can be written down at once: a point $p$ of $N_i$, any $\zeta$ of the size $\rho\lambda_1^{-k_1}$, and the size $R_0\lambda_2^{k_2}$ of the system. There is no corridor, no search for a suitable motion and no infinite list of digits. Every motion that starts in an open set computes, whatever the errors do.
+
+Without errors the motion with kicks is a map $\Phi_{\mathrm K}$ of the phase space. It differs from the motion without kicks by at most a constant times $\kappa$. Take a universal machine for $\Mach$. Then $\Phi_{\mathrm K}$ is Turing complete in the usual sense, as it is defined in Ref.~\cite{cardona-2025}: from the input one computes an initial state, and the trajectory from there comes to a fixed open set, namely $p\in N_{\mathrm{halt}}$, if and only if the machine halts. (The units may vary a little, and $N_i$ is open. So all numbers can be chosen rational, and the initial state, too.) No algorithm decides from $(k_1,k_2)$ whether this happens. This holds for every $\kappa>0$. So arbitrarily weak kicks turn the motion of three bodies into a universal computer. It does not follow that the bodies can do it alone. The map $\Phi_{\mathrm K}$ is not continuous, because the rule chooses between finitely many possibilities.
+
+\paragraph{Who does what.} The bodies store both numbers and the line of the program. The rule cannot store anything. It cannot see the numbers either: states with the counter values $(5,7)$ and $(500,700)$ give the same readings, so the rule does the same in both. The bodies also change the first number. A motion that goes away from $O$ and returns multiplies $|\zeta|$ by a factor that depends on its direction. And the bodies test the first number for zero: the asymmetry pushes the motion along the line by an amount proportional to $|\zeta|^2$, and this push can be seen only if the counter is zero. For the second number the bodies are only the memory: between the kicks the energy stays the same, and so does $R$. The kicks change this number, and the rule tests it. Newton's law contains no fixed length, so the bodies alone cannot show whether $R=R_0$. The rule contains the program, chooses the moments, and removes the errors. Neither part can do this alone. A finite table without the bodies does not compute, and the bodies without the kicks tolerate no error.
+
+\paragraph{How the errors get out.} The bodies left to themselves preserve volume in phase space. This is the reason why they cannot get rid of errors, and Proposition~\ref{finite} uses it. The kicks depend on the position $p$ that has been read. They are chosen such that the next $p$ is close to a target, whatever the small error of the present $p$ is. So the motion with kicks does not preserve volume.
+
+\paragraph{Which errors are allowed.} The error of $\zeta$ has to be small compared with $|\zeta|$. This is a natural condition. If a disturbance respects the reflection symmetry, then $\zeta=0$ stays zero, and the change of $\zeta$ is proportional to $\zeta$. The condition is also necessary. Suppose that the errors of $\zeta$ have a fixed size $\eta_0$. Then asymmetries smaller than $\eta_0$ are lost, and counter values above about $\log(\rho/\eta_0)/\log\lambda_1$ cannot be stored. A small total angular momentum would have the same effect, because then $\zeta=0$ is not preserved. Limits of this kind are known for systems in a bounded region. With random errors that have a continuous density they recognize only regular languages, so they are no better than finite automata \cite{maass-98}. If arbitrarily small absolute errors do not change the answers of such a system, it answers only decidable questions \cite{bournez-2013}. The memory of a noisy system grows only like the logarithm of the inverse error \cite{braverman-2015}. Theorem~\ref{kick} does not contradict these results, because the allowed errors of $\zeta$ shrink with $\zeta$.
+
+\paragraph{Other laws of motion.} The rule does not need to know the law of motion exactly. Suppose that a round with kicks is replaced by another map of the form \eqref{kform} below that is close enough to it, perhaps by a different one in every round. Then the difference is one more error of the allowed kind, and the theorem still holds with the same rule. This covers slightly different masses (if the two outer masses are different, two maps alternate) and small additional forces, as long as they are smooth and respect the reflection symmetry.
+
+\subsection{Proof}
+
+\paragraph{Step 0. What the kicks can do.} A round with kicks $\delta$ is a map
+\begin{equation}\label{kform}
+ (p,\zeta,\log R)\mapsto\bigl(f(p,\zeta;\delta),\,A(p,\zeta;\delta)\zeta,\,\log R+g(p,\zeta;\delta)\bigr),
+\end{equation}
+because Newton's equations look the same at every size, and because kicks along the connecting lines respect the reflection symmetry. The kicks come at well-defined moments. Let the masses be equal. When body $2$ has the same distance from both neighbors, it is at the center of mass. On the line it cannot be at rest there, because then the motion would be symmetric and body $2$ would never move. So it always passes the center with a nonzero speed, and the first and the third of these moments depend analytically on the state. For small $\delta$ and near the orbits used here $f$, $g$ and the matrix $A$ are therefore analytic, and they are even in $\zeta$. Without kicks we have $\Phi$ and $g=0$. Besides (H1)--(H5) we need one more property.
+\begin{enumerate}[label=(H\arabic*),leftmargin=3em,start=6]
+\item For every point $p_0$ of the set $\{O\}\cup\{h_j\}$ the derivative of $\delta\mapsto\bigl(f(p_0,0;\delta),g(p_0,0;\delta)\bigr)$ at $\delta=0$ maps $\R^4$ onto $\R^3$.
+\end{enumerate}
+It says that weak kicks can change $b$, $q$ and $R$ in every direction. For equal masses and $p_0=O$ the derivative is the matrix
+\begin{equation}\label{kmatrix}
+ \begin{pmatrix}0.4524&-1.9794&1.1048&0.8599\\1.2300&-13.3339&9.6689&4.2693\\0.7650&-1.6234&1.6234&-0.7650\end{pmatrix}
+\end{equation}
+(rounded). Its rows belong to $b$, $q$ and $\log R$, its columns to $\delta_1,\dots,\delta_4$. The minor of the columns $1$, $2$, $4$ is between $6.477$ and $6.479$. This is proved with ball arithmetic, and so is the fact that one of the four minors is not zero at every point $h_j$ (Section~\ref{verify}). So (H6) holds for equal masses.
+
+By (H6) and the implicit function theorem there are for every such point $p_0$ constants $c_0$, $C_0$ and a smooth function $\delta(p,P,s)$, defined for $|p-p_0|$, $|P-f_0(p_0)|$, $|s|\le c_0$, with
+\begin{equation}\label{steer}
+\begin{gathered}
+ f\bigl(p,0;\delta(p,P,s)\bigr)=P,\qquad g\bigl(p,0;\delta(p,P,s)\bigr)=s,\\
+ |\delta(p,P,s)|\le C_0\,(|p-p_0|+|P-f_0(p_0)|+|s|).
+\end{gathered}
+\end{equation}
+The constants can be chosen the same for all $p_0$, because all but finitely many of the points $h_j$ are close to $O$. So close to the points $p_0$ one can choose the next position $P$ and the change $s$ of $\log R$. We call this \emph{steering}. We now prove the theorem for every kicked round of the form \eqref{kform} with (H1)--(H6). Let $a$, $\Gamma$, $K$ be as in (H3) and (H5), and let $\ell$ and $B$ be as in (H4). The numbers $\Lambda$, $\tau$, $L$ get new values. We use coordinates in which $A(O)$ is a rotation.
+
+\paragraph{Step 1. Units and excursions.} Let $\Lambda=\Gamma/2$, $\lambda_1=e^\Lambda$, $\tau=\Lambda/16$ and $\delta_0=(\Gamma/(100a))^4$. By (H5) every angle differs from one of the angles $2\pi m\theta$, $m=0,1,2,\ldots$, by at most $\pi/K<\delta_0$ modulo $2\pi$. By compactness there is a number $L$ such that $m\le L$ is enough for all angles. For a $2\times2$ matrix $G$ with $\det G=1$ and with largest singular value $g>1$ let $F_G(\alpha)=\log|Ge(\alpha)|$. Then $F_G$ takes all values between $-\log g$ and $\log g$, and
+\begin{equation}\label{slope}
+ |F_G'|\le\tfrac12(g^2-g^{-2})\le\tfrac12g^2 .
+\end{equation}
+To see this, measure $\alpha$ from the direction of the largest stretch. Then $e^{2F_G}=g^2\cos^2\alpha+g^{-2}\sin^2\alpha\ge2|\sin\alpha\cos\alpha|$, and the derivative of the left side is $-2(g^2-g^{-2})\sin\alpha\cos\alpha$.
+
+\emph{Waiting} for one round means steering from a point near $O$ to a point near $O$. An \emph{excursion} consists of $2J$ rounds. The first one is steered from a point near $O$ to a point near $h_{-J+1}$, the next ones from a point near $h_j$ to a point near $h_{j+1}$, and the last one from a point near $h_{J-1}$ to a point near $O$. For large $J$ the points $h_{-J+1}$ and $h_{J-1}$ are close to $O$ themselves. So we use \eqref{steer} with $p_0=O$ in the first and in the last round, and these two rounds multiply small asymmetries by matrices close to $A(O)$. Let
+\begin{equation}\label{G}
+ G=A(O)\,A(h_{J-2})\cdots A(h_{-J+1})\,A(O) .
+\end{equation}
+This matrix has determinant $1$, and by (H3) its largest singular value $g$ tends to $a$ for $J\to\infty$. We fix $J$ so large that $\log g\ge\frac34\Gamma$ and $g\le2a$, and that
+\begin{equation}\label{J}
+ \eta_J=|h_{-J+1}-O|+|h_{J-1}-O|
+\end{equation}
+is small. How small it has to be depends only on $a$, $\Gamma$, $\kappa$ and on the constants $c_0$ and $C_0$ for the point $O$.
+
+\paragraph{Step 2. Marks.} We suppose first that the rule also has an \emph{internal state} with finitely many values $\sigma$, which it can change in every round. Let $c>0$ be small. Let $p_0$ run through the points $O$, $h_{-J+1}$, \dots, $h_{J-1}$. For every $p_0$ and every $\sigma$ we choose a point $p_0^\sigma$ with $|p_0^\sigma-p_0|\le c$, such that all these points are different. We call them the \emph{marks}, and $d_0$ is the smallest distance between two of them. The rule always steers to a mark. The mark shows where the bodies are, and what the next internal state is.
+
+\paragraph{Step 3. One round.} The letter $C$ stands for constants that do not depend on $c$, $\lambda_2$, $\rho$ and $\varepsilon$, as long as these are small. We assume $\varepsilon\le\rho^2$ and put $\eta=c+\log\lambda_2+\rho^2$. A round begins at a point $p$ close to a mark, with $|\zeta|\le C\rho$. The rule steers to the mark $P$ and wants the change $s$ of $\log R$, $|s|\le2\log\lambda_2$. It uses $\delta=\delta(\tilde p,P,s)$, where $\tilde p$ is the reading of $p$. Let $(p^+,\zeta^+,\log R^+)$ be the state after the round. Since $f$, $g$ and $A$ are even in $\zeta$, they differ from their values at $\zeta=0$ by $O(|\zeta|^2)$. So
+\begin{equation}\label{kstep}
+\begin{split}
+ |p^+-P|&\le C(\varepsilon+\rho^2),\\
+ |\log R^+-\log R-s|&\le C(\varepsilon+\rho^2).
+\end{split}
+\end{equation}
+The error of $p$ after the round does not depend on the error before it. This is what the kicks are for. Let $\zeta^{(n)}$ be the asymmetry after $n$ rounds of waiting, and $\zeta^{\rm e}$ the asymmetry after an excursion, if it is $\zeta^{(0)}$ at the beginning. Then
+\begin{equation}\label{ksteps}
+\begin{split}
+ |\zeta^{(n)}-A(O)^n\zeta^{(0)}|&\le C_n\,\eta\,|\zeta^{(0)}|,\\
+ |\zeta^{\rm e}-G\zeta^{(0)}|&\le(C\eta+C'\eta_J)\,|\zeta^{(0)}| .
+\end{split}
+\end{equation}
+We need this only for $n\le L+1$. The constant $C'$ does not depend on $J$: the first and the last round of the excursion contribute errors of this kind, and the matrices of the rounds between them have the product $A(h_{J-2})\cdots A(h_{-J+1})$, whose norm is $g\le2a$. All errors are relative to $|\zeta|$, however small $\zeta$ is. This is where the reflection symmetry is used. For a round of waiting we need one more term. By Taylor's formula
+\begin{equation}\label{kpush}
+ |\ell\cdot(p^+-P)-\tfrac12B(\zeta)|\le C(\varepsilon+\eta\rho^2),
+\end{equation}
+because the second derivative of $f$ with respect to $\zeta$ at the point $(p,0;\delta)$ differs from that at $(O,0;0)$ by at most $C\eta$.
+
+\paragraph{Step 4. Changing the first counter.} We write $\log|\zeta|=\log\rho-\Lambda k_1+t$ with a whole number $k_1$. So $u_1=k_1-t/\Lambda$, and $|t|\le2\tau$ means that $u_1$ differs from $k_1$ by at most $\frac18$.
+\begin{lemma}\label{kchange}
+Let $\Delta_1\in\{-1,0,1\}$ and $|t|\le2\tau$. After $n\le L$ rounds of waiting and one excursion we have $\log|\zeta|=\log\rho-\Lambda(k_1+\Delta_1)+t'$ with $|t'|\le\tau$, if $n$ is chosen suitably. Such a number $n$ can be found from the readings.
+\end{lemma}
+\begin{proof}
+Let $\alpha$ be the direction of $\zeta$. The readings give a value $\tilde\alpha$ for $\alpha$, which is wrong by at most $\varepsilon$, and a value $\tilde t$ for $t$, which is wrong by at most $\Lambda\varepsilon$, because $u_1$ is read modulo $1$ and $|t/\Lambda|\le\frac18$. Since $\Lambda+2\tau+\Lambda\varepsilon<\frac34\Gamma\le\log g$, there is an angle $\beta$ with $F_G(\beta)=-\Delta_1\Lambda-\tilde t$. By Step~1 there is an $n\le L$ such that waiting for $n$ rounds turns $\tilde\alpha$ into a direction that differs from $\beta$ by at most $\delta_0$. After the waiting and the excursion $\zeta$ has been multiplied by $GA(O)^n$, up to the relative errors in \eqref{ksteps}. So $\log|\zeta|$ has changed by $-\Delta_1\Lambda-\tilde t$, up to an error of at most $\frac12g^2(\delta_0+\varepsilon)+C\eta+C''\eta_J$ by \eqref{slope}, where $C''$ does not depend on $J$. The term with $\delta_0$ is at most $2a^2\delta_0\le\Gamma/10^7$. So $|t'|\le\tau$ if $\eta_J$ and $\eta$ are small.
+\end{proof}
+The size after the change does not depend on the errors made before, because the rule sees $t$ and corrects it. So the errors do not add up.
+
+\paragraph{Step 5. Testing the first counter.} Let $d$ be the largest value of $|\frac12B(v)|$ for unit vectors $v$. By (H4), $d>0$. Let it be attained at the direction $\alpha^*$.
+\begin{lemma}\label{ktest}
+Let $|t|\le\tau$. After $n\le L+1$ rounds of waiting, with a suitable $n$, the reading of $p$ shows whether $k_1=0$ or $k_1\ge1$. Then $|t|\le2\tau$.
+\end{lemma}
+\begin{proof}
+By \eqref{ksteps} the number $t$ changes by at most $C\eta\le\tau$ during these rounds. We choose $n$ such that before the last round the direction of $\zeta$ differs from $\alpha^*$ by at most $\delta_0+C\eta\le2\delta_0$. After the last round, which leads to a mark $P$, we compare $\ell\cdot(p-P)/\frac12B(e(\alpha^*))$ with $\rho^2/\lambda_1$. By \eqref{kpush} this number differs from $x=B(\zeta)/B(e(\alpha^*))$ by at most $C(\varepsilon+\eta\rho^2)$. For unit vectors, $|\frac12B(v)-\frac12B(v')|\le2d|v-v'|$. Since $\lambda_1=e^{16\tau}$,
+\begin{align*}
+ \text{for }k_1=0:&& x&\ge\rho^2e^{-4\tau}(1-4\delta_0)\ge\rho^2e^{-5\tau},\\
+ \text{for }k_1\ge1:&& |x|&\le\rho^2\lambda_1^{-2}e^{4\tau}=\rho^2e^{-28\tau}.
+\end{align*}
+The threshold is $\rho^2e^{-16\tau}$. The error is small compared with $\rho^2$ if $\eta$ and $\varepsilon/\rho^2$ are small.
+\end{proof}
+
+\paragraph{Step 6. The second counter.} Let $u_2=k_2+x$ with $|x|\le\frac18$. The rule reads $u_2$ modulo $1$, so it knows $x$ up to $\varepsilon$. Let $\tilde x$ be the value that it knows. In every round it asks for the change $s=(\Delta_2-\tilde x)\log\lambda_2$ of $\log R$. Here $\Delta_2\in\{-1,0,1\}$ is the wanted change of $k_2$; in most rounds $\Delta_2=0$. After the round $u_2$ differs from $k_2+\Delta_2$ by at most $\varepsilon+C(\varepsilon+\rho^2)/\log\lambda_2$. This is at most $\frac1{16}$ if $\rho^2$ and $\varepsilon$ are small compared with $\log\lambda_2$. So these errors do not add up, either.
+
+\paragraph{Step 7. The program.} With its internal state the rule can carry out the instructions of $\Mach$ as follows. A \emph{change} is what is described in Lemma~\ref{kchange}, with a number $\Delta_1$, and with a number $\Delta_2$ for its first round; numbers that are not mentioned are zero.
+\begin{itemize}[nosep]
+\item Add $1$ to counter $1$: a change with $\Delta_1=1$. Add $1$ to counter $2$: a change with $\Delta_2=1$.
+\item If counter $2$ is zero go to $i'$, otherwise subtract $1$ and go to $i''$: the bit in the reading shows whether $k_2=0$, because then $u_2\le\frac18$, and otherwise $u_2\ge\frac78$. In the first case the rule makes a change with $\Delta_1=\Delta_2=0$, in the second case a change with $\Delta_2=-1$.
+\item If counter $1$ is zero go to $i'$, otherwise subtract $1$ and go to $i''$: a change with $\Delta_1=0$, after which $|t|\le\tau$, then the test of Lemma~\ref{ktest}, and for $k_1\ge1$ a change with $\Delta_1=-1$.
+\item Halt: changes with $\Delta_1=1$ again and again.
+\end{itemize}
+At every line $|t|\le2\tau$ and $|x|\le\frac18$, so $u_1$ and $u_2$ differ by at most $\frac18$ from the counter values. The internal state consists of the line, the position in the instruction, the number of rounds that are still to be waited or the position in the excursion, and the result of the test. These are finitely many possibilities. An instruction takes at most $3(L+2J)+1$ rounds.
+
+But the rule does not need the internal state. By Step~3 the reading of $p$ differs from a mark by at most $C(\varepsilon+\rho^2)$. This is less than $d_0/6$ if $\rho$ and $\varepsilon$ are small. So the reading shows the mark, and the mark shows the internal state. The memory is in the position of the bodies. If the reading of $p$ is not close to any mark, the rule does nothing. The constants are chosen in this order: $\Lambda$, $\tau$, $L$, then $J$, then $c$ and $\lambda_2$, then the marks, which determine $d_0$, then $\rho$, and last $\varepsilon$.
+
+\paragraph{Step 8. The sets $N_i$ and the strength of the kicks.} Let $\sigma(i)$ be the internal state at the beginning of the line $i$. The set $N_i$ consists of all $p$ that differ by less than $d_0/6$ from $O^{\sigma(i)}$. These sets are open and disjoint. In every round $|\tilde p-p_0|$ and $|P-f_0(p_0)|$ are at most $\eta_J+c+d_0$, and $|s|\le2\log\lambda_2$. By \eqref{steer} the kicks are not stronger than $\kappa$ if $\eta_J$, $c$ and $\lambda_2-1$ are small. (We have $d_0\le2c$.)
+
+For masses near $(1,1,1)$ we use the map from one passage of $\Sigma$ in which bodies $1$ and $2$ are close to the next such passage (Theorem~\ref{cap}), and we kick only in the last one of the rounds of which it consists. For equal masses (H6) holds for it, too, because these kicks come last. (H6) concerns $O$ and finitely many of the points $h_j$, since the others are close to $O$. So it is an open condition. This proves Theorem~\ref{kick}. \hfill$\square$
+
+\paragraph{What is checked by machine.} Lean has checked the derivation of Theorem~\ref{kick} from (H1)--(H6), without its last sentence. There a round with kicks is any map of the form \eqref{kform} that is three times continuously differentiable, equals $\Phi$ if there are no kicks, and respects the reflection symmetry. That our kicks lead to such a map is shown in Step~0 and is not a part of the check. In Lean the readings are real numbers and the rule is a function of them. If the readings have finitely many digits, this function is a table. Lean has also checked the statement without errors: the motion with kicks from an explicit initial state comes to a fixed open set if and only if the machine halts, and for some machine no algorithm decides whether it does. An example shows that the hypotheses do not contradict each other. The second proof checker \cite{bailey-nanoda} has confirmed the proof, too. Before that, Lean checked the theorem for kicks of another kind, which act at the beginning of a round and change $p$ and $R$ directly. For these kicks (H6) is not needed.
+
+\subsection{Why the size has to change}
+
+During a computation the system becomes larger and larger if $k_2$ does. (With $\lambda_2<1$ it becomes smaller and smaller, and speeds and energies grow without limit.) This cannot be avoided, because the asymmetry can store only one number.
+\begin{proposition}\label{one}
+Let three bodies close to a line be kicked as above, but in such a way that the size $R$ is the same at the beginning of all rounds, and let the rule also have a finite memory. Let the initial states for all numbers $k_1$ have the same $p$, the same direction of $\zeta$ and the same internal state. Suppose that for some $\varepsilon>0$ errors $\le\varepsilon$ never change whether ``halt'' is reached. Then an algorithm decides from $k_1$ whether it is.
+\end{proposition}
+\begin{proof}
+All positions $p$ lie in the bounded set $\Sigma$. (If a motion does not come back to $\Sigma$, there are no further rounds, and it does not reach ``halt''.) We choose the errors. For small $\zeta$ a round with kicks $\delta$ leads from $(p,\zeta)$ to $\bigl(f(p,0;\delta),A(p,0;\delta)\zeta\bigr)$, up to small errors. We take a finite set $E$ of positions, a whole number $M$ and a finite set $D$ of directions, all so large that the following holds for all $p\in E$, $v\in D$ and all kicks $\delta$ in the table of the rule: $f(p,0;\delta)$ is close to a point of $E$ or not in $\Sigma$, and $A(p,0;\delta)v$ is close to a vector $\lambda_1^{-m/M}v'$ with a whole number $m$ and $v'\in D$. Then there is a number $n_0$ such that the following motion has errors $\le\varepsilon$. In the first phase $p$ is always in $E$, and $\zeta$ always has the form $\rho\,\lambda_1^{-n/M}v$ with a whole number $n\ge n_0$ and $v\in D$. The first phase ends when $n<n_0$. After that there are no errors at all.
+
+In the first phase a round depends only on $n$ modulo $M$ and on the triple $x$ of the internal state, $p$ and $v$. The reason is that the readings show $u_1=n/M$ only modulo $1$. The pair of $x$ and $n$ modulo $M$ has finitely many values, so it becomes periodic. Let $N$ be the change of $n$ in one period.
+
+If $N\ge0$, then $n$ is bounded from below by its initial value $Mk_1$ minus a constant. So for all large $k_1$ the first phase never ends, and the internal states are the same for all these $k_1$. If $N<0$, we compare the runs for $k_1$ and for $k_1+|N|$, where $k_1$ is large. The second one starts with a value of $n$ that is larger by $M|N|$. After $M$ additional periods it is in exactly the same state as the first one. So one of them halts if and only if the other one does. What happens after the first phase does not matter for this. In both cases the answer is a periodic function of $k_1$ from some number on. An algorithm can compute such a function.
+\end{proof}
+Lean has checked this proposition for the kicks that act directly on $p$. Two bodies are not enough for this kind of machine. Kicks along the line between them do not change their angular momentum. So only the size of the system can be changed, and this is again a machine with one counter.
+
+\subsection{Simulation}\label{simulation}
+
+\paragraph{Set-up.} The constants in the proof are generous. We now use practical numbers. We take three equal masses and integrate the full equations of motion in the plane (Section~\ref{three}) forward in time, round by round, in double precision, with the kicks of the momenta. The random errors are described by two numbers. The number $\varepsilon$ is for $b$, $q$, $\log R$ and the four numbers of the kicks. In every round and in every reading they get random errors that are uniformly distributed between $-\varepsilon$ and $\varepsilon$. The number $\varepsilon'$ is for the asymmetry. After each round both components of $\zeta$ change by random amounts of up to $\varepsilon'|\zeta|$, and the readings of its direction (in radians) and of $\log|\zeta|$ are wrong by up to $\varepsilon'$. A second machine, which uses whole numbers, runs along for checking only. We speak of a mistake if the bodies come to a wrong line, or if a stored number is wrong by more than $\frac12$.
+
+\paragraph{The rule.} The units are $\lambda_1=2$ and $\lambda_2=1.02$. So for every unit of $k_2$ the whole system becomes two percent larger, in two steps of one percent. An excursion has seven rounds. It changes $|\zeta|$ by a factor of at most $3.14$. The rule has no memory, as in Step~7 of the proof. There are three differences to the proof, and all of them save time. The rule looks ahead over up to three excursions and takes the best plan that it finds; it makes a new plan in every round. An excursion may leave a deviation of up to $0.26$ units. The marks show the line, what is being done there, and how many units still have to be added to the first counter. And the test uses every direction of $\zeta$ in which the push can be seen well enough in a single round; for this the rule knows $\varepsilon$. The program of the example has $25$ lines, and the rule has $702$ marks. Each mark is the middle of a small cell. The cells are disjoint, and they are a little larger than what the errors and the push of the asymmetry can do. So the position always shows the mark. From the reading the rule finds the next mark and the wanted change of $\log R$, and it uses the smallest kicks (least squares) that lead there. They come from a table with one entry for each pair of marks that can follow each other, and they are corrected for the small difference between the reading and the mark. The size of the asymmetry for $k_1=0$ is $\rho=(150\,\varepsilon_0)^{1/2}$, where $\varepsilon_0$ is the error $\varepsilon$ for which the rule is made.
+
+\begin{figure*}[t]
+\begin{tikzpicture}[paper]
+\useasboundingbox (0,0) rectangle (17.8,9.9);
+\node[anchor=north west] at (0,9.85) {(a)};
+\node[anchor=north west] at (0,5.2) {(b)};
+\node[anchor=north west] at (0,2.9) {(c)};
+\foreach \y/\h in {5.5/4.35,3.2/2,0.95/1.95} \fill[black!9] (4.22293,\y) rectangle +(9.42122,\h); % the excursion
+% (a) positions of the bodies on the line: (time, position), smooth curves from collision to collision
+\begin{scope}[shift={(1.6,7.40312)},x=0.10864cm,y=0.54375cm]
+  \foreach \T in {12.07,24.14,36.21,48.34,60.02,74.98,86.67,98.8,110.87,122.94,135.1,147.45}
+    \draw[black!45,line width=0.5pt,densely dashed] (\T,-3.5) -- (\T,3.45);
+  \begin{scope}[line width=0.8pt]
+    \draw[first]
+      (0,-1.529)..controls (0,-1.717) and (0.32,-2.021)..(0.73,-2.187)..controls (0.91,-2.258) and (1.24,-2.362)..(1.7,-2.36)
+      ..controls (3.21,-2.355) and (4.03,-1.307)..(4.03,-1.058)..controls (4.03,-1.117) and (4.08,-1.19)..(4.14,-1.247)
+      ..controls (4.21,-1.318) and (4.4,-1.485)..(4.83,-1.505)..controls (5.63,-1.545) and (6.23,-1.051)..(6.28,-1.001)
+      ..controls (6.38,-0.909) and (6.48,-0.788)..(6.48,-0.693)..controls (6.48,-0.809) and (6.58,-0.954)..(6.67,-1.068)
+      ..controls (7.07,-1.575) and (8.21,-2.423)..(9.96,-2.827)..controls (11.37,-3.152) and (12.97,-3.127)..(14.31,-2.797)
+      ..controls (15.13,-2.594) and (15.74,-2.315)..(16.19,-2.067)..controls (16.81,-1.725) and (17.27,-1.358)..(17.52,-0.998)
+      ..controls (17.59,-0.904) and (17.67,-0.789)..(17.67,-0.693)..controls (17.67,-0.757) and (17.72,-0.834)..(17.77,-0.897)
+      ..controls (17.81,-0.949) and (17.86,-1.002)..(17.92,-1.054)..controls (18.04,-1.152) and (18.48,-1.461)..(19.14,-1.505)
+      ..controls (19.34,-1.518) and (19.53,-1.486)..(19.63,-1.456)..controls (19.95,-1.366) and (20.11,-1.169)..(20.11,-1.058)
+      ..controls (20.11,-1.311) and (20.93,-2.34)..(22.42,-2.36)..controls (22.88,-2.366) and (23.2,-2.266)..(23.39,-2.196)
+      ..controls (23.82,-2.03) and (24.14,-1.719)..(24.14,-1.529)..controls (24.14,-1.717) and (24.46,-2.021)..(24.88,-2.187)
+      ..controls (25.06,-2.258) and (25.38,-2.362)..(25.84,-2.36)..controls (27.35,-2.355) and (28.18,-1.307)..(28.18,-1.058)
+      ..controls (28.18,-1.117) and (28.22,-1.19)..(28.28,-1.247)..controls (28.35,-1.318) and (28.55,-1.485)..(28.97,-1.505)
+      ..controls (29.77,-1.545) and (30.37,-1.051)..(30.43,-1.001)..controls (30.52,-0.909) and (30.62,-0.788)..(30.62,-0.694)
+      ..controls (30.62,-0.809) and (30.73,-0.955)..(30.82,-1.068)..controls (31.21,-1.576) and (32.35,-2.425)..(34.11,-2.83)
+      ..controls (35.51,-3.153) and (37.11,-3.133)..(38.45,-2.805)..controls (39.29,-2.601) and (39.9,-2.321)..(40.36,-2.07)
+      ..controls (40.97,-1.73) and (41.43,-1.365)..(41.68,-1.007)..controls (41.75,-0.912) and (41.83,-0.794)..(41.83,-0.698)
+      ..controls (41.83,-0.758) and (41.88,-0.83)..(41.92,-0.89)..controls (41.96,-0.942) and (42.01,-0.995)..(42.07,-1.047)
+      ..controls (42.18,-1.139) and (42.62,-1.442)..(43.23,-1.493)..controls (43.41,-1.509) and (43.57,-1.497)..(43.7,-1.468)
+      ..controls (44.08,-1.386) and (44.26,-1.162)..(44.26,-1.051)..controls (44.26,-1.312) and (45.07,-2.318)..(46.54,-2.36)
+      ..controls (46.95,-2.372) and (47.26,-2.3)..(47.45,-2.238)..controls (47.98,-2.069) and (48.34,-1.718)..(48.34,-1.517)
+      ..controls (48.34,-1.708) and (48.68,-2.025)..(49.13,-2.19)..controls (49.31,-2.258) and (49.64,-2.35)..(50.08,-2.341)
+      ..controls (51.6,-2.31) and (52.44,-1.249)..(52.44,-0.984)..controls (52.44,-1.083) and (52.57,-1.241)..(52.8,-1.327)
+      ..controls (52.89,-1.362) and (53.06,-1.409)..(53.28,-1.402)..controls (53.95,-1.382) and (54.38,-1.032)..(54.46,-0.958)
+      ..controls (54.51,-0.908) and (54.55,-0.857)..(54.58,-0.805)..controls (54.59,-0.784) and (54.6,-0.762)..(54.61,-0.741)
+      ..controls (54.61,-0.723) and (54.62,-0.705)..(54.62,-0.687)..controls (54.62,-0.809) and (54.74,-0.962)..(54.83,-1.082)
+      ..controls (55.27,-1.648) and (56.97,-3.004)..(60.04,-3.218)..controls (60.91,-3.278) and (61.68,-3.241)..(62.41,-3.133)
+      ..controls (63.84,-2.923) and (64.88,-2.474)..(65.44,-2.165)..controls (66.18,-1.755) and (66.66,-1.302)..(66.93,-0.87)
+      ..controls (67.01,-0.756) and (67.1,-0.616)..(67.1,-0.501)..controls (67.1,-0.56) and (67.16,-0.652)..(67.27,-0.706)
+      ..controls (67.48,-0.806) and (67.72,-0.734)..(67.81,-0.663)..controls (67.87,-0.615) and (67.91,-0.551)..(67.91,-0.501)
+      ..controls (67.91,-0.612) and (68,-0.746)..(68.06,-0.857)..controls (68.29,-1.214) and (68.65,-1.578)..(69.17,-1.922)
+      ..controls (69.78,-2.327) and (71.96,-3.508)..(75.23,-3.198)..controls (77.03,-3.028) and (78.2,-2.496)..(78.86,-2.127)
+      ..controls (79.51,-1.766) and (79.98,-1.379)..(80.25,-1)..controls (80.31,-0.904) and (80.39,-0.786)..(80.39,-0.689)
+      ..controls (80.39,-0.743) and (80.43,-0.807)..(80.47,-0.86)..controls (80.51,-0.909) and (80.55,-0.958)..(80.61,-1.006)
+      ..controls (80.71,-1.09) and (81.07,-1.345)..(81.61,-1.394)..controls (81.75,-1.408) and (81.89,-1.403)..(82.01,-1.382)
+      ..controls (82.41,-1.313) and (82.57,-1.086)..(82.57,-0.983)..controls (82.57,-1.26) and (83.39,-2.261)..(84.83,-2.337)
+      ..controls (85.27,-2.36) and (85.6,-2.285)..(85.8,-2.219)..controls (86.31,-2.054) and (86.67,-1.713)..(86.67,-1.517)
+      ..controls (86.67,-1.705) and (86.99,-2.007)..(87.39,-2.174)..controls (87.57,-2.251) and (87.93,-2.368)..(88.43,-2.361)
+      ..controls (89.93,-2.341) and (90.75,-1.307)..(90.75,-1.051)..controls (90.75,-1.115) and (90.81,-1.193)..(90.87,-1.255)
+      ..controls (90.94,-1.324) and (91.14,-1.476)..(91.54,-1.499)..controls (92.34,-1.544) and (92.94,-1.053)..(92.99,-1.006)
+      ..controls (93.09,-0.914) and (93.18,-0.792)..(93.18,-0.697)..controls (93.18,-0.814) and (93.29,-0.962)..(93.38,-1.076)
+      ..controls (93.78,-1.582) and (94.91,-2.422)..(96.65,-2.827)..controls (98.08,-3.157) and (99.69,-3.132)..(101.04,-2.798)
+      ..controls (101.87,-2.593) and (102.48,-2.313)..(102.93,-2.062)..controls (103.54,-1.722) and (104,-1.357)..(104.25,-1)
+      ..controls (104.31,-0.905) and (104.39,-0.789)..(104.39,-0.694)..controls (104.39,-0.758) and (104.44,-0.834)..(104.49,-0.897)
+      ..controls (104.53,-0.95) and (104.59,-1.002)..(104.65,-1.054)..controls (104.77,-1.152) and (105.2,-1.459)..(105.87,-1.503)
+      ..controls (106.07,-1.516) and (106.25,-1.484)..(106.36,-1.453)..controls (106.67,-1.363) and (106.83,-1.167)..(106.83,-1.056)
+      ..controls (106.83,-1.311) and (107.65,-2.336)..(109.13,-2.359)..controls (109.59,-2.367) and (109.92,-2.268)..(110.1,-2.198)
+      ..controls (110.54,-2.032) and (110.87,-1.719)..(110.87,-1.529)..controls (110.87,-1.717) and (111.19,-2.021)..(111.6,-2.187)
+      ..controls (111.78,-2.258) and (112.11,-2.362)..(112.56,-2.36)..controls (114.07,-2.356) and (114.9,-1.308)..(114.9,-1.058)
+      ..controls (114.9,-1.118) and (114.95,-1.19)..(115,-1.248)..controls (115.07,-1.319) and (115.27,-1.485)..(115.69,-1.506)
+      ..controls (116.5,-1.545) and (117.1,-1.051)..(117.15,-1.001)..controls (117.25,-0.909) and (117.35,-0.788)..(117.35,-0.694)
+      ..controls (117.35,-0.809) and (117.45,-0.955)..(117.54,-1.068)..controls (117.94,-1.575) and (119.07,-2.423)..(120.83,-2.827)
+      ..controls (122.24,-3.152) and (123.84,-3.127)..(125.18,-2.797)..controls (126,-2.594) and (126.61,-2.315)..(127.06,-2.067)
+      ..controls (127.68,-1.725) and (128.14,-1.359)..(128.39,-0.999)..controls (128.46,-0.905) and (128.53,-0.79)..(128.53,-0.695)
+      ..controls (128.53,-0.76) and (128.58,-0.836)..(128.63,-0.899)..controls (128.68,-0.953) and (128.73,-1.006)..(128.79,-1.058)
+      ..controls (128.92,-1.162) and (129.32,-1.435)..(129.89,-1.507)..controls (130.05,-1.527) and (130.21,-1.529)..(130.37,-1.504)
+      ..controls (130.82,-1.432) and (131.01,-1.18)..(131.01,-1.068)..controls (131.01,-1.325) and (131.84,-2.363)..(133.35,-2.383)
+      ..controls (133.81,-2.39) and (134.15,-2.289)..(134.33,-2.218)..controls (134.77,-2.051) and (135.1,-1.736)..(135.1,-1.544)
+      ..controls (135.1,-1.734) and (135.43,-2.041)..(135.85,-2.208)..controls (136.03,-2.281) and (136.36,-2.385)..(136.83,-2.384)
+      ..controls (138.36,-2.378) and (139.2,-1.321)..(139.2,-1.068)..controls (139.2,-1.176) and (139.35,-1.351)..(139.6,-1.444)
+      ..controls (139.7,-1.48) and (139.9,-1.532)..(140.14,-1.521)..controls (140.92,-1.486) and (141.39,-1.105)..(141.49,-1.004)
+      ..controls (141.51,-0.99) and (141.52,-0.977)..(141.53,-0.964)..controls (141.59,-0.902) and (141.64,-0.839)..(141.66,-0.776)
+      ..controls (141.67,-0.753) and (141.68,-0.728)..(141.68,-0.705)..controls (141.68,-1.223) and (143.79,-3.119)..(147.45,-3.119);
+    \draw[third]
+      (0,3.058)..controls (3.55,3.058) and (5.6,1.199)..(5.6,0.693)..controls (5.6,0.758) and (5.65,0.834)..(5.7,0.897)
+      ..controls (5.74,0.95) and (5.79,1.002)..(5.85,1.054)..controls (5.97,1.152) and (6.41,1.461)..(7.07,1.505)
+      ..controls (7.27,1.518) and (7.46,1.486)..(7.56,1.455)..controls (7.88,1.365) and (8.04,1.168)..(8.04,1.058)
+      ..controls (8.04,1.311) and (8.86,2.34)..(10.35,2.36)..controls (10.8,2.366) and (11.13,2.267)..(11.31,2.197)
+      ..controls (11.74,2.03) and (12.07,1.719)..(12.07,1.529)..controls (12.07,1.717) and (12.39,2.021)..(12.81,2.187)
+      ..controls (12.98,2.258) and (13.31,2.362)..(13.77,2.36)..controls (15.28,2.355) and (16.1,1.307)..(16.1,1.057)
+      ..controls (16.1,1.117) and (16.15,1.189)..(16.21,1.247)..controls (16.28,1.318) and (16.48,1.484)..(16.9,1.505)
+      ..controls (17.7,1.544) and (18.3,1.051)..(18.35,1.001)..controls (18.45,0.909) and (18.55,0.788)..(18.55,0.693)
+      ..controls (18.55,0.809) and (18.66,0.954)..(18.74,1.068)..controls (19.14,1.573) and (20.25,2.4)..(21.96,2.809)
+      ..controls (23.32,3.138) and (24.92,3.143)..(26.3,2.816)..controls (27.17,2.611) and (27.8,2.322)..(28.27,2.067)
+      ..controls (28.88,1.726) and (29.34,1.359)..(29.59,0.999)..controls (29.66,0.905) and (29.74,0.789)..(29.74,0.693)
+      ..controls (29.74,0.758) and (29.79,0.834)..(29.84,0.897)..controls (29.88,0.95) and (29.93,1.002)..(29.99,1.054)
+      ..controls (30.11,1.153) and (30.55,1.461)..(31.21,1.506)..controls (31.42,1.519) and (31.6,1.487)..(31.71,1.457)
+      ..controls (32.02,1.367) and (32.19,1.169)..(32.19,1.059)..controls (32.19,1.32) and (32.98,2.304)..(34.42,2.358)
+      ..controls (34.82,2.373) and (35.13,2.303)..(35.33,2.241)..controls (35.85,2.076) and (36.21,1.729)..(36.21,1.531)
+      ..controls (36.21,1.719) and (36.53,2.024)..(36.95,2.19)..controls (37.13,2.261) and (37.45,2.365)..(37.91,2.363)
+      ..controls (39.42,2.356) and (40.23,1.317)..(40.23,1.068)..controls (40.23,1.129) and (40.28,1.202)..(40.34,1.261)
+      ..controls (40.41,1.333) and (40.61,1.493)..(41.02,1.519)..controls (41.61,1.556) and (42.14,1.27)..(42.26,1.199)
+      ..controls (42.37,1.13) and (42.46,1.06)..(42.53,0.989)..controls (42.63,0.9) and (42.72,0.785)..(42.72,0.693)
+      ..controls (42.72,0.792) and (42.8,0.912)..(42.87,1.009)..controls (43.13,1.372) and (43.6,1.744)..(44.24,2.089)
+      ..controls (44.69,2.331) and (45.31,2.611)..(46.16,2.806)..controls (47.57,3.133) and (49.16,3.097)..(50.47,2.77)
+      ..controls (52.09,2.364) and (53.18,1.552)..(53.58,1.045)..controls (53.67,0.929) and (53.79,0.778)..(53.79,0.66)
+      ..controls (53.79,0.727) and (53.84,0.808)..(53.89,0.874)..controls (53.94,0.931) and (53.99,0.987)..(54.06,1.043)
+      ..controls (54.17,1.14) and (54.66,1.491)..(55.29,1.544)..controls (55.48,1.56) and (55.63,1.55)..(55.77,1.52)
+      ..controls (56.15,1.438) and (56.32,1.217)..(56.32,1.107)..controls (56.32,1.367) and (57.05,2.25)..(58.32,2.346)
+      ..controls (58.63,2.369) and (58.88,2.337)..(59.08,2.291)..controls (59.67,2.151) and (60.02,1.792)..(60.02,1.608)
+      ..controls (60.02,1.781) and (60.28,2.043)..(60.58,2.203)..controls (60.74,2.289) and (61.08,2.442)..(61.58,2.468)
+      ..controls (61.84,2.482) and (62.07,2.456)..(62.25,2.42)..controls (63.13,2.248) and (63.68,1.68)..(63.68,1.432)
+      ..controls (63.68,1.557) and (63.85,1.742)..(64.08,1.857)..controls (64.56,2.1) and (65.21,2.066)..(65.78,1.864)
+      ..controls (66.09,1.756) and (66.32,1.623)..(66.5,1.503)..controls (66.91,1.233) and (67.5,0.654)..(67.5,0.378)
+      ..controls (67.5,0.659) and (68.12,1.252)..(68.54,1.524)..controls (68.72,1.639) and (68.95,1.771)..(69.26,1.875)
+      ..controls (69.89,2.089) and (70.52,2.075)..(70.96,1.839)..controls (71.16,1.728) and (71.32,1.553)..(71.32,1.432)
+      ..controls (71.32,1.679) and (71.88,2.257)..(72.77,2.424)..controls (72.96,2.459) and (73.19,2.483)..(73.45,2.467)
+      ..controls (73.94,2.436) and (74.28,2.281)..(74.44,2.193)..controls (74.73,2.036) and (74.98,1.779)..(74.98,1.609)
+      ..controls (74.98,1.781) and (75.27,2.062)..(75.66,2.212)..controls (75.83,2.276) and (76.13,2.365)..(76.55,2.355)
+      ..controls (77.92,2.321) and (78.68,1.353)..(78.68,1.112)..controls (78.68,1.262) and (79.13,1.772)..(80.15,1.462)
+      ..controls (80.79,1.27) and (81.23,0.871)..(81.23,0.66)..controls (81.23,0.776) and (81.34,0.923)..(81.43,1.037)
+      ..controls (81.82,1.544) and (82.91,2.356)..(84.53,2.765)..controls (85.81,3.089) and (87.39,3.137)..(88.81,2.816)
+      ..controls (89.68,2.622) and (90.32,2.337)..(90.77,2.092)..controls (91.42,1.743) and (91.89,1.365)..(92.15,0.996)
+      ..controls (92.22,0.903) and (92.3,0.788)..(92.3,0.694)..controls (92.3,0.758) and (92.35,0.834)..(92.4,0.898)
+      ..controls (92.44,0.951) and (92.49,1.004)..(92.55,1.056)..controls (92.68,1.158) and (93.12,1.47)..(93.79,1.518)
+      ..controls (93.99,1.533) and (94.18,1.502)..(94.29,1.471)..controls (94.61,1.38) and (94.78,1.18)..(94.78,1.068)
+      ..controls (94.78,1.324) and (95.58,2.326)..(97.04,2.362)..controls (97.5,2.373) and (97.83,2.278)..(98.02,2.209)
+      ..controls (98.47,2.042) and (98.8,1.723)..(98.8,1.531)..controls (98.8,1.718) and (99.12,2.023)..(99.54,2.189)
+      ..controls (99.72,2.26) and (100.04,2.363)..(100.5,2.36)..controls (102,2.351) and (102.83,1.309)..(102.83,1.059)
+      ..controls (102.83,1.119) and (102.87,1.191)..(102.93,1.249)..controls (103,1.32) and (103.2,1.487)..(103.62,1.507)
+      ..controls (104.43,1.546) and (105.03,1.051)..(105.08,1.001)..controls (105.18,0.908) and (105.27,0.788)..(105.27,0.693)
+      ..controls (105.27,0.808) and (105.38,0.953)..(105.47,1.067)..controls (105.87,1.574) and (107,2.42)..(108.75,2.824)
+      ..controls (110.16,3.151) and (111.76,3.129)..(113.1,2.798)..controls (113.93,2.595) and (114.54,2.316)..(114.99,2.068)
+      ..controls (115.61,1.726) and (116.07,1.359)..(116.32,0.999)..controls (116.38,0.905) and (116.46,0.789)..(116.46,0.694)
+      ..controls (116.46,0.758) and (116.51,0.834)..(116.56,0.897)..controls (116.61,0.95) and (116.66,1.002)..(116.72,1.054)
+      ..controls (116.84,1.153) and (117.27,1.461)..(117.94,1.505)..controls (118.14,1.518) and (118.32,1.486)..(118.43,1.456)
+      ..controls (118.75,1.365) and (118.91,1.168)..(118.91,1.058)..controls (118.91,1.311) and (119.73,2.34)..(121.22,2.36)
+      ..controls (121.67,2.366) and (122,2.267)..(122.18,2.196)..controls (122.61,2.03) and (122.94,1.719)..(122.94,1.529)
+      ..controls (122.94,1.717) and (123.26,2.021)..(123.67,2.187)..controls (123.85,2.258) and (124.18,2.362)..(124.64,2.36)
+      ..controls (126.15,2.355) and (126.97,1.307)..(126.97,1.057)..controls (126.97,1.169) and (127.14,1.379)..(127.49,1.466)
+      ..controls (127.61,1.495) and (127.77,1.515)..(127.96,1.504)..controls (128.62,1.463) and (129.07,1.138)..(129.18,1.047)
+      ..controls (129.2,1.034) and (129.21,1.02)..(129.22,1.007)..controls (129.24,0.994) and (129.25,0.981)..(129.26,0.967)
+      ..controls (129.32,0.905) and (129.37,0.841)..(129.4,0.778)..controls (129.41,0.752) and (129.42,0.724)..(129.42,0.698)
+      ..controls (129.42,0.815) and (129.53,0.962)..(129.62,1.077)..controls (130.02,1.59) and (131.18,2.447)..(132.96,2.855)
+      ..controls (134.39,3.183) and (136.01,3.158)..(137.37,2.825)..controls (138.21,2.62) and (138.83,2.338)..(139.29,2.087)
+      ..controls (139.91,1.742) and (140.38,1.372)..(140.63,1.009)..controls (140.7,0.915) and (140.78,0.798)..(140.78,0.702)
+      ..controls (140.78,0.767) and (140.83,0.844)..(140.88,0.908)..controls (140.92,0.962) and (140.98,1.015)..(141.04,1.068)
+      ..controls (141.17,1.174) and (141.58,1.45)..(142.16,1.522)..controls (142.32,1.542) and (142.48,1.544)..(142.64,1.518)
+      ..controls (143.1,1.446) and (143.29,1.192)..(143.29,1.079)..controls (143.29,1.388) and (144.03,2.14)..(145.11,2.35)
+      ..controls (145.33,2.391) and (145.61,2.421)..(145.91,2.401)..controls (146.54,2.359) and (146.92,2.138)..(147.08,2.025)
+      ..controls (147.27,1.894) and (147.45,1.699)..(147.45,1.561);
+    \draw
+      (0,-1.529)..controls (0,-1.327) and (0.34,-1.029)..(0.73,-0.845)..controls (0.93,-0.752) and (1.19,-0.656)..(1.54,-0.582)
+      ..controls (2.3,-0.42) and (3.1,-0.456)..(3.58,-0.648)..controls (3.85,-0.758) and (4.03,-0.934)..(4.03,-1.058)
+      ..controls (4.03,-0.972) and (4.1,-0.871)..(4.15,-0.787)..controls (4.35,-0.494) and (4.69,-0.219)..(5.04,0.066)
+      ..controls (5.27,0.249) and (5.6,0.504)..(5.6,0.693)..controls (5.6,0.58) and (5.7,0.441)..(5.78,0.329)
+      ..controls (5.95,0.09) and (6.17,-0.147)..(6.33,-0.385)..controls (6.4,-0.481) and (6.48,-0.597)..(6.48,-0.693)
+      ..controls (6.48,-0.507) and (6.79,-0.256)..(7.02,-0.076)..controls (7.38,0.216) and (7.73,0.497)..(7.93,0.796)
+      ..controls (7.98,0.878) and (8.04,0.975)..(8.04,1.058)..controls (8.04,0.936) and (8.21,0.762)..(8.48,0.654)
+      ..controls (8.94,0.464) and (9.72,0.416)..(10.5,0.576)..controls (10.85,0.647) and (11.12,0.742)..(11.31,0.833)
+      ..controls (11.72,1.02) and (12.07,1.323)..(12.07,1.529)..controls (12.07,1.327) and (12.42,1.029)..(12.81,0.845)
+      ..controls (13,0.752) and (13.26,0.656)..(13.61,0.582)..controls (14.38,0.42) and (15.17,0.455)..(15.65,0.648)
+      ..controls (15.93,0.757) and (16.1,0.934)..(16.1,1.057)..controls (16.1,0.972) and (16.17,0.871)..(16.22,0.786)
+      ..controls (16.42,0.494) and (16.76,0.219)..(17.12,-0.066)..controls (17.34,-0.249) and (17.67,-0.504)..(17.67,-0.693)
+      ..controls (17.67,-0.58) and (17.77,-0.441)..(17.85,-0.329)..controls (18.02,-0.09) and (18.25,0.147)..(18.4,0.385)
+      ..controls (18.47,0.481) and (18.55,0.597)..(18.55,0.693)..controls (18.55,0.507) and (18.86,0.256)..(19.09,0.076)
+      ..controls (19.45,-0.216) and (19.8,-0.497)..(20,-0.796)..controls (20.05,-0.878) and (20.11,-0.976)..(20.11,-1.058)
+      ..controls (20.11,-0.936) and (20.29,-0.763)..(20.55,-0.654)..controls (21.01,-0.464) and (21.79,-0.416)..(22.58,-0.576)
+      ..controls (22.93,-0.648) and (23.19,-0.743)..(23.39,-0.834)..controls (23.79,-1.02) and (24.14,-1.324)..(24.14,-1.529)
+      ..controls (24.14,-1.327) and (24.49,-1.029)..(24.88,-0.845)..controls (25.07,-0.752) and (25.34,-0.656)..(25.68,-0.582)
+      ..controls (26.45,-0.42) and (27.25,-0.456)..(27.73,-0.648)..controls (28,-0.758) and (28.18,-0.934)..(28.18,-1.058)
+      ..controls (28.18,-0.973) and (28.24,-0.871)..(28.3,-0.787)..controls (28.49,-0.494) and (28.83,-0.219)..(29.19,0.066)
+      ..controls (29.42,0.249) and (29.74,0.505)..(29.74,0.693)..controls (29.74,0.58) and (29.84,0.441)..(29.92,0.329)
+      ..controls (30.09,0.09) and (30.32,-0.147)..(30.48,-0.385)..controls (30.54,-0.481) and (30.62,-0.597)..(30.62,-0.694)
+      ..controls (30.62,-0.507) and (30.94,-0.256)..(31.16,-0.076)..controls (31.52,0.216) and (31.88,0.497)..(32.07,0.796)
+      ..controls (32.13,0.878) and (32.19,0.976)..(32.19,1.059)..controls (32.19,0.937) and (32.36,0.763)..(32.62,0.655)
+      ..controls (33.09,0.463) and (33.88,0.418)..(34.65,0.58)..controls (35,0.652) and (35.27,0.748)..(35.46,0.84)
+      ..controls (35.86,1.025) and (36.21,1.327)..(36.21,1.531)..controls (36.21,1.32) and (36.58,1.007)..(37.01,0.817)
+      ..controls (37.21,0.729) and (37.48,0.637)..(37.83,0.57)..controls (38.62,0.42) and (39.37,0.483)..(39.8,0.663)
+      ..controls (40.06,0.772) and (40.23,0.946)..(40.23,1.068)..controls (40.23,0.982) and (40.3,0.878)..(40.36,0.792)
+      ..controls (40.56,0.498) and (40.91,0.221)..(41.27,-0.066)..controls (41.5,-0.25) and (41.83,-0.507)..(41.83,-0.698)
+      ..controls (41.83,-0.583) and (41.93,-0.442)..(42.02,-0.329)..controls (42.19,-0.09) and (42.41,0.147)..(42.57,0.386)
+      ..controls (42.64,0.481) and (42.72,0.597)..(42.72,0.693)..controls (42.72,0.506) and (43.03,0.254)..(43.25,0.073)
+      ..controls (43.6,-0.208) and (43.94,-0.48)..(44.13,-0.768)..controls (44.19,-0.855) and (44.26,-0.962)..(44.26,-1.051)
+      ..controls (44.26,-0.93) and (44.43,-0.758)..(44.69,-0.65)..controls (45.13,-0.466) and (45.89,-0.401)..(46.7,-0.552)
+      ..controls (47.05,-0.618) and (47.32,-0.708)..(47.52,-0.794)..controls (47.97,-0.986) and (48.34,-1.303)..(48.34,-1.517)
+      ..controls (48.34,-1.306) and (48.71,-0.995)..(49.13,-0.804)..controls (49.33,-0.712) and (49.59,-0.618)..(49.93,-0.545)
+      ..controls (50.67,-0.386) and (51.5,-0.395)..(52.01,-0.592)..controls (52.27,-0.696) and (52.44,-0.865)..(52.44,-0.984)
+      ..controls (52.44,-0.894) and (52.51,-0.786)..(52.57,-0.697)..controls (52.76,-0.417) and (53.07,-0.15)..(53.38,0.125)
+      ..controls (53.55,0.282) and (53.79,0.498)..(53.79,0.66)..controls (53.79,0.561) and (53.87,0.441)..(53.94,0.344)
+      ..controls (54.09,0.115) and (54.3,-0.112)..(54.46,-0.341)..controls (54.53,-0.448) and (54.62,-0.579)..(54.62,-0.687)
+      ..controls (54.62,-0.479) and (55.02,-0.2)..(55.29,0)..controls (55.67,0.279) and (56.01,0.549)..(56.2,0.837)
+      ..controls (56.25,0.921) and (56.32,1.022)..(56.32,1.107)..controls (56.32,0.986) and (56.49,0.808)..(56.77,0.701)
+      ..controls (57.25,0.514) and (57.98,0.514)..(58.63,0.674)..controls (58.94,0.752) and (59.18,0.85)..(59.36,0.944)
+      ..controls (59.7,1.124) and (60.02,1.412)..(60.02,1.608)..controls (60.02,1.379) and (60.51,0.93)..(61.41,0.779)
+      ..controls (61.62,0.742) and (61.89,0.72)..(62.17,0.731)..controls (62.69,0.753) and (63.04,0.878)..(63.22,0.967)
+      ..controls (63.48,1.094) and (63.68,1.294)..(63.68,1.432)..controls (63.68,1.351) and (63.74,1.252)..(63.8,1.172)
+      ..controls (64.05,0.844) and (64.54,0.507)..(65.39,0.219)..controls (66.14,-0.036) and (67.1,-0.182)..(67.1,-0.501)
+      ..controls (67.1,-0.431) and (67.14,-0.352)..(67.17,-0.282)..controls (67.24,-0.14) and (67.33,0.002)..(67.41,0.145)
+      ..controls (67.45,0.218) and (67.5,0.304)..(67.5,0.378)..controls (67.5,0.303) and (67.56,0.216)..(67.6,0.142)
+      ..controls (67.68,0.001) and (67.77,-0.14)..(67.84,-0.282)..controls (67.87,-0.351) and (67.91,-0.431)..(67.91,-0.501)
+      ..controls (67.91,-0.184) and (68.86,-0.038)..(69.61,0.214)..controls (70.46,0.501) and (70.95,0.836)..(71.19,1.164)
+      ..controls (71.26,1.246) and (71.32,1.348)..(71.32,1.432)..controls (71.32,1.298) and (71.51,1.108)..(71.75,0.985)
+      ..controls (71.92,0.894) and (72.26,0.764)..(72.77,0.734)..controls (73.05,0.719) and (73.31,0.736)..(73.53,0.77)
+      ..controls (74.48,0.914) and (74.98,1.38)..(74.98,1.609)..controls (74.98,1.412) and (75.31,1.12)..(75.66,0.937)
+      ..controls (75.84,0.845) and (76.07,0.748)..(76.39,0.672)..controls (77.06,0.511) and (77.78,0.524)..(78.25,0.711)
+      ..controls (78.51,0.817) and (78.68,0.992)..(78.68,1.112)..controls (78.68,1.027) and (78.74,0.927)..(78.8,0.843)
+      ..controls (78.99,0.556) and (79.33,0.285)..(79.71,0.006)..controls (79.99,-0.196) and (80.39,-0.478)..(80.39,-0.689)
+      ..controls (80.39,-0.576) and (80.49,-0.438)..(80.57,-0.327)..controls (80.72,-0.101) and (80.93,0.124)..(81.08,0.35)
+      ..controls (81.15,0.446) and (81.23,0.563)..(81.23,0.66)..controls (81.23,0.501) and (81.46,0.288)..(81.63,0.133)
+      ..controls (81.93,-0.145) and (82.26,-0.416)..(82.44,-0.699)..controls (82.5,-0.788) and (82.57,-0.894)..(82.57,-0.983)
+      ..controls (82.57,-0.866) and (82.74,-0.699)..(83,-0.595)..controls (83.49,-0.4) and (84.31,-0.383)..(85.06,-0.54)
+      ..controls (85.4,-0.612) and (85.67,-0.705)..(85.87,-0.796)..controls (86.29,-0.988) and (86.67,-1.303)..(86.67,-1.517)
+      ..controls (86.67,-1.308) and (87.03,-1)..(87.45,-0.811)..controls (87.65,-0.722) and (87.92,-0.63)..(88.27,-0.561)
+      ..controls (89.05,-0.406) and (89.84,-0.454)..(90.3,-0.641)..controls (90.57,-0.751) and (90.75,-0.928)..(90.75,-1.051)
+      ..controls (90.75,-0.967) and (90.81,-0.866)..(90.87,-0.783)..controls (91.07,-0.484) and (91.42,-0.203)..(91.78,0.088)
+      ..controls (91.99,0.264) and (92.3,0.511)..(92.3,0.694)..controls (92.3,0.597) and (92.38,0.48)..(92.44,0.385)
+      ..controls (92.6,0.145) and (92.83,-0.092)..(93,-0.331)..controls (93.08,-0.444) and (93.18,-0.584)..(93.18,-0.697)
+      ..controls (93.18,-0.504) and (93.52,-0.242)..(93.76,-0.055)..controls (94.12,0.232) and (94.47,0.508)..(94.66,0.802)
+      ..controls (94.72,0.885) and (94.78,0.984)..(94.78,1.068)..controls (94.78,0.944) and (94.96,0.768)..(95.23,0.658)
+      ..controls (95.67,0.477) and (96.42,0.422)..(97.2,0.573)..controls (97.55,0.642) and (97.82,0.735)..(98.02,0.824)
+      ..controls (98.44,1.013) and (98.8,1.322)..(98.8,1.531)..controls (98.8,1.32) and (99.17,1.006)..(99.6,0.816)
+      ..controls (99.8,0.727) and (100.07,0.635)..(100.42,0.567)..controls (101.19,0.419) and (101.94,0.473)..(102.38,0.652)
+      ..controls (102.65,0.761) and (102.83,0.937)..(102.83,1.059)..controls (102.83,0.974) and (102.89,0.872)..(102.95,0.787)
+      ..controls (103.14,0.495) and (103.49,0.219)..(103.84,-0.066)..controls (104.07,-0.249) and (104.39,-0.505)..(104.39,-0.694)
+      ..controls (104.39,-0.58) and (104.5,-0.441)..(104.58,-0.329)..controls (104.75,-0.09) and (104.97,0.146)..(105.13,0.385)
+      ..controls (105.2,0.48) and (105.27,0.597)..(105.27,0.693)..controls (105.27,0.507) and (105.59,0.255)..(105.81,0.075)
+      ..controls (106.17,-0.216) and (106.53,-0.496)..(106.72,-0.795)..controls (106.77,-0.877) and (106.83,-0.974)..(106.83,-1.056)
+      ..controls (106.83,-0.935) and (107.01,-0.762)..(107.27,-0.654)..controls (107.73,-0.464) and (108.51,-0.415)..(109.29,-0.574)
+      ..controls (109.64,-0.645) and (109.91,-0.74)..(110.1,-0.831)..controls (110.51,-1.018) and (110.87,-1.323)..(110.87,-1.529)
+      ..controls (110.87,-1.327) and (111.21,-1.029)..(111.6,-0.845)..controls (111.8,-0.752) and (112.06,-0.656)..(112.41,-0.582)
+      ..controls (113.17,-0.42) and (113.97,-0.456)..(114.45,-0.649)..controls (114.72,-0.758) and (114.9,-0.935)..(114.9,-1.058)
+      ..controls (114.9,-0.973) and (114.96,-0.871)..(115.02,-0.787)..controls (115.21,-0.495) and (115.56,-0.219)..(115.91,0.066)
+      ..controls (116.14,0.249) and (116.46,0.505)..(116.46,0.694)..controls (116.46,0.58) and (116.57,0.441)..(116.65,0.329)
+      ..controls (116.82,0.09) and (117.04,-0.147)..(117.2,-0.385)..controls (117.27,-0.481) and (117.35,-0.597)..(117.35,-0.694)
+      ..controls (117.35,-0.507) and (117.66,-0.256)..(117.88,-0.075)..controls (118.25,0.216) and (118.6,0.497)..(118.8,0.796)
+      ..controls (118.85,0.878) and (118.91,0.975)..(118.91,1.058)..controls (118.91,0.936) and (119.08,0.762)..(119.35,0.654)
+      ..controls (119.81,0.464) and (120.59,0.416)..(121.37,0.576)..controls (121.72,0.647) and (121.99,0.742)..(122.18,0.834)
+      ..controls (122.59,1.02) and (122.94,1.323)..(122.94,1.529)..controls (122.94,1.327) and (123.29,1.029)..(123.67,0.845)
+      ..controls (123.87,0.752) and (124.13,0.656)..(124.48,0.582)..controls (125.24,0.42) and (126.04,0.455)..(126.52,0.648)
+      ..controls (126.79,0.757) and (126.97,0.934)..(126.97,1.057)..controls (126.97,0.972) and (127.04,0.871)..(127.09,0.786)
+      ..controls (127.29,0.486) and (127.65,0.205)..(128.01,-0.088)..controls (128.23,-0.265) and (128.53,-0.512)..(128.53,-0.695)
+      ..controls (128.53,-0.599) and (128.61,-0.482)..(128.68,-0.386)..controls (128.84,-0.146) and (129.07,0.092)..(129.24,0.332)
+      ..controls (129.32,0.444) and (129.42,0.585)..(129.42,0.698)..controls (129.42,0.505) and (129.76,0.243)..(130,0.056)
+      ..controls (130.36,-0.231) and (130.7,-0.51)..(130.9,-0.804)..controls (130.95,-0.886) and (131.01,-0.985)..(131.01,-1.068)
+      ..controls (131.01,-0.946) and (131.19,-0.77)..(131.45,-0.661)..controls (131.92,-0.468) and (132.72,-0.42)..(133.51,-0.582)
+      ..controls (133.87,-0.654) and (134.13,-0.75)..(134.33,-0.842)..controls (134.74,-1.03) and (135.1,-1.337)..(135.1,-1.544)
+      ..controls (135.1,-1.331) and (135.48,-1.015)..(135.91,-0.823)..controls (136.12,-0.734) and (136.39,-0.64)..(136.75,-0.572)
+      ..controls (137.52,-0.422) and (138.28,-0.473)..(138.74,-0.654)..controls (139.01,-0.764) and (139.2,-0.943)..(139.2,-1.068)
+      ..controls (139.2,-0.982) and (139.26,-0.879)..(139.32,-0.794)..controls (139.52,-0.491) and (139.88,-0.207)..(140.25,0.089)
+      ..controls (140.47,0.267) and (140.78,0.517)..(140.78,0.702)..controls (140.78,0.605) and (140.86,0.487)..(140.93,0.39)
+      ..controls (141.09,0.148) and (141.32,-0.093)..(141.49,-0.335)..controls (141.58,-0.448) and (141.68,-0.59)..(141.68,-0.705)
+      ..controls (141.68,-0.51) and (142.02,-0.245)..(142.26,-0.056)..controls (142.63,0.233) and (142.98,0.515)..(143.18,0.812)
+      ..controls (143.23,0.895) and (143.29,0.995)..(143.29,1.079)..controls (143.29,0.955) and (143.47,0.778)..(143.74,0.667)
+      ..controls (144.22,0.472) and (145.03,0.425)..(145.83,0.587)..controls (146.19,0.66) and (146.46,0.757)..(146.67,0.85)
+      ..controls (147.08,1.039) and (147.45,1.35)..(147.45,1.558);
+  \end{scope}
+  \foreach \T in {4.96,7.11,17.03,19.18,29.11,31.25,41.18,43.34,53.24,55.29,66.12,67.68,79.72,81.78,91.67,93.83,103.76,105.91,115.83,117.98,127.9,
+    130.07,140.14,142.34}
+    \fill[black!85] (\T,-3.17) ++(0,1.9pt) -- +(-1.9pt,-3.2pt) -- +(1.9pt,-3.2pt) -- cycle; % kicks
+  \node[third,anchor=west] at (3.45,2.62) {\textbf{3}};
+  \node[anchor=south] at (2.4,-0.33) {\textbf{2}};
+  \node[first,anchor=west] at (3.3,-2.35) {\textbf{1}};
+  \foreach \T/\w in {12.07/wait,67.5/excursion,116.9/wait,135.2/{size $\times\,1.02$}} \node[anchor=base] at (\T,3.82) {\w};
+  \axes{0}{148.2}{-3.5}{4.5}{0/,20/,40/,60/,80/,100/,120/,140/}{-2/$-2$,0,2}
+\end{scope}
+\node[rotate=90,anchor=north] at (0.05,7.6) {position on the line};
+% (b) stored numbers at the beginning of every round
+\begin{scope}[shift={(1.6,3.34634)},x=0.10864cm,y=0.1626cm]
+  \foreach \u in {0,1,8,9,10} \draw[black!22,line width=0.5pt] (0,\u) -- (148.2,\u);
+  \axes{0}{148.2}{-0.9}{11.4}{0/,20/,40/,60/,80/,100/,120/,140/}{0,5,10}
+  \draw[first,line width=0.8pt] plot[mark=*,mark size=1.6pt] coordinates {
+    (0,10.04)(12.07,10.03)(24.14,10.03)(36.21,10.04)(48.34,10.03)(60.02,9.86)(74.98,8.79)(86.67,9)(98.8,8.98)(110.87,8.98)
+    (122.94,8.98)(135.1,9.01)(147.45,9.05)};
+  \draw[second,line width=0.8pt] plot[mark=square*,mark size=1.5pt] coordinates {
+    (0,0)(12.07,0)(24.14,0)(36.21,0)(48.34,0)(60.02,0)(74.98,0)(86.67,0)(98.8,0)(110.87,0)(122.94,0)(135.1,0.5)(147.45,1)};
+  \node[first,anchor=west] at (2.4,6.5) {$u_1$ (asymmetry)};
+  \node[second,anchor=west] at (2.4,2.9) {$u_2$ (size of the system)};
+\end{scope}
+\node[rotate=90,anchor=north,align=center] at (0.05,4.1) {stored\\number};
+% (c) strength of the kicks: time, log10
+\begin{scope}[shift={(1.6,3.85864)},x=0.10864cm,y=0.56425cm]
+  \foreach \T/\k in {4.96/-4.601,7.11/-4.538,17.03/-4.056,19.18/-3.787,29.11/-3.402,31.25/-3.165,41.18/-3.968,43.34/-3.73,53.24/-3.882,55.29/-3.589,
+    66.12/-3.041,67.68/-3.288,79.72/-2.913,81.78/-2.751,91.67/-3.744,93.83/-3.493,103.76/-3.808,105.91/-3.563,115.83/-3.932,
+    117.98/-3.672,127.9/-2.293,130.07/-2.281,140.14/-2.301,142.34/-2.282}
+    \fill[black!85] (\T,\k) ++(0,2.3pt) -- +(-2.2pt,-3.8pt) -- +(2.2pt,-3.8pt) -- cycle;
+  \axes{0}{148.2}{-5.1549}{-1.69897}{0,20,40,60,80,100,120,140}{-5/$10^{-5}$,-4/$10^{-4}$,-3/$10^{-3}$,-2/$10^{-2}$}
+  \foreach \e in {-5,-4,-3} \foreach \m in {0.301,0.477,0.602,0.699,0.778,0.845,0.903,0.954} \draw[line width=0.5pt] (0,\e+\m) -- +(-1.2pt,0);
+\end{scope}
+\node[rotate=90,anchor=north] at (0.05,1.8) {kick};
+\node[anchor=base] at (9.65,0.13) {time ($G=1$, masses $1$, $R_0=1$)};
+\end{tikzpicture}
+\caption{Twelve rounds of a kicked motion, with $\varepsilon=\varepsilon_0=10^{-7}$ and $\varepsilon'=3\cdot10^{-3}$. (a) Positions of the three bodies on the line. Dashed lines: beginnings of the rounds. Triangles: the kicks, two in every round. The excursion (gray) subtracts $1$ from the first counter. Two of the next rounds add $1$ to the second counter: the system becomes two percent larger. (b) The stored numbers $u_1$ and $u_2$ at the beginning of every round. (c) The strength of the kicks: the larger one of the two momentum changes of each kick.}\label{kickedrounds}
+\end{figure*}
+
+\paragraph{Results.} The program computes the Collatz sequence of a number $x$. It has two copies of the same instructions, in which the counters have exchanged their roles. Figure~\ref{kickedrounds} shows twelve rounds of the run for $x=7$. The whole run is shown in Ref.~\cite{calude-svozil-2026-letter}. It has $319$ instructions and $7795$ rounds and lasts $104\,341$ units of time. The bodies make no mistake. The stored numbers differ from the exact ones by at most $0.33$. At the beginning of nearly half of the instructions the difference is larger than the $\frac18$ of Theorem~\ref{kick}, because this rule saves time and allows larger deviations. The asymmetry becomes as small as $10^{-10.3}$, and the size of the system varies by the factor $1.49$. No kick in this run changes a momentum by more than $0.0101$, and in half of its rounds all changes are smaller than $0.0006$. (At the moments of the kicks the momenta conjugate to the two distances are about $0.83$ and $0.03$. This is the first of the six runs in the second row of Table~\ref{kicktab}(b). The median there is taken over the rounds of all six.) The strongest kicks come in the round after the special one. The special round magnifies a deviation by a factor of about $60$. So the cells after it have to be larger than the others, and the marks have to be further apart.
+
+Table~\ref{kicktab}(a) shows how large the errors may be for a fixed rule. If $\varepsilon$ is three times as large as $\varepsilon_0$, the push is never seen well enough, and the bodies wait without end. If $\varepsilon'$ is $10^{-2}$ or more, the errors of $|\zeta|$ sometimes add up to more than half a unit before they are corrected. Table~\ref{kicktab}(b) shows that the kicks can be made weaker if the errors are smaller. The unit $\lambda_2$ is then smaller, too, since every change of the size needs a kick. From $\varepsilon_0=3\cdot10^{-7}$ to $3\cdot10^{-9}$ the largest change of a momentum falls from $0.037$ to $0.0007$, and the median from $0.0023$ to $0.00002$. In all runs of this table the stored numbers differ from the exact ones by at most $0.43$.
+
+\begin{table}[t]
+\caption{Six runs of the program for the input $7$ in each row. A run ends at its first mistake, or when it has taken more than $30\,000$ rounds (number of such runs in brackets). The numbers of instructions include the halts. (a) The rule for $\varepsilon_0=10^{-7}$ with different errors. (b) Rules for different errors $\varepsilon_0=\varepsilon$, with $\varepsilon'=3\cdot10^{-3}$. The last two columns are the largest change of a momentum in all six runs, and the median over the rounds of the largest change in the round.}\label{kicktab}
+\footnotesize
+(a)\\[2pt]
+\begin{tabular}{@{}llccc@{}}
+\hline\hline
+$\varepsilon$ & $\varepsilon'$ & finished & instructions & mistakes\\
+\hline
+$10^{-7}$ & $3\cdot10^{-3}$ & 6 of 6 & 1920 & 0\\
+$1.5\cdot10^{-7}$ & $3\cdot10^{-3}$ & 6 of 6 & 1920 & 0\\
+$2\cdot10^{-7}$ & $3\cdot10^{-3}$ & 5 of 6 & 1918 & 0 (1)\\
+$3\cdot10^{-7}$ & $3\cdot10^{-3}$ & 0 of 6 & 29 & 0 (6)\\
+$10^{-7}$ & $10^{-2}$ & 4 of 6 & 1346 & 2\\
+$10^{-7}$ & $1.5\cdot10^{-2}$ & 1 of 6 & 979 & 5\\
+$10^{-7}$ & $2\cdot10^{-2}$ & 0 of 6 & 181 & 6\\
+$10^{-7}$ & $3\cdot10^{-2}$ & 0 of 6 & 107 & 6\\
+\hline\hline
+\end{tabular}\\[8pt]
+(b)\\[2pt]
+\begin{tabular}{@{}lllccc@{}}
+\hline\hline
+$\varepsilon_0=\varepsilon$ & $\rho$ & $\lambda_2$ & finished & largest & median\\
+\hline
+$3\cdot10^{-7}$ & $0.0067$ & $1.05$ & 6 of 6 & $0.037$ & $0.0023$\\
+$10^{-7}$ & $0.0039$ & $1.02$ & 6 of 6 & $0.010$ & $0.00051$\\
+$3\cdot10^{-8}$ & $0.0021$ & $1.01$ & 6 of 6 & $0.0031$ & $0.00015$\\
+$10^{-8}$ & $0.0012$ & $1.003$ & 6 of 6 & $0.0011$ & $0.000058$\\
+$3\cdot10^{-9}$ & $0.00067$ & $1.002$ & 6 of 6 & $0.00069$ & $0.000017$\\
+\hline\hline
+\end{tabular}
+\end{table}
+
+\paragraph{With a finite memory.} A rule with a finite memory can compare the pushes in many rounds before it decides. Then the bodies tolerate much larger errors. We tried this with kicks of another kind, which act at the beginning of a round and change $p$ and $R$ directly. With $\rho=0.15$, $\varepsilon=10^{-3}$ and $\varepsilon'=10^{-2}$ the same program ran without a mistake in six of six runs, with about $5600$ rounds each. The limit was between $\varepsilon=1.5\cdot10^{-3}$ and $2\cdot10^{-3}$, and between $\varepsilon'=1.5\cdot10^{-2}$ and $2\cdot10^{-2}$. The kicks were stronger: they changed $p$ by up to $0.29$, but half of them by less than $0.011$. The rule always assumes equal masses. With $\varepsilon=3\cdot10^{-4}$ and $\varepsilon'=3\cdot10^{-3}$ it also made no mistake when one of the masses was wrong by $0.1$ percent. With $0.2$ percent it sometimes failed.
+
+
+
+\section{Limits and open points}
+
+\begin{itemize}[itemsep=2pt,topsep=3pt,parsep=0pt]
+\item \emph{Existence, not one robust trajectory.} The theorem says that motions through the corridor exist and what they compute. The waiting times have to be adapted to the run, and an endless computation tolerates no error at all. For three bodies this is unavoidable, unless one of them escapes (Section~\ref{errors}).
+\item \emph{A single initial state.} We do not know whether the motion from one initial state with rational coordinates, without a corridor, can be undecidable. Smith \cite{Smith2006154} considers it unlikely that anything uncomputable happens with rational initial data.
+\item \emph{The program is in the corridor.} The bodies supply unbounded memory, the change of the asymmetry and its test for zero. The finite control is part of the question that is asked about them. For the first counter the corridor also compares the next waiting time with the last one, and it sees when the last one was the shortest possible. For the second counter it selects the direction of the asymmetry, and so the way in which the bodies change it. But only the bodies can test this counter for zero. (H4) is needed only for this test, and without the test the question could be decided (Section~\ref{results}). Without a corridor the question would probably be trivial, because chaotic motion allows every continuation at every passage.
+\item \emph{Boxes at every scale.} The counters change by whole numbers only up to a few percent in each step. The corridor keeps these errors from adding up, because its boxes are repeated at every scale. With finitely many boxes the errors could add up. We do not know whether the question is still undecidable then, even if the number and the size of the boxes may depend on the input. If it is, three bodies are universal in the sense of Ref.~\cite{delvenne-2006}.
+\item \emph{Angular momentum.} It has to be exactly zero. Otherwise no motion stays on a line.
+\item \emph{Sizes.} The numbers in the proof are absurdly large. The accuracy $1/K$ leads to waiting times of more than $10^{12}$ rounds, and to asymmetries far below any physical length. Neighbors pass each other at distances of the order $l^2$. In practice much shorter waiting times are enough (Section~\ref{program}). The result is about Newton's equations, not about real stars.
+\item \emph{Masses.} Three equal masses are covered by the proof, and an open set around them of unknown size. For all other masses there are only computations without error bounds (Fig.~\ref{masses}).
+\item \emph{Two bodies.} They move on a fixed conic section, and every question of this kind can be decided.
+\item \emph{Kicks.} The kicks are weak, but there is no limit to their number. The number of targets grows with the program, and the rule has to distinguish them. So the error bound becomes small for long programs. The rule reads the direction of the asymmetry with a fixed relative accuracy, however small the asymmetry is. This is the price for an unlimited memory. With instruments of a limited resolution the memory is limited, as it is in every real computer.
+\item \emph{Four bodies.} Two pairs of bodies, one of them exactly mirror symmetric, can move on two perpendicular lines. A small departure from this motion consists of two independent asymmetries. Then both counters can be asymmetries, finitely many boxes are enough for the symmetric part of the motion, and with small kicks of the symmetric motion (in that construction they also change positions) the bodies compute in a bounded region with bounded energy. Proofs, programs and Lean files are in Ref.~\cite{claude-2026-notes}.
+\end{itemize}
+
+Theorem~\ref{general} is not limited to gravity. It applies to every Hamiltonian system with three degrees of freedom that has a chaotic symmetric motion and one small asymmetry, if (H1)--(H5) hold. 
+
+
+\section*{Use of AI}
+The constructions, proofs, programs, Lean files, figures and the first draft of the text were made by the AI model Claude (Anthropic). K.S. posed the problem, supplied the literature, and passed on critical reports by other AI runs (Gemini, Claude \todo{and which others?}). \todo{Authors: please correct and complete. Say who did what, also C.S.C.} What was checked by machine is stated in each section. The rest was proved on paper only: that $\Phi$ is an analytic symplectic map with the reflection symmetry (Section~\ref{three}), the last sentence of Corollary~\ref{undec}, Propositions~\ref{omega}, \ref{nocoll}, \ref{finite}, \ref{four} and \ref{noeps}, Step~0 in the proof of Theorem~\ref{kick} (a round with our kicks is a smooth map of the form that Lean assumes), and the statements about masses close to equal ones. \todo{Authors: describe what you did to check the results.}
+
+\begin{acknowledgments}
+\todo{Acknowledgments and funding. From other papers of K.S., please check whether it applies: This research was funded in part by the Austrian Science Fund (FWF), Grant DOI 10.55776/PIN5424624.}
+\end{acknowledgments}
+
+\section*{Data availability}
+The programs, the data, the logs and the Lean files are available at \todo{repository, DOI}.
+
+\bibliography{svozil}
+
+\end{document}
